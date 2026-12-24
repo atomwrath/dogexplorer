@@ -498,3 +498,5 @@ data/pv/plesantvalley.geojson
 data/pv/plesantvalleyAreas.geojson
 data/pv/plesantvalleyPoints.geojson
 data/wood2man/man2green.geojson
+src/.DS_Store
+.DS_Store

@@ -76,7 +76,7 @@ def top_level_names(src):
             if mm: names.add(mm.group(1))
     return names
 
-for entry_rel in ['src/city/main.js', 'src/creator/main.js', 'src/trails/main.js', 'src/neon/main.js']:
+for entry_rel in ['src/city/main.js', 'src/creator/main.js', 'src/trails/main.js', 'src/neon/main.js', 'src/ski/main.js']:
     order = []
     builder.collect(ROOT / entry_rel, set(), order)
     seen = {}

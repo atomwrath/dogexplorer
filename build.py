@@ -3,7 +3,8 @@
 Bundle the ES modules into standalone single-file HTML builds.
 
     python3 build.py            # -> dist/pup-city.html, dist/pup-creator.html,
-                                #    dist/pup-trails.html, dist/neon-pups.html
+                                #    dist/pup-trails.html, dist/neon-pups.html,
+                                #    dist/pup-slopes.html
     python3 build.py --serve    # build, then serve the repo at :8000
 
 Why this exists: the source is ES modules (clean to edit, works on GitHub Pages),
@@ -105,6 +106,7 @@ def main():
     inline(ROOT / 'creator' / 'index.html', 'pup-creator.html')
     inline(ROOT / 'trails' / 'index.html', 'pup-trails.html')
     inline(ROOT / 'neon' / 'index.html', 'neon-pups.html')
+    inline(ROOT / 'ski' / 'index.html', 'pup-slopes.html')
     print('done -> dist/')
     if '--serve' in sys.argv:
         os.chdir(ROOT)
