@@ -4,14 +4,14 @@
 import { clamp, lerp } from '../core/math.js';
 import { M, toon } from '../core/materials.js';
 import { TRAIN } from './tuning.js';
-import { trackAt, terrainAt } from './terrain.js';
+import { trackAt, terrainAt, angDiff } from './terrain.js';
 import { gunnerSpot } from './mission.js';
 import { SCN, mt, textTexture } from './ski-scene.js';
 import { makeSkier, poseSkier } from './figures.js';
 import { buildBigfoot } from './ski-fauna.js';
 import { TR, carOf, bx, cyl, puff } from './ski-train.js';
 
-const MS = { gunner: null, jacket: '', view: null, k: null, foes: new Map(), spare: [], balls: [], ring: null, kids: [], home: null, unloads: [], cheer: 0, swing: 1 };
+const MS = { foes: new Map(), spare: [], balls: [], ring: null, kids: [], home: null, unloads: [], cheer: 0 };
 
 /* ------------------------------------------------------------------ the orphanage */
 function buildHome(Mtn){
@@ -82,46 +82,55 @@ function buildHome(Mtn){
 }
 
 /* ------------------------------------------------------------------ the skier in the snowball wagon */
-function updateGunner(S, dt, t){
-  if(!S.gunner){ if(MS.gunner) MS.gunner.root.visible = false; return; }
-  if(!MS.gunner || MS.jacket !== S.gunner.jacket){
-    if(MS.gunner) SCN.root.remove(MS.gunner.root);
-    MS.jacket = S.gunner.jacket;
-    MS.gunner = makeSkier(MS.jacket);
-    // skis off: it's boots and mittens in here
-    for(const s of MS.gunner.skis){ s.children[0].visible = s.children[1].visible = false; }
-    for(const A of MS.gunner.arms) A.pl.visible = false;
-    MS.held = M(new THREE.SphereGeometry(0.13, 9, 7), toon('#ffffff')); MS.held.position.y = -0.33;
-    MS.gunner.arms[1].el.add(MS.held);
-    SCN.root.add(MS.gunner.root);
-    MS.k = Object.assign({}, S.skier, { state: 'ski', air: false, airT: 0, plowT: 0, check: 0, ice: 0, tipT: 0, wobble: 0, stateT: 0, speed: 0, yawRate: 0 });
-    MS.view = Object.create(S, { skier: { value: MS.k }, trick: { value: null }, cargo: { value: null }, leash: { value: { taut: false, T: 0, strain: 0, attached: false } } });
-  }
-  const f = MS.gunner, m = S.ride && S.ride.m, g = gunnerSpot(S, {}), k = MS.k;
-  k.x = g.x; k.z = g.z; k.y = g.y;
-  const want = g.yaw + (m && m.state === 'run' ? m.aim : m ? 1.4 : -1.2 + Math.sin(t*0.5)*0.5);
-  k.yaw = want;
-  poseSkier(f, MS.view, dt || 0.016);
-  f.tilt.rotation.set(0, 0, 0);
-  f.root.visible = true;
-  // the throw: arm back, over, and through
-  MS.swing = Math.min(1, MS.swing + dt/0.34);
-  const u = MS.swing, th = f.arms[1], off = f.arms[0];
-  if(m && m.daze > 0){
-    th.sh.rotation.set(-2.3, 0, -0.5); th.el.rotation.x = -1.3 + Math.sin(t*22)*0.35; off.sh.rotation.set(-2.2, 0, 0.5); off.el.rotation.x = -1.3;
-  }else if(m && m.state === 'run'){
-    const back = u < 1 ? (u < 0.35 ? lerp(-2.9, -0.7, u/0.35) : lerp(-0.7, -2.6, (u - 0.35)/0.65)) : -2.6;
-    th.sh.rotation.set(back, 0, -0.25); th.el.rotation.x = u < 0.35 ? -0.3 : -0.9;
-    off.sh.rotation.set(-1.25, 0, 0.35); off.el.rotation.x = -0.2;
-    f.torso.rotation.y = u < 0.35 ? -0.35 : lerp(-0.35, 0.4, clamp((u - 0.35)/0.5, 0, 1));
-  }else{
-    const w = m || S.train.state === 'boarding';
-    th.sh.rotation.set(0, 0, w ? -2.6 + Math.sin(t*8)*0.35 : -0.3); th.el.rotation.x = -0.2;
-    if(m){ off.sh.rotation.set(0, 0, 2.6 - Math.sin(t*8)*0.35); f.root.position.y += Math.abs(Math.sin(t*5))*0.25; }
-  }
-  MS.held.visible = !!m && m.state === 'run' && u > 0.6 && m.daze <= 0;
+const CREW = [];
+function makeGunner(S, jacket){
+  const f = makeSkier(jacket);
+  // skis off: it's boots and mittens in here
+  for(const s of f.skis) s.children[0].visible = s.children[1].visible = false;
+  for(const A of f.arms) A.pl.visible = false;
+  const held = M(new THREE.SphereGeometry(0.13, 9, 7), toon('#ffffff')); held.position.y = -0.33;
+  f.arms[1].el.add(held);
+  SCN.root.add(f.root);
+  const k = Object.assign({}, S.skier, { state: 'ski', air: false, airT: 0, plowT: 0, check: 0, ice: 0, tipT: 0, wobble: 0, stateT: 0, speed: 0, yawRate: 0 });
+  const view = Object.create(S, { skier: { value: k }, mode: { value: 'ski' }, trick: { value: null }, cargo: { value: null }, leash: { value: { taut: false, T: 0, strain: 0, attached: false } } });
+  return { f, held, k, view, jacket, swing: 1, yaw: null, idle: 9 };
 }
-function gunnerThrew(){ MS.swing = 0; }
+function updateGunner(S, dt, t){
+  for(let i = 0; i < Math.max(CREW.length, S.gunners.length); i++){
+    const who = S.gunners[i];
+    if(CREW[i] && (!who || CREW[i].jacket !== who.jacket)){ SCN.root.remove(CREW[i].f.root); CREW[i] = null; }
+    if(!who) continue;
+    const o = CREW[i] || (CREW[i] = makeGunner(S, who.jacket)), f = o.f, k = o.k;
+    const m = S.ride && S.ride.m, g = gunnerSpot(S, {}, i);
+    k.x = g.x; k.z = g.z; k.y = g.y;
+    // face what you last threw at, then drift back to watching the way the view points
+    o.idle += dt;
+    const want = g.yaw + (m && m.state === 'run' ? (o.idle < 0.9 ? m.face[i] : m.aim + (i ? 0.35 : -0.35)*(S.gunners.length > 1 ? 1 : 0)) : m ? 1.4 : -1.2 + Math.sin(t*0.5 + i*2)*0.5);
+    if(o.yaw == null) o.yaw = want;
+    o.yaw += angDiff(want, o.yaw)*Math.min(1, dt*14);
+    k.yaw = o.yaw;
+    poseSkier(f, o.view, dt || 0.016);
+    f.tilt.rotation.set(0, 0, 0);
+    f.root.visible = true;
+    // the throw: arm back, over, and through
+    o.swing = Math.min(1, o.swing + dt/0.34);
+    const u = o.swing, th = f.arms[1], off = f.arms[0], dazed = m && m.daze > 0 && i === 0;
+    if(dazed){
+      th.sh.rotation.set(-2.3, 0, -0.5); th.el.rotation.x = -1.3 + Math.sin(t*22)*0.35; off.sh.rotation.set(-2.2, 0, 0.5); off.el.rotation.x = -1.3;
+    }else if(m && m.state === 'run'){
+      const back = u < 1 ? (u < 0.35 ? lerp(-2.9, -0.7, u/0.35) : lerp(-0.7, -2.6, (u - 0.35)/0.65)) : -2.6;
+      th.sh.rotation.set(back, 0, -0.25); th.el.rotation.x = u < 0.35 ? -0.3 : -0.9;
+      off.sh.rotation.set(-1.25, 0, 0.35); off.el.rotation.x = -0.2;
+      f.torso.rotation.y = u < 0.35 ? -0.35 : lerp(-0.35, 0.4, clamp((u - 0.35)/0.5, 0, 1));
+    }else{
+      const w = m || S.train.state === 'boarding';
+      th.sh.rotation.set(0, 0, w ? -2.6 + Math.sin(t*8 + i)*0.35 : -0.3); th.el.rotation.x = -0.2;
+      if(m){ off.sh.rotation.set(0, 0, 2.6 - Math.sin(t*8)*0.35); f.root.position.y += Math.abs(Math.sin(t*5 + i))*0.25; }
+    }
+    o.held.visible = !!m && m.state === 'run' && u > 0.6 && !dazed;
+  }
+}
+function gunnerThrew(i){ const o = CREW[i || 0]; if(o){ o.swing = 0; o.idle = 0; } }
 
 /* ------------------------------------------------------------------ Bigfoots and snowballs */
 function giftFor(key){ return TR.gifts.find(o => o.key === key); }

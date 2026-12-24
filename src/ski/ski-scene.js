@@ -10,6 +10,7 @@ import { clamp, lerp, mulberry32 } from '../core/math.js';
 import { scene, camera, sun, sunTarget, hemi } from '../core/render.js';
 import { toon, toonTex, M } from '../core/materials.js';
 import { QUALITY } from '../core/quality.js';
+import { trailSign, buildSigns } from './ski-signs.js';
 import { SKI, SIDES, TRAILS, VILLAGE, HILL, MODS, TRAIN } from './tuning.js';
 import { terrainAt, groundAt, runCoords, rampHeightOf, rawHeight, VALLEY_Y, pipeHeight, centrePoint, PIPE, inIsland, END_Z0 } from './terrain.js';
 import { dropOff } from './train.js';
@@ -19,7 +20,7 @@ const SKY_LOW = FOG_COL;
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 const _e = new THREE.Euler(), _c = new THREE.Color();
 const SCN = {
-  root: null, chunks: [], gates: [], treatMesh: null, mods: [], lifts: [], chairMesh: null,
+  root: null, chunks: [], gates: [], treatMesh: null, mods: [],
   spray: null, sprites: [], blobs: [], flyers: [], flags: [], time: 0,
 };
 
@@ -431,12 +432,9 @@ function buildArches(Mtn){
       cap.position.set(px, H + 0.3, 0);
       g.add(cap);
     }
-    const label = a.finish
-      ? [`🏁 ${sd.name.toUpperCase()} 🏁`]
-      : [`${sd.sym} ${sd.name.toUpperCase()}`, sd.key === 'green' ? 'GREEN · EASIER · THE LONG WAY ROUND' : sd.wild ? 'UNGROOMED · BIGFOOT TERRITORY' : sd.key === 'black' ? 'BLACK DIAMOND · STRAIGHT DOWN' : 'BLUE · MORE DIFFICULT'];
-    const th = a.finish ? 112 : 200;
-    const tex = textTexture(label, { w: 1024, h: th, bg: a.finish ? '#ffffff' : '#fdfdf8',
-      fg: sd.key === 'black' ? '#111' : sd.color, border: sd.key === 'black' ? '#111' : sd.color, font: (a.finish ? 'bold 62px' : 'bold 84px') + ' system-ui, sans-serif' });
+    const th = a.finish ? 112 : 180;
+    const tex = a.finish ? textTexture([`🏁 ${sd.name.toUpperCase()} 🏁`], { w: 1024, h: th, bg: '#ffffff', fg: sd.key === 'black' ? '#111' : sd.color, border: sd.key === 'black' ? '#111' : sd.color, font: 'bold 62px system-ui, sans-serif' })
+      : trailSign([{ side: a.side, ang: 0 }], 1024, th);
     const face = new THREE.MeshBasicMaterial({ map: tex });
     const edge = toon('#ffffff');
     const banner = new THREE.Mesh(new THREE.BoxGeometry(a.w, a.w*th/1024, 0.18), [edge, edge, edge, edge, face, face]);
@@ -444,8 +442,8 @@ function buildArches(Mtn){
     g.add(banner);
     SCN.root.add(g);
   }
-  // the two ways out of the village
-  for(const [v, lines, col, bg] of [[VILLAGE.exit, ['🚡 EXIT', 'to the lift'], '#ffffff', '#2f7fd8'], [VILLAGE.endless, ['∞ THE ENDLESS ∞', 'keep skiing... if you dare 🦶'], '#ffffff', '#6a2fb0']]){
+  // the way on, out of the village (the other way is the chairlift: ski-lift.js)
+  for(const [v, lines, col, bg] of [[VILLAGE.endless, ['∞ THE ENDLESS ∞', 'keep skiing... if you dare 🦶'], '#ffffff', '#6a2fb0']]){
     const g = new THREE.Group(), H = 7.5;
     g.position.set(v.x, terrainAt(Mtn.G, v.x, v.z), v.z);
     for(const sx of [-1, 1]){
@@ -459,20 +457,7 @@ function buildArches(Mtn){
     g.add(b);
     SCN.root.add(g);
   }
-  for(const s of Mtn.signs){
-    const g = new THREE.Group();
-    g.position.set(s.x, terrainAt(Mtn.G, s.x, s.z), s.z);
-    g.rotation.y = s.yaw + Math.PI;
-    const p = M(new THREE.CylinderGeometry(0.06, 0.06, 1.8, 5), toon('#6b4a32'));
-    p.position.y = 0.9;
-    const tex = textTexture([s.arrow + ' ' + s.text, s.sub], { w: 512, h: 256, bg: s.color, fg: s.fg || '#1b1b1f', border: s.fg || '#1b1b1f', font: 'bold 76px system-ui, sans-serif' });
-    const face = new THREE.MeshBasicMaterial({ map: tex });
-    const edge = toon('#1b1b1f');
-    const board = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.06), [edge, edge, edge, edge, face, face]);
-    board.position.y = 2.05;
-    g.add(p, board);
-    SCN.root.add(g);
-  }
+  buildSigns(SCN.root, Mtn);
 }
 
 function buildLodges(Mtn){
@@ -517,74 +502,6 @@ function buildLodges(Mtn){
     }
     SCN.root.add(g);
   }
-}
-
-/* ------------------------------------------------------------------ chairlifts */
-function buildLifts(Mtn){
-  const towerG = mergeGeos([
-    { geo: new THREE.CylinderGeometry(0.28, 0.4, 9, 6), m: mt(0, 4.5, 0) },
-    { geo: new THREE.BoxGeometry(4.2, 0.35, 0.4), m: mt(0, 9, 0) },
-  ]);
-  const chairG = mergeGeos([
-    { geo: new THREE.CylinderGeometry(0.04, 0.04, 2.2, 4), m: mt(0, -1.1, 0) },
-    { geo: new THREE.BoxGeometry(1.3, 0.1, 0.55), m: mt(0, -2.2, 0.1) },
-    { geo: new THREE.BoxGeometry(1.3, 0.6, 0.08), m: mt(0, -1.92, -0.17) },
-  ]);
-  const towers = [];
-  const lineMat = new THREE.LineBasicMaterial({ color: '#30343c' });
-  let chairCount = 0;
-  for(const L of Mtn.lifts){
-    const px = L.dz, pz = -L.dx;
-    const tops = L.towers.map(t => ({ x: t.x, z: t.z, y: terrainAt(Mtn.G, t.x, t.z) + 8.8 }));
-    tops.forEach(t => towers.push({ x: t.x, z: t.z, a: Math.atan2(L.dx, L.dz) }));
-    const cables = [];
-    for(const side of [-1, 1]){
-      const pts = tops.map(t => new THREE.Vector3(t.x + px*side*1.8, t.y, t.z + pz*side*1.8));
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      SCN.root.add(new THREE.Line(geo, lineMat));
-      cables.push(pts);
-    }
-    // the loop: up one cable, down the other
-    const loop = cables[0].concat(cables[1].slice().reverse());
-    const seg = [];
-    let total = 0;
-    for(let i = 0; i < loop.length; i++){
-      const a = loop[i], b = loop[(i + 1)%loop.length];
-      const len = a.distanceTo(b);
-      seg.push({ a, b, len, at: total });
-      total += len;
-    }
-    const n = Math.floor(total/26);
-    SCN.lifts.push({ seg, total, n, first: chairCount, yaw: Math.atan2(L.dx, L.dz) });
-    chairCount += n;
-  }
-  buildChunked(towers, [{ geo: towerG, mat: toon('#7b8594'), place: (o, m) => {
-    _q.setFromEuler(_e.set(0, o.a, 0));
-    m.compose(_p.set(o.x, terrainAt(Mtn.G, o.x, o.z) - 0.2, o.z), _q, _s.set(1, 1, 1));
-  } }]);
-  const cm = new THREE.InstancedMesh(chairG, toon('#3a4150'), chairCount);
-  cm.frustumCulled = false;
-  SCN.root.add(cm);
-  SCN.chairMesh = cm;
-}
-function updateLifts(t){
-  const cm = SCN.chairMesh;
-  if(!cm) return;
-  for(const L of SCN.lifts){
-    for(let i = 0; i < L.n; i++){
-      let u = (t*2.4 + i*L.total/L.n)%L.total;
-      let s = L.seg[0];
-      for(const sg of L.seg){ if(u >= sg.at && u < sg.at + sg.len){ s = sg; break; } }
-      const f = (u - s.at)/s.len;
-      _p.lerpVectors(s.a, s.b, f);
-      _p.y -= Math.sin(f*Math.PI)*1.2;
-      const up = s.b.y > s.a.y;
-      _q.setFromEuler(_e.set(0, L.yaw + (up ? 0 : Math.PI), 0));
-      _m4.compose(_p, _q, _s.set(1, 1, 1));
-      cm.setMatrixAt(L.first + i, _m4);
-    }
-  }
-  cm.instanceMatrix.needsUpdate = true;
 }
 
 /* ------------------------------------------------------------------ jumps */
@@ -1007,7 +924,6 @@ function updateScene(S, dt, camPos, camDir, dogPos){
     mk.position.set(ng.cx, terrainAt(Mtn.G, ng.cx, ng.cz) + 4.1 + Math.abs(Math.sin(t*4))*0.7, ng.cz);
     mk.rotation.y = t*2;
   }
-  updateLifts(t);
   for(const fl of SCN.flags){
     const p = fl.geometry.attributes.position;
     for(let i = 0; i < p.count; i++){
@@ -1094,7 +1010,6 @@ function buildScene(Mtn){
   buildGates(Mtn);
   buildArches(Mtn);
   buildLodges(Mtn);
-  buildLifts(Mtn);
   buildRamps(Mtn);
   buildPipe(Mtn);
   buildBeacon();

@@ -64,7 +64,7 @@ function posePup(pup, S, dt){
   // body follows the slope under it
   gradAt(S.M.G, d.x, d.z, _gr);
   const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw);
-  if(S.ride){ _gr[0] = 0; _gr[1] = S.ride.tilt || 0; }              // the deck, not the snow far below
+  if(S.ride || S.lift){ _gr[0] = 0; _gr[1] = S.ride && S.ride.tilt || 0; }     // the deck (or a chair), not the snow far below
   const up = _gr[0]*fx + _gr[1]*fz;                 // + = uphill ahead
   const side = _gr[0]*fz - _gr[1]*fx;
   pup.pitch = lerp(pup.pitch, Math.atan(up), Math.min(1, dt*10));
@@ -89,7 +89,8 @@ function posePup(pup, S, dt){
     pup.tilt.position.set(Math.sin(rz)*mid, mid*(1 - Math.cos(rx)*Math.cos(rz)), -Math.sin(rx)*mid);
   }else{ pup.tilt.rotation.y = 0; pup.tilt.position.set(0, 0, 0); }
 
-  const riding = !!S.riding;
+  const shove = S.riding ? S.push : 0, riding = !!S.riding && shove < 0.5 || !!S.lift;
+  pup.shove = lerp(pup.shove || 0, shove, Math.min(1, dt*12));
   pup.ride = lerp(pup.ride || 0, riding ? 1 : 0, Math.min(1, dt*10));
   // on ice the paws go nineteen to the dozen and the pup doesn't
   const slip = d.air || riding ? 0 : (d.ice || 0);
@@ -110,11 +111,14 @@ function posePup(pup, S, dt){
     z = lerp(z, i < 2 ? 0.75 : 0.45, pup.brace*0.8);
     // riding the sled: crouched low, front paws braced forward, back legs tucked
     z = lerp(z, i < 2 ? 0.95 : -0.85, pup.ride);
+    // shoving the sled: up on its hind legs, front paws on the deck, back legs going like mad
+    if(i < 2) z = lerp(z, 0.75, pup.shove);
     R.legs[i].rotation.z = z;
   }
   const bob = sp > 0.15 ? Math.abs(Math.sin(pup.phase))*0.05 + g.bound*0.18 : 0;
   R.bodyG.position.y = R.bodyBaseY + bob - pup.ride*R.hipHeight*0.32;
-  R.bodyG.rotation.z = (air ? air.pitch : 0) + pup.brace*0.22 + (d.sprinting ? -0.06 : 0) - (pup.dig || 0)*0.1;
+  R.bodyG.position.y += pup.shove*R.hipHeight*0.28;
+  R.bodyG.rotation.z = (air ? air.pitch : 0) + pup.shove*0.42 + pup.brace*0.22 + (d.sprinting ? -0.06 : 0) - (pup.dig || 0)*0.1;
   if(R.tail) R.tail.rotation.y = Math.sin(pup.t*(sp > 0.2 ? 14 : 8))*(d.locked ? 0.9 : 0.45);
   // ears stream back with speed
   for(const e of R.ears){
@@ -397,7 +401,28 @@ function giftMesh(p){
       gift.add(tag);
     }
   }
+  gift.userData = { w: p.size*(p.id === 'piano' ? 1.05 : 0.9), h: p.size*(p.id === 'piano' ? 0.55 : p.id === 'bike' || p.id === 'horse' ? 1 : 0.82), d: p.size*(p.id === 'bike' ? 1.2 : 0.95) };
   return gift;
+}
+/* Several presents on one sled: the two biggest on the deck, back and front, the next on top of
+   each, and a strap over each pile. */
+function giftStack(items){
+  const g = new THREE.Group(), L = items.slice().sort((a, b) => b.size - a.size).map(giftMesh), u = L.map(q => q.userData), web = toon('#ff7a1a');
+  const len = u[0].d + (u[1] ? u[1].d + 0.08 : 0);
+  L.forEach((q, i) => {
+    const col = i%2, below = i > 1 ? u[i - 2].h : 0;
+    q.position.set(i > 1 ? (col ? 0.03 : -0.03) : 0, below, L.length < 2 ? 0 : col ? len/2 - u[1].d/2 : -len/2 + u[0].d/2);
+    if(i > 1) q.rotation.y = col ? 0.25 : -0.2;
+    g.add(q);
+  });
+  if(L.length > 1) for(const col of [0, 1]){
+    const a = u[col], top = u[col + 2], h = a.h + (top ? top.h : 0), z = L[col].position.z, w = a.w + 0.05;
+    const s = M(new THREE.BoxGeometry(w, 0.03, 0.08), web); s.position.set(0, h + 0.015, z + a.d*0.24);
+    g.add(s);
+    for(const sx of [-1, 1]){ const q = M(new THREE.BoxGeometry(0.03, h + 0.1, 0.08), web); q.position.set(sx*w/2, h/2 - 0.03, z + a.d*0.24); g.add(q); }
+  }
+  g.userData = { len, w: Math.max(...u.slice(0, 2).map(q => q.w)) };
+  return g;
 }
 
 /* ================================================================== the sled
@@ -406,10 +431,10 @@ function giftMesh(p){
    anchor), so the leash, camera and tracks don't care which one is on the line. The
    present is its own group so a crash can throw it off the sled and the pup's "reload"
    can put it back. */
-function makeSled(present){
-  const p = present || null;
+function makeSled(cargo){
+  const p = cargo || null, load = p ? giftStack(p.items) : null;
   const size = p ? p.size : 0.6;
-  const W = Math.max(0.72, size*0.95), Lg = Math.max(1.5, size*1.35);
+  const W = load ? Math.max(0.72, load.userData.w*1.05) : 0.72, Lg = load ? Math.max(1.5, load.userData.len + 0.4) : 1.5;
   const wood = toon('#b07a45'), dark = toon('#7a4e2a'), steel = toon('#c9ccd2');
   const root = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
   root.add(tilt); tilt.add(spin);
@@ -437,7 +462,7 @@ function makeSled(present){
   anchor.position.set(0, 0.34, Lg/2 + 0.14);
   sled.add(anchor);
   // the present
-  const gift = p ? giftMesh(p) : new THREE.Group();
+  const gift = load || new THREE.Group();
   gift.position.y = 0.23;
   spin.add(gift);
   root.traverse(o => { if(o.isMesh) o.castShadow = true; });

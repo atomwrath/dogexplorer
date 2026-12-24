@@ -3,7 +3,7 @@
 import { clamp, lerp } from '../core/math.js';
 import { scene } from '../core/render.js';
 import { M, toon } from '../core/materials.js';
-import { SIDES, SIZE_NAME } from './tuning.js';
+import { SIDES, SIZE_NAME, SLED_MAX } from './tuning.js';
 import { groundAt, terrainAt } from './terrain.js';
 import { presentKey } from './train.js';
 import { onPallet } from './sim.js';
@@ -147,7 +147,7 @@ function updateSummit(S, dt, t, menu){
     const on = onPallet(S, o.p), gone = S.depot.has(presentKey(o.p.side, o.p.id));
     o.gift.visible = on; o.done.visible = gone;
     const q = Math.hypot(o.p.x - d.x, o.p.z - d.z);
-    o.tag.visible = on && !S.cargo && !menu && q < 26;
+    o.tag.visible = on && !(S.cargo && S.cargo.items.length >= SLED_MAX) && !menu && q < 26;
     o.tag.material.opacity = clamp((26 - q)/8, 0, 1);
   }
   for(const o of TOP.stacks){

@@ -13,7 +13,8 @@
    and yanks the skier sideways; hold on long enough and the skier goes down. A bark scares
    it off -- before it gets there, or while it's hanging on. */
 import { clamp, lerp } from '../core/math.js';
-import { SKI, SIDES, TRAILS, END, WILD, VILLAGE, comboOf } from './tuning.js';
+import { SKI, SIDES, TRAILS, END, WILD, VILLAGE, LIFT, comboOf } from './tuning.js';
+import { liftPath, seatPoint } from './lift.js';
 import { groundAt, obstaclesNear, zoneAt, angDiff, centrePoint, runCoords, linePoint, trailLen } from './terrain.js';
 
 const _wob = [];
@@ -109,7 +110,7 @@ function planRoute(S, a){
   const zone = a.home != null ? a.home : zoneOf(S, a.x, a.z);
   a.zone = zone; a.route = []; a.leg = 0;
   if(zone < 0) return;
-  const s0 = runCoords(zone, a.x, a.z).s, n = 2 + Math.floor(Math.random()*2);
+  const s0 = runCoords(zone, a.x, a.z).s, n = 3;
   if(SIDES[zone].gateGap){
     const next = S.M.gates.filter(g => g.side === zone && g.s > s0 + 6).sort((p, q) => p.s - q.s).slice(0, n);
     for(const g of next) a.route.push({ x: g.cx, z: g.cz, gate: g.id });
@@ -196,9 +197,8 @@ function stepWild(S, inp, dt){
   if(W.spawnT <= 0){
     W.spawnT = WILD.spawnEvery;
     let near = 0;
-    for(const a of W.list) if(a.kind !== 'wolf' && a.kind !== 'bigfoot' && (a.state === 'idle' || a.state === 'flee') && Math.hypot(a.x - d.x, a.z - d.z) < 220) near++;
-    const cap = zone < 0 ? 2 : WILD.maxNear;
-    if(near < cap){
+    for(const a of W.list) if(a.kind !== 'wolf' && a.kind !== 'bigfoot' && a.state !== 'gone') near++;
+    if(near < WILD.maxNear){
       const kinds = zone < 0 ? WILD.summit : SIDES[zone].fauna;
       const kind = kinds[Math.floor(Math.random()*kinds.length)];
       if(spawnCritter(S, kind, zone)) W.list[W.list.length - 1].home = zone;
@@ -243,8 +243,9 @@ function stepWild(S, inp, dt){
       a.yaw += Math.sin(a.t*0.9 + a.id)*0.35*dt;
       a.y = groundAt(S.M, a.x, a.z);
       const dk = Math.hypot(a.x - k.x, a.z - k.z);
-      if(dd < st.flee*(d.sprinting ? 1.15 : 1) || dk < st.flee*0.5 || (barked && dd < 32)){
-        a.state = 'flee'; a.t = 0;
+      if(dd < Math.max(st.flee, 8 + d.speed*1.25)*(d.sprinting ? 1.15 : 1) || dk < st.flee*0.5 || (barked && dd < 32)){
+        a.state = 'flee'; a.t = 0; a.lead = lerp(WILD.lead[0], WILD.lead[1], Math.random());
+        a.sp = d.speed*0.8;                              // off like a shot
         if(!a.route) planRoute(S, a);
         wEmit(S, 'spook', { kind: a.kind, x: a.x, z: a.z });
       }
@@ -272,13 +273,16 @@ function stepWild(S, inp, dt){
         ux = Math.sin(ang); uz = Math.cos(ang);
         if(a.zone >= 0 && a.t > 4){ dartOff(S, a); continue; }
       }
-      /* Arcade tease: one that's well ahead eases off and waits for you; one you're right on
-         top of runs a touch slower than the team's own pace, up to what it can really do. So
-         a chase stays on screen, and it's won by holding the line and sprinting at the end. */
+      /* The chase has two halves. First it has the legs of you: it keeps leadGap metres in front
+         whatever you do, even if you came past it at a gallop. Then it tires, and it's won by
+         having held the line, and sprinting. Well ahead, it eases off and waits for you. */
       const dsp = Math.hypot(d.vx, d.vz);
       const hot = Math.min(st.top, Math.max(st.speed, dsp*0.93)), easy = Math.min(hot, dsp*0.75);
       const want = dd > WILD.teaseFar ? easy : (dd < WILD.teaseNear ? hot : lerp(hot, easy, (dd - WILD.teaseNear)/(WILD.teaseFar - WILD.teaseNear)));
-      moveCritter(S, a, ux, uz, want, a.kind === 'deer' ? 12 : 16, dt);
+      const [hx, hz] = dogDir(d), ahead = dx*hx + dz*hz;
+      const fresh = a.t < (a.lead || 0), chased = zone >= 0 && dd < 45;
+      const pace = !chased || dd > WILD.teaseFar + 4 ? want : fresh ? clamp(dsp + (WILD.leadGap - ahead)*1.6, st.speed, Math.max(st.top, dsp + 9)) : Math.min(st.top, Math.max(st.speed, dsp*WILD.tire));
+      moveCritter(S, a, ux, uz, pace, fresh ? 45 : 14, dt);
       if(dd > 70 && a.t > 4){ a.state = 'idle'; a.sp = 0; }
     }else if(a.state === 'dart'){
       let ux = a.dx, uz = a.dz;
@@ -297,6 +301,7 @@ function stepWild(S, inp, dt){
     // tag!
     if((a.state === 'idle' || a.state === 'flee' || a.state === 'dart') && !d.locked && dd < st.catchR + (d.air ? 0.4 : 0)){
       a.state = 'caught'; a.t = 0;
+      d.stamina = SKI.staminaMax;                        // that perks a pup up: a full sprint
       if(run){ run.critters = (run.critters || 0) + 1; run.streak += 2; run.best = Math.max(run.best, run.streak); }
       const pts = Math.round(st.pts*comboOf(run)*(S.mods.wax > 0 ? 2 : 1));
       if(run) run.score += pts;
@@ -498,21 +503,29 @@ function stepToss(S, dt){
     if(T.t > WILD.bigSwingT){
       let tg = tossTarget(S, T.cx, T.cz);
       if(T.lift){
-        // back the way you came, up and over the ridge: the screen fades before it matters where
-        const c = centrePoint(END, runCoords(END, T.cx, T.cz).s);
-        tg = { x: T.cx - c.dx*170, z: T.cz - c.dz*170, dx: c.dx, dz: c.dz, side: END };
+        // all the way back up the valley, over the village, and into a chair on the lift
+        const p = seatPoint(S.M, LIFT.board, {}), y = liftPath(S.M).yaw;
+        tg = { x: p.x, z: p.z, y: p.y, dx: Math.sin(y), dz: Math.cos(y), side: END };
       }
       T.phase = 'fly'; T.t = 0; T.tg = tg;
       // a trail can be a long way off across the hill: a long throw is a longer,
       // higher flight, never a faster one, so the camera (and the player) can follow it
       const far = Math.hypot(tg.x - T.cx, tg.z - T.cz);
       T.dur = clamp(far/70, 1.6, 4.2);
-      T.peak = WILD.bigTossPeak + far*0.08 + (T.lift ? 45 : 0);
-      if(T.lift) T.dur = 2.6;
+      T.peak = WILD.bigTossPeak + far*0.08;
+      if(T.lift){ T.dur = clamp(2.6 + far/260, 3.4, 8); T.peak = Math.min(150, 45 + far*0.07); }
       T.d0 = { x: d.x, y: d.y, z: d.z }; T.k0 = { x: k.x, y: k.y, z: k.z };
-      T.dEnd = { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
-      T.kEnd = { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
+      T.dEnd = T.lift ? { x: tg.x, z: tg.z, y: tg.y } : { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
+      T.kEnd = T.lift ? { x: tg.x + 2.6, z: tg.z + 1 } : { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
       k.state = 'loose'; k.stateT = 0; k.crashIn = 99;
+      // over the shoulders of the valley, not through them
+      if(T.lift){
+        const y1 = T.dEnd.y;
+        for(let u = 0.01; u < 0.99; u += 0.005){
+          const g = groundAt(S.M, d.x + (tg.x - d.x)*u, d.z + (tg.z - d.z)*u) + 14*Math.min(1, u*20, (1 - u)*8);
+          T.peak = Math.max(T.peak, (g - d.y - (y1 - d.y)*u)/(4*u*(1 - u)));
+        }
+      }
       if(bf){ bf.state = 'leave'; bf.t = 0; }
       wEmit(S, 'bigtoss', { x: T.cx, z: T.cz, tx: tg.x, tz: tg.z, side: tg.side, lift: !!T.lift });
     }
@@ -520,7 +533,7 @@ function stepToss(S, dt){
     const u = Math.min(1, T.t/T.dur);
     const arc = (b, p0, p1, peak) => {
       const gx = p0.x + (p1.x - p0.x)*u, gz = p0.z + (p1.z - p0.z)*u;
-      const yEnd = groundAt(S.M, p1.x, p1.z);
+      const yEnd = p1.y != null ? p1.y : groundAt(S.M, p1.x, p1.z);
       const ox = b.x, oz = b.z;
       b.x = gx; b.z = gz;
       b.y = p0.y + (yEnd - p0.y)*u + peak*4*u*(1 - u);
@@ -530,9 +543,9 @@ function stepToss(S, dt){
     };
     const peak = T.peak;
     arc(d, T.d0, T.dEnd, peak);
-    arc(k, T.k0, T.kEnd, peak*0.9);
+    arc(k, T.k0, T.kEnd, peak*(T.lift ? 0.985 : 0.9));
     k.wobble += dt*10;
-    if(T.lift && u > 0.82){ S.tossLift = true; return; }
+    if(T.lift){ if(u >= 1) S.tossLift = true; return; }
     if(u >= 1){
       const tg = T.tg;
       for(const b of [d, k]){

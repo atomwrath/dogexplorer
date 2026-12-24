@@ -21,6 +21,9 @@ import { wolfPlan, bigfootPlan } from '../src/ski/wildlife.js';
 import { makeSim, stepSim, resetToSummit, crash, newRun } from '../src/ski/sim.js';
 // SIDES here is the five real trails; END is the endless valley after them
 import { TRAILS } from '../src/ski/tuning.js';
+import { liftPath, seatPoint, leaveLift } from '../src/ski/lift.js';
+import { takeLift } from '../src/ski/sim.js';
+import { LIFT, SLED_MAX, packSled } from "../src/ski/tuning.js";
 import { SKI, TRAILS as SIDES, SIDES as ALL, END, VILLAGE, LOAD_MULT, TRAIN, MISSION, FOLK, POINTS } from '../src/ski/tuning.js';
 
 let pass = 0, fail = 0;
@@ -629,7 +632,7 @@ console.log('present delivery');
     const S2 = makeSim(M, 1.1);
     setMode(S2, 'sled'); resetToSummit(S2);
     loadCargo(S2, side, present);
-    if(cond != null) S2.cargo.cond = cond;
+    if(cond != null) S2.cargo.items[0].cond = cond;
     place(S2, side, -12, 5.5, 0);
     S2.mods.helmet = 0;
     S2.wild.spawnT = 1e9;
@@ -651,7 +654,7 @@ console.log('present delivery');
   resetToSummit(Sd);
   check('...and it stays on the train when you go back up', Sd.depot.size === 1);
   const Sx = deliver(gi, piano, 0, 1);
-  place(Sx, gi, trailLen(gi) - 60, 5.5, 5); Sx.run = newRun(gi); Sx.cargo.dest = bi;
+  place(Sx, gi, trailLen(gi) - 60, 5.5, 5); Sx.run = newRun(gi); Sx.cargo.items[0].dest = bi;
   run(Sx, 8, s => s.banked ? NO : ({ ...NO, run: true, steer: follow(s, gi) }));
   check('crossing the line alone doesn\'t deliver it', Sx.banked && Sx.cargo && Sx.depot.size === 0);
   resetToSummit(Sx);
@@ -669,7 +672,7 @@ console.log('present delivery');
   check('a crash damages the present, a fragile one much worse', dT > 0 && dV > dT*1.5, dT + ' vs ' + dV);
   const Sh = deliver(gi, teddy, 0, 200, 60);   // arrives already a bit battered
   check('a delivery is worth the present\'s value times its condition, more down its own trail',
-    Sh.lastRun && Sh.lastRun.delivered.cond <= 60 && Math.abs(Sh.lastRun.deliveryPts - Math.round(teddy.value*Sh.lastRun.delivered.cond/100*POINTS.ownTrail)) < 1e-9,
+    Sh.lastRun && Sh.lastRun.delivered[0].cond <= 60 && Math.abs(Sh.lastRun.deliveryPts - Math.round(teddy.value*Sh.lastRun.delivered[0].cond/100*POINTS.ownTrail)) < 1e-9,
     Sh.lastRun && Sh.lastRun.deliveryPts);
 }
 
@@ -798,13 +801,23 @@ console.log('riding the empty sled');
   run(S, 0.2);
   const ev = run(S, 1.2, () => ({ ...NO, jump: S.dog.jumpCd <= 0 && !S.riding && !S.mount }));
   check('jumping next to an empty sled lands the pup on it', S.riding && has(ev, 'boarded'));
-  run(S, 6);
+  run(S, 4);
+  check('left alone on a slope, the sled goes nowhere by itself', S.riding && S.skier.speed < 0.1 && Math.abs(trailGrade(0, 200)) > 0.05, S.skier.speed.toFixed(2));
+  run(S, 3, s => ({ ...NO, run: true, steer: follow(s, 0, 12) }));
+  const vp = S.skier.speed, bk = Math.hypot(S.dog.x - S.skier.x, S.dog.z - S.skier.z);
+  check('hold forward and the pup gets behind and pushes it along', vp > 6 && S.push === 1 && bk > 0.8 && bk < 1.6, vp.toFixed(1) + ' m/s');
+  for(const b of M.boosts) S.boostCd[b.id] = 1e9; S.boostT = 0;
+  let top = 0, was = vp; run(S, 3, s => { top = Math.max(top, s.skier.speed - was); was = s.skier.speed; return { ...NO, steer: follow(s, 0, 12) }; });
+  check('...let go and it only coasts: never faster, on any slope', S.riding && top < 0.35 && S.skier.speed <= vp + 0.4, top.toFixed(2));
   check('the pup rides the sled down the hill', S.skier.speed > 3 && Math.hypot(S.dog.x - S.skier.x, S.dog.z - S.skier.z) < 0.5, S.skier.speed.toFixed(1));
   const y0 = S.skier.yaw;
   run(S, 1, () => ({ ...NO, steer: 1 }));
   check('leaning steers the ridden sled', angDiff(S.skier.yaw, y0) > 0.3, angDiff(S.skier.yaw, y0).toFixed(2));
   const evH = run(S, 2, (() => { let f = 0; return () => ({ ...NO, jump: f++ === 0 }); })());
   check('hopping off without steering lands back on the sled', S.riding && evH.filter(e => e.type === 'boarded').length === 1);
+  const clear = inp => { const Q = mk(); run(Q, 0.2); run(Q, 1.2, () => ({ ...NO, jump: Q.dog.jumpCd <= 0 && !Q.riding && !Q.mount })); run(Q, 2.5, s => ({ ...NO, run: true, steer: follow(s, 0, 12) })); run(Q, 0.6);
+    const e = run(Q, 1.4, (() => { let f = 0; return () => ({ ...NO, ...inp, jump: f++ === 0 }); })()); return !Q.riding && has(e, 'hopClear') && !has(e, 'crash') && Q.leash.attached; };
+  check('holding forward, or back, as you jump gets you off too', clear({ run: true }) && clear({ whoa: true }));
   const evC = run(S, 2, (() => { let f = 0; return () => ({ ...NO, jump: f === 0, steer: f++ > 6 ? 1 : 0 }); })());
   check('steering during the hop jumps clear of the sled', !S.riding && has(evC, 'hopClear') && Math.hypot(S.dog.x - S.skier.x, S.dog.z - S.skier.z) > 2,
     Math.hypot(S.dog.x - S.skier.x, S.dog.z - S.skier.z).toFixed(1));
@@ -994,7 +1007,7 @@ console.log('the valley steepens, and the railway');
 
   // n presents aboard, a skier or not, and the pup by the back of the train
   const load = (n, guard = true) => { const S = makeSim(M, 1); setMode(S, 'solo'); resetToSummit(S); for(const p of M.pallets.slice(0, n)) S.depot.add(presentKey(p.side, p.id));
-    if(guard) S.gunner = { jacket: '#2f7fd8' };
+    if(guard) S.gunners = [{ jacket: "#2f7fd8" }];
     Object.assign(S.dog, { x: TRAIN.x - 4, z: TRAIN.rear - 2, px: TRAIN.x - 4, pz: TRAIN.rear - 2, vx: 0, vz: 0 }); S.dog.y = groundAt(M, S.dog.x, S.dog.z); S.zone = 0; S.banked = newRun(0); return S; };
   const stuck = S => !has(run(S, 5, () => ({ ...NO, jump: true })), 'allaboard') && S.train.z === TRAIN.rear && !S.ride;
   check('seven presents and a skier: the train stays put', MISSION.need === 8 && stuck(load(7)));
@@ -1016,7 +1029,7 @@ console.log('the valley steepens, and the railway');
     const p = trainPoint(M, S.train, TRAIN.snowAt), put = (b, x, z) => { Object.assign(b, { x, z, px: x, pz: z, vx: 0, vz: 0 }); b.y = groundAt(M, x, z); };
     put(S.dog, p.x - 5, p.z + 4); put(S.skier, p.x - 4, p.z); S.skier.state = 'ski';
     const e = run(S, 1);
-    check('a skier brought alongside climbs into the snowball wagon', has(e, 'gunner') && !!S.gunner && S.mode === 'solo' && has(e, 'allaboard') && S.banked.total === 100 + MISSION.ally);
+    check('a skier brought alongside climbs into the snowball wagon', has(e, 'gunner') && S.gunners.length === 1 && S.mode === 'solo' && has(e, 'allaboard') && S.banked.total === 100 + MISSION.ally);
   }
 
   // the ride. Bots: hands off, or tapping whoever is the most trouble
@@ -1027,7 +1040,7 @@ console.log('the valley steepens, and the railway');
   let blocked = 0, touched = 0;
   const e2 = run(S2, 240, s => { if(s.ride.m.state === 'run') for(const C of M.end.chunks.values()) for(const o of C.obstacles) if(Math.abs(o.z - s.train.z) < 2 && Math.abs(o.x - trackAt(M, o.z).x) < o.r + 1.6) blocked++;
     if(s.wild.list.length || s.toss) touched++;
-    const f = s.ride.m.cool <= 0 && worst(s); return { ...NO, tap: f ? { foe: f.id, yaw: 0 } : null, bark: s.ride.m.foes.some(q => q.state === 'wagon') }; });
+    const f = s.ride.m.cool <= 0 && worst(s); return { ...NO, point: f ? { foe: f.id, yaw: 0 } : null, bark: s.ride.m.foes.some(q => q.state === 'wagon') }; });
   const p2 = trainPoint(M, S2.train, TRAIN.perch), m2 = S2.ride.m, st2 = e2.find(e => e.type === 'arrived');
   check('it ends: the train stops at the orphanage', S2.train.state === 'home' && S2.train.v === 0 && Math.abs(S2.train.z - TRAIN.stopZ) < 3 && missionAt(S2) > 0.99 && !!st2, S2.train.z.toFixed(0));
   check('the pup is aboard the whole way, and nothing on the valley floor touches it', Math.hypot(S2.dog.x - p2.x, S2.dog.z - p2.z) < 1 && Math.abs(S2.dog.y - p2.y - TRAIN.deck) < 0.3 && !touched);
@@ -1036,7 +1049,7 @@ console.log('the valley steepens, and the railway');
   check('every present that made it is handed out, one by one', m2.state === 'done' && e2.filter(e => e.type === 'unload').length === m2.left.length && m2.left.length + m2.lost === 9);
   check('...and scored', m2.score === m2.left.length*MISSION.perGift + m2.hits*MISSION.perHit + m2.saves*MISSION.perSave + (m2.left.length === 9 ? MISSION.perfect : 0) && m2.stars[0] && m2.stars[1] && m2.stars[2] === (m2.left.length === 9));
   resetToSummit(S2);
-  check('after the delivery there are fifteen new presents, and no guard', S2.depot.size === 0 && !S2.gunner && S2.train.state === 'station' && ALL_PRESENTS === 15);
+  check('after the delivery there are fifteen new presents, and no guard', S2.depot.size === 0 && !S2.gunners.length && S2.train.state === 'station' && ALL_PRESENTS === 15);
 
   const [S3] = ride(9); const e3 = run(S3, 240);
   check('left undefended, the Bigfoots have the lot', S3.ride.m.left.length <= 1 && e3.filter(e => e.type === 'lost').length === S3.ride.m.lost && S3.ride.m.lost >= 8, S3.ride.m.left.length);
@@ -1047,12 +1060,12 @@ console.log('the valley steepens, and the railway');
   const until = (S, ok, secs = 15, input = () => NO) => { const all = []; for(let i = 0; i < secs*4 && !ok(); i++) all.push(...run(S, 0.05, input)); for(let i = 0; i < secs*20 && !ok(); i++) all.push(...run(S, 0.05, input)); return all; };
   {
     const [S, m, f] = lone('runner'); until(S, () => Math.abs(f.l) < 18);
-    const e = run(S, 1.2, s => ({ ...NO, tap: m.thrown ? null : { foe: f.id, yaw: 0 } }));
+    const e = run(S, 1.2, s => ({ ...NO, point: m.thrown ? null : { foe: f.id, yaw: 0 } }));
     check('one snowball sees off a Bigfoot, and it leads a running one', m.thrown === 1 && m.hits === 1 && e.some(q => q.type === 'foeHit' && q.down));
   }
   {
     const [S, m, f] = lone('runner'); until(S, () => !!f.gift);
-    const had = !!f.gift && m.left.length === 8, e = until(S, () => m.saves > 0, 3, s => ({ ...NO, tap: { foe: f.id, yaw: 0 } }));
+    const had = !!f.gift && m.left.length === 8, e = until(S, () => m.saves > 0, 3, s => ({ ...NO, point: { foe: f.id, yaw: 0 } }));
     check('hit one making off with a present and it goes back aboard', had && has(e, 'saved') && m.left.length === 9 && m.lost === 0 && new Set(m.left).size === 9);
   }
   {
@@ -1063,7 +1076,7 @@ console.log('the valley steepens, and the railway');
   }
   {
     const [S, m, f] = lone('alpha'); until(S, () => Math.abs(f.l) < 20);
-    until(S, () => f.state === 'tumble', 6, () => ({ ...NO, tap: { foe: f.id, yaw: 0 } }));
+    until(S, () => f.state === 'tumble', 6, () => ({ ...NO, point: { foe: f.id, yaw: 0 } }));
     check('a big one takes three', m.hits === 1 && m.thrown >= 3 && m.thrown <= 5, m.thrown);
   }
   {
@@ -1078,8 +1091,82 @@ console.log('the valley steepens, and the railway');
     run(S, 2, () => ({ ...NO, fire: true }));
     check('steering left turns the skier left, and holding fire keeps throwing', l > 0.8 && m.thrown >= 4 && m.thrown <= 5, m.thrown);
     resetToSummit(S);
-    check('leaving halfway keeps the load and the guard for next time', S.depot.size === 9 && !!S.gunner && trainReady(S) && S.train.z === TRAIN.rear && !S.ride);
+    check('leaving halfway keeps the load and the guard for next time', S.depot.size === 9 && S.gunners.length === 1 && trainReady(S) && S.train.z === TRAIN.rear && !S.ride);
   }
+}
+
+console.log('the lift, times, stacks, and being thrown home');
+{
+  const P = liftPath(M), o = {};
+  let low = 99; for(let u = 25; u < P.len - 14; u += 2){ seatPoint(M, u, o); low = Math.min(low, o.y - terrainAt(M.G, o.x, o.z)); }
+  check('chairs clear the snow all the way up, and come down to it to load', low > 1.2 && [LIFT.board, P.len - LIFT.off].every(u => { seatPoint(M, u, o); const h = o.y - terrainAt(M.G, o.x, o.z); return h > 0.6 && h < 3; }), low.toFixed(2));
+  const onLine = M.lifts[0].towers.slice(1, -2).filter(t => SIDES.some((sd, i) => { const c = runCoords(i, t.x, t.z); return c.dist < c.half; }));
+  check('no tower stands on a trail', onLine.length === 0, onLine.length);
+  const S = makeSim(M, 1); setMode(S, 'ski'); resetToSummit(S); S.finished = true; takeLift(S);
+  const z0 = S.dog.z, e = run(S, LIFT.ride/2), mid = S.dog.z, e2 = run(S, LIFT.ride/2 + 1);
+  check('the lift carries the pup from the village to the summit', z0 > 940 && mid < 620 && mid > 380 && !has(e, 'topped') && has(e2, 'topped') && !S.lift && Math.hypot(S.dog.x, S.dog.z) < SKI.plateauR - 2);
+  check('...and it\'s straight back in the game: solo, on its feet, nothing to press', S.mode === 'solo' && !S.finished && !S.dog.air && (run(S, 2, () => ({ ...NO, run: true })), S.dog.speed > 5));
+  takeLift(S); run(S, 1); leaveLift(S);
+  check('skipping gets you to the same place', !S.lift && Math.hypot(S.dog.x, S.dog.z) < SKI.plateauR - 2);
+
+  // thrown home, from a long way down
+  const T = makeSim(M, 1); setMode(T, 'ski'); resetToSummit(T); const q = linePoint(END, 2600, 0);
+  T.zone = END; T.run = Object.assign(newRun(END), { endless: true, s0: 0, dist: 2600, how: 'ski' }); T.endGrabs = 2;
+  for(const b of [T.dog, T.skier]){ b.x = b.px = q.x; b.z = b.pz = q.z; b.y = groundAt(M, q.x, q.z); }
+  T.toss = { phase: 'swing', t: 0, cx: q.x, cz: q.z, th: 0, w: 2, lift: true, bf: null };
+  let clear = 99, jump = 0, pz = T.dog.z; run(T, 25, s => { if(s.toss && s.toss.phase === 'fly'){ jump = Math.max(jump, pz - s.dog.z); if(s.toss.t > 0.4 && s.toss.t < s.toss.dur - 0.5) clear = Math.min(clear, s.dog.y - groundAt(M, s.dog.x, s.dog.z)); } pz = s.dog.z; return NO; });
+  seatPoint(M, LIFT.board, o);
+  check('Bigfoot\'s throw is flown the whole way, over the hills, into a chair', T.finished && Math.hypot(T.dog.x - o.x, T.dog.y - o.y, T.dog.z - o.z) < 0.5 && clear > 5 && jump < 9, [clear, jump].map(v => v.toFixed(1)).join(' '));
+  check('...and doesn\'t add to the distance', T.lastRun.dist === 2600, T.lastRun.dist);
+  resetToSummit(T);
+
+  // whose time is it?
+  const down = (side, how) => { const R = makeSim(M, 1); atGate(R, side); setMode(R, 'solo'); R.leash.attached = false; run(R, 220, s => { s.wild.list.length = 0; s.wild.bigPlan = []; s.wild.wolfPlan = []; return s.banked ? NO : { ...NO, run: true, steer: how(s) }; }); return R.lastRun; };
+  const gi = 0, blue = TI('blueW'), cx = M.crossings.find(c => c.a === gi || c.b === gi), other = cx.a === gi ? cx.b : cx.a, sg = cx.a === gi ? cx.sa : cx.sb;
+  const honest = down(gi, s => follow(s, gi, 14)), mixed = down(gi, s => { const r = runCoords(gi, s.dog.x, s.dog.z); s.gone = s.gone || r.s > sg - 6 && r.dist < 20; return follow(s, s.gone ? other : gi, 14); });
+  check('a run that keeps to its trail counts for that trail', honest && honest.pure === true && honest.side === gi);
+  check('changing trails makes it a freestyle run', mixed && mixed.pure === false, mixed && mixed.t.toFixed(0));
+  const W = makeSim(M, 1); setMode(W, 'solo'); place(W, gi, 300, 0, 5); W.run = newRun(gi); const nip = secs => { const c = centrePoint(gi, 300), off = halfAt(gi, 300) + 14; Object.assign(W.dog, { x: c.x + c.px*off, z: c.z + c.pz*off, vx: 0, vz: 0 }); return run(W, secs); };
+  nip(1); place(W, gi, 304, 0, 5); run(W, 0.1); const ok1 = W.run.pure; place(W, gi, 420, 0, 5); run(W, 0.1);
+  check('a wobble into the trees is forgiven, a short cut isn\'t', ok1 && !W.run.pure);
+
+  // stacks
+  const K = makeSim(M, 1); setMode(K, 'solo'); resetToSummit(K); const ids = M.pallets.slice(0, 5);
+  for(const p of ids.slice(0, 4)){ Object.assign(K.dog, { x: p.x - Math.sin(p.theta)*1.5, z: p.z - Math.cos(p.theta)*1.5, vx: 0, vz: 0 }); run(K, 0.1); }
+  const n4 = K.cargo.items.length, kg = K.cargo.kg; Object.assign(K.dog, { x: ids[4].x - Math.sin(ids[4].theta)*1.5, z: ids[4].z - Math.cos(ids[4].theta)*1.5 }); run(K, 0.2);
+  check('presents stack up on one sled, four at most, and the weights add up', n4 === SLED_MAX && K.cargo.items.length === 4 && kg === ids.slice(0, 4).reduce((t, p) => t + p.present.kg, 0) && K.load.mass === 14 + kg, kg + ' kg');
+  const one = loadFor('sled', packSled([{ ...PRESENTS.blueW[2], cond: 100 }])), three = loadFor('sled', packSled(PRESENTS.blueW.map(p => ({ ...p, cond: 100 }))));
+  check('a stack is harder to turn and tips sooner', three.steer < one.steer + 1e-9 && three.tip < one.tip && three.mass > one.mass);
+  const packs = SIDES.map((sd, i) => packSled(PRESENTS[sd.key].map(p => ({ ...p, cond: 100 }))));
+  check('...but only a really heavy one, or a piano, can be turned over', packs.every(c => { const l = loadFor('sled', c); return (l.tip < l.turnCap) === (c.kg > 75 || c.items.some(p => p.size >= 1.5)); }), packs.map(c => c.kg + 'kg').join(' '));
+  crash(K, 'obstacle'); check('a spill bumps every present on it', K.cargo.items.every(p => p.cond < 100));
+  setMode(K, 'sled'); resetToSummit(K); for(const p of ids.slice(0, 3)) loadCargo(K, p.side, p.present);
+  const w = trainPoint(M, K.train, TRAIN.wagonAt); K.banked = Object.assign(newRun(ids[0].side), { total: 0 }); K.leash.attached = true; K.zone = 0;
+  for(const [b, x, z] of [[K.dog, w.x - 5, w.z + 4], [K.skier, w.x - 4, w.z]]){ Object.assign(b, { x, z, px: x, pz: z, vx: 0, vz: 0 }); b.y = groundAt(M, x, z); }
+  const ed = run(K, 0.5).filter(q => q.type === 'delivered');
+  check('and they all go on the train together, each worth its own points', ed.length === 1 && K.depot.size === 3 && !K.cargo && K.banked.total === Math.round(ids.slice(0, 3).reduce((t, p) => t + p.present.value*(p.side === ids[0].side ? POINTS.ownTrail : 1), 0)), K.banked.total);
+
+  // the chase
+  const chase = () => { const C = makeSim(M, 1); setMode(C, 'solo'); resetToSummit(C); const sd = Math.floor(Math.random()*4); place(C, sd, 200 + Math.random()*400, 0, 11); C.run = newRun(sd); C.wild.wolfPlan = []; C.wild.spawnT = 0; let t0 = -1, near = 99, caught = null, many = 0, t = 0, st = 9;
+    run(C, 45, s => { t += 1/60; const live = s.wild.list.filter(a => a.kind !== 'wolf' && a.state !== 'gone' && a.state !== 'caught' && a.state !== 'treed'); many = Math.max(many, live.length); const a = live.find(a => a.state === 'flee'); if(a && t0 < 0) t0 = t; if(a && t - t0 > 0.7 && t - t0 < 3) near = Math.min(near, Math.hypot(a.x - s.dog.x, a.z - s.dog.z));
+      const c = s.wild.list.find(a => a.state === 'caught'); if(c && caught == null){ caught = t - t0; st = s.dog.stamina; }
+      if(a && a.t > 1 && a.t < 4) s.dog.stamina = 1;
+      return { ...NO, run: true, sprint: !!a && a.t > 4.5, steer: a ? Math.max(-1, Math.min(1, angDiff(Math.atan2(a.x - s.dog.x, a.z - s.dog.z), s.dog.yaw)*2.5)) : follow(s, sd, 12) }; });
+    return { near, caught, many, st }; };
+  const C = Array.from({ length: 14 }, chase), got = C.filter(c => c.caught != null);
+  check('only ever one animal to chase at a time', Math.max(...C.map(c => c.many)) === 1);
+  check('it stays out of reach to begin with, whatever you do', C.every(c => c.near > 3), Math.min(...C.map(c => c.near)).toFixed(1) + ' m');
+  check('...but it tires, and can be caught', got.length >= 7 && got.every(c => c.caught > 3), got.length + '/14');
+  check('catching one fills the sprint right up', got.every(c => c.st > SKI.staminaMax - 0.1));
+  const B = makeSim(M, 1); setMode(B, 'solo'); const t0 = M.treats.find(t => t.side === 0 && !M.obstacles.some(q => Math.hypot(q.x - t.x, q.z - t.z) < 4)); place(B, 0, 300, 0, 0); B.run = newRun(0); B.dog.stamina = 1; Object.assign(B.dog, { x: t0.x, z: t0.z, vx: 0, vz: 0 });
+  run(B, 1/60); check('a bone charges the sprint, and scores nothing', B.dog.stamina >= 1 + SKI.boneCharge*0.9 && B.run.score === 0 && B.run.treats >= 1, B.dog.stamina.toFixed(2));
+
+  // two in the snowball wagon
+  const pair = n => { const X = makeSim(M, 1); setMode(X, 'solo'); resetToSummit(X); for(const p of M.pallets.slice(0, 9)) X.depot.add(presentKey(p.side, p.id)); X.gunners = Array.from({ length: n }, () => ({ jacket: '#2f7fd8' }));
+    Object.assign(X.dog, { x: TRAIN.x - 4, z: TRAIN.rear - 2, vx: 0, vz: 0 }); X.dog.y = groundAt(M, X.dog.x, X.dog.z); X.zone = 0; X.banked = newRun(0); run(X, 1); run(X, 1, () => ({ ...NO, jump: true })); run(X, 2); const m = X.ride.m, a = m.aim, k = m.thrown; const ev = run(X, 6, s => { s.ride.m.daze = 0; return { ...NO, point: { foe: 0, pt: { x: s.dog.x - 20, y: s.dog.y - 5, z: s.dog.z + 30 } } }; }); return { n: m.thrown - k, turned: Math.abs(m.aim - a), who: new Set(ev.filter(e => e.type === 'throw').map(e => e.who)).size }; };
+  const p1 = pair(1), p2 = pair(2);
+  check('two skiers throw twice as fast, taking turns', p2.n > p1.n*1.8 && p1.who === 1 && p2.who === 2, p1.n + ' vs ' + p2.n);
+  check('aiming somewhere doesn\'t swing the view away from it', p1.turned === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

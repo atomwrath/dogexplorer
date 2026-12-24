@@ -13,7 +13,7 @@ import { makeMission, stepMission } from './mission.js';
 
 const ALL_PRESENTS = TRAILS.reduce((n, sd) => n + PRESENTS[sd.key].length, 0);
 function presentKey(side, id){ return TRAILS[side].key + ':' + id; }
-function trainReady(S){ return S.depot.size >= MISSION.need && !!S.gunner; }
+function trainReady(S){ return S.depot.size >= MISSION.need && S.gunners.length > 0; }
 
 function makeTrain(){ return { state: 'station', z: TRAIN.rear, v: 0, t: 0 }; }
 /* a point `ahead` metres along the line from the back of the train */

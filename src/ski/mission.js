@@ -20,7 +20,7 @@ import { trackAt, groundAt, angDiff } from './terrain.js';
 function makeMission(S){
   const left = [...S.depot];
   return { state: 'run', t: 0, aim: -0.5, rush: 0, cool: 0, daze: 0, next: MISSION.first, n: 0, nextId: 1, target: 0,
-    foes: [], balls: [], left, total: left.length, lost: 0, hits: 0, saves: 0, thrown: 0, unloaded: 0, unT: 0, z0: S.train.z, score: 0, stars: [false, false, false] };
+    foes: [], balls: [], left, total: left.length, who: 0, face: [-0.5, -0.5], lost: 0, hits: 0, saves: 0, thrown: 0, unloaded: 0, unT: 0, z0: S.train.z, score: 0, stars: [false, false, false] };
 }
 function mEmit(S, type, extra){ S.events.push(Object.assign({ type }, extra || {})); }
 /* how far along the journey, 0..1 */
@@ -33,7 +33,8 @@ function trainSpot(S, u, l, out){
   return out;
 }
 const _ms = {}, _mg = {};
-function gunnerSpot(S, out){ trainSpot(S, TRAIN.snowAt, 0, out); out.y = out.rail + TRAIN.deck + 0.55; return out; }
+/* the middle of the snowball wagon; with `i`, where skier i of the crew stands in it */
+function gunnerSpot(S, out, i){ trainSpot(S, TRAIN.snowAt + (i == null || S.gunners.length < 2 ? 0 : i ? 0.75 : -0.75), 0, out); out.y = out.rail + TRAIN.deck + 0.55; return out; }
 
 function placeFoe(S, f, dt){
   const px = f.x, py = f.y, pz = f.z;
@@ -102,8 +103,13 @@ function pickFoe(S, yaw, cone){
   }
   return best;
 }
-function throwBall(S, yaw, foe){
-  const m = S.ride.m, g = gunnerSpot(S, _mg), v = MISSION.ballV;
+/* At a Bigfoot (`foe`), at a place (`pt`), or just that way. Two skiers take turns, so the pair
+   throw twice as fast. */
+function throwBall(S, yaw, foe, pt){
+  const m = S.ride.m, crew = Math.max(1, S.gunners.length), i = m.who%crew, g = gunnerSpot(S, _mg, i), v = MISSION.ballV;
+  m.who++;
+  if(foe || pt) yaw = Math.atan2((foe || pt).x - g.x, (foe || pt).z - g.z);
+  m.face[i] = angDiff(yaw, g.yaw);
   const x = g.x + Math.sin(yaw)*0.5, y = g.y + 1.55, z = g.z + Math.cos(yaw)*0.5;
   let tx, ty, tz, t;
   if(foe){
@@ -113,12 +119,13 @@ function throwBall(S, yaw, foe){
       tx = foe.x + foe.vx*t; ty = foe.y + 1.7*foe.sc + foe.vy*t*0.6; tz = foe.z + foe.vz*t;
       t = Math.max(0.05, Math.hypot(tx - x, tz - z)/v);
     }
-  }else{
+  }else if(pt){ tx = pt.x; ty = pt.y; tz = pt.z; t = Math.max(0.1, Math.hypot(tx - x, tz - z)/v); }
+  else{
     tx = x + Math.sin(yaw)*30; tz = z + Math.cos(yaw)*30 + S.train.v*0.8; ty = groundAt(S.M, tx, tz) + 0.5; t = 30/v;
   }
   m.balls.push({ x, y, z, vx: (tx - x)/t, vy: (ty - y)/t + 0.5*MISSION.g*t, vz: (tz - z)/t, life: 3.2, foe: false, at: foe ? foe.id : 0, left: t });
-  m.cool = MISSION.reload; m.thrown++;
-  mEmit(S, 'throw', { x, y, z });
+  m.cool = MISSION.reload/(m.daze > 0 ? 1 : crew); m.thrown++;
+  mEmit(S, 'throw', { x, y, z, who: i });
 }
 function stepBalls(S, dt){
   const m = S.ride.m;
@@ -198,7 +205,9 @@ function stepFoe(S, f, dt){
   }
 }
 
-/* one step of the ride. `inp`: steer turns the skier, fire (held) throws, tap: { yaw, foe } */
+/* one step of the ride. `inp`: steer looks round, fire (held) throws at whoever is
+   nearest the middle of the view, point: { foe, pt } throws at a Bigfoot or a spot without
+   turning the view at all, over: the id of whoever is under the crosshair */
 function stepMission(S, inp, dt){
   const R = S.ride, m = R.m, T = S.train;
   m.t += dt;
@@ -229,12 +238,12 @@ function stepMission(S, inp, dt){
     for(const f of m.foes){ stepFoe(S, f, dt); if(!f.gone) placeFoe(S, f, dt); }
     m.foes = m.foes.filter(f => !f.gone);
     const tgt = pickFoe(S, base + m.aim, MISSION.cone);
-    m.target = tgt ? tgt.id : 0;
-    if(R.t > 1.6 && m.daze <= 0 && m.cool <= 0){
-      if(inp.tap){
-        const foe = inp.tap.foe && m.foes.find(f => f.id === inp.tap.foe && f.state !== 'tumble');
-        m.aim = angDiff(foe ? Math.atan2(foe.x - _ms.x, foe.z - _ms.z) : inp.tap.yaw, base);
-        throwBall(S, base + m.aim, foe || pickFoe(S, base + m.aim, MISSION.cone*0.6));
+    m.target = inp.over && m.foes.some(f => f.id === inp.over && f.state !== 'tumble') ? inp.over : tgt ? tgt.id : 0;
+    // a face full of snow stops one skier. If there's a second, they carry on alone
+    if(R.t > 1.6 && (m.daze <= 0 || S.gunners.length > 1) && m.cool <= 0){
+      if(inp.point){
+        const foe = inp.point.foe && m.foes.find(f => f.id === inp.point.foe && f.state !== 'tumble');
+        if(foe || inp.point.pt) throwBall(S, base + m.aim, foe, inp.point.pt);
       }else if(inp.fire) throwBall(S, base + m.aim, tgt);
     }
     if(T.v < 0.05 && T.z > TRAIN.stopZ - 2 && !m.foes.some(f => f.gift)){

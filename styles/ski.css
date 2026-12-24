@@ -37,7 +37,7 @@ h3{margin:0 0 6px; font-size:16px;}
 body[data-screen="loading"] #loading,
 body[data-screen="menu"] #menu,
 body[data-screen="pause"] #pause,
-body[data-screen="results"] #results{display:flex;}
+body[data-screen="lift"] #results{display:flex;}
 .card{background:var(--card); border-radius:18px; box-shadow:0 10px 40px rgba(20,40,70,.25); padding:18px 20px;}
 .card.small{width:min(420px,100%); max-height:100%; overflow:auto; text-align:center;}
 
@@ -74,7 +74,7 @@ b.g{color:var(--green);} b.b{color:var(--blue);} b.k{color:var(--black);}
 
 /* ---------------- HUD ---------------- */
 #hud, #touchCtl, #toast{display:none;}
-body[data-screen="play"] #hud, body[data-screen="pause"] #hud, body[data-screen="results"] #hud{display:block;}
+body[data-screen="play"] #hud, body[data-screen="pause"] #hud, body[data-screen="none"] #hud{display:block;}
 #hud > div{position:fixed; touch-action:none; z-index:5;}
 #hudTL{left:calc(12px + var(--safe-l)); top:calc(10px + var(--safe-t)); display:flex; flex-direction:column; gap:4px;
   pointer-events:none;}
@@ -226,3 +226,24 @@ body.arrived #touchCtl{visibility:hidden;}
 #resStars{flex-wrap:wrap;}
 #resStars .dist{width:100%;}
 #resStars .stars{width:100%; text-align:center; font-size:26px; color:#ffb800;}
+
+/* ---------------- riding the lift, with the results beside you ---------------- */
+body[data-screen="lift"] #results{background:none; justify-content:flex-start; padding-left:calc(28px + var(--safe-l)); pointer-events:none;}
+#results .card{width:min(370px,44vw); pointer-events:auto; padding:14px 18px;}
+#results #resTable{margin-top:6px; font-size:14px;} #results #resTable td{padding:3px 4px;}
+#results .col{margin-top:8px;}
+#liftBar{height:8px; border-radius:4px; background:#dde7f3; overflow:hidden;} #liftBar b{display:block; height:100%; width:0; background:var(--blue);}
+@media (max-aspect-ratio:21/20){ body[data-screen="lift"] #results{align-items:flex-end; justify-content:center; padding-left:12px;} #results .card{width:min(520px,100%); max-height:58%;} }
+#runTag{font-size:12.5px; font-weight:800; color:#fff; background:rgba(29,43,69,.55); border-radius:8px; padding:2px 7px;}
+#runTag:empty{display:none;} #runTag.free{background:rgba(138,63,208,.75);}
+#mStam.charge i{animation:charge .6s ease-out;}
+@keyframes charge{0%{box-shadow:0 0 0 0 rgba(255,210,63,1); transform:scaleY(1.9);} 100%{box-shadow:0 0 0 14px rgba(255,210,63,0); transform:none;}}
+/* where the snowballs are going */
+#aim{position:fixed; width:0; height:0; display:none; pointer-events:none; z-index:6;}
+#aim i{position:absolute; left:-46px; top:-46px; width:92px; height:92px; border-radius:50%; border:4px solid rgba(255,255,255,.9); box-shadow:0 0 0 2px rgba(29,43,69,.45), inset 0 0 0 2px rgba(29,43,69,.35); transition:transform .12s, border-color .1s;}
+#aim i::before, #aim i::after{content:''; position:absolute; background:rgba(255,255,255,.95); box-shadow:0 0 2px rgba(29,43,69,.8);}
+#aim i::before{left:50%; top:-14px; bottom:-14px; width:3px; margin-left:-1.5px; -webkit-mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
+#aim i::after{top:50%; left:-14px; right:-14px; height:3px; margin-top:-1.5px; -webkit-mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
+#aim.lock i{border-color:#ff3b3b; transform:scale(1.12);}
+#tSteer .lk{display:none; position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap;}
+body.riding #tSteer .lk{display:block;}

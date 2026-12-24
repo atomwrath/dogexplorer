@@ -19,7 +19,7 @@
    those very vertices (scene.js) and groundAt() interpolates on the same two triangles
    per cell the mesh draws, so a ski can never sink into a facet or hover above it. */
 import { clamp, lerp, mulberry32 } from '../core/math.js';
-import { SKI, SIDES, TRAILS, END, VILLAGE, HILL, MOD_KEYS, FOLK, TRAIN, PRESENTS } from './tuning.js';
+import { SKI, SIDES, TRAILS, END, VILLAGE, LIFT, HILL, MOD_KEYS, FOLK, TRAIN, PRESENTS } from './tuning.js';
 
 const TAU = Math.PI*2;
 
@@ -681,6 +681,12 @@ function buildMountain(seed = 7){
     M.mods.push({id: M.mods.length, kind, x: Math.sin(a)*58, z: Math.cos(a)*58, side: -1});
     keepOut(Math.sin(a)*58, Math.cos(a)*58, 4);
   });
+  // the big signpost by the top of the lift: every trail, and which way its gate is from here
+  {
+    const x = 9, z = 50.5, yaw = Math.atan2(LIFT.top.x - LIFT.bottom.x, LIFT.top.z - LIFT.bottom.z);
+    M.signs.push({ x, z, yaw, w: 5, rows: TRAILS.map((sd, i) => ({ side: i, ang: angDiff(Math.atan2(Math.sin(sd.theta)*SKI.plateauR - x, Math.cos(sd.theta)*SKI.plateauR - z), yaw) })) });
+    M.obstacles.push({ x, z, r: 1.9, kind: 'sign', h: 3 }); keepOut(x, z, 5);
+  }
   // a practice kicker on the plateau, pointing along the loop
   {
     const rp = { x: Math.sin(2.05)*58, z: Math.cos(2.05)*58, dx: Math.cos(2.05), dz: -Math.sin(2.05), len: 9, wid: 5, h: 1.25, side: -1, s: 0 };
@@ -693,13 +699,16 @@ function buildMountain(seed = 7){
     M.fence.push({a, open});
   }
 
-  /* ---- trails cross: nothing to trip over there, and a sign up the hill on each one ---- */
+  /* ---- signs. `rows`: a plank per trail, with an arrow (ang: 0 straight on, + left) at the angle
+     it really goes off at, seen by someone coming down to the sign. ---- */
+  const sign = (i, s, off, more) => { const p = at(i, s, off); M.signs.push(Object.assign({ x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz) }, more)); keepOut(p.x, p.z, 3.5); return p; };
+  const aim = (p, i, s) => { const q = at(i, Math.min(s, trailLen(i) - 2), 0); return clamp(angDiff(Math.atan2(q.x - p.x, q.z - p.z), Math.atan2(p.dx, p.dz)), -1.6, 1.6); };
+  /* trails cross: nothing to trip over there, and a sign up the hill on each one */
   for(const c of CROSSINGS){
     keepOut(c.x, c.z, 16);
     for(const [i, o, s] of [[c.a, c.b, c.sa], [c.b, c.a, c.sb]]){
-      const p = at(i, s - 42, halfAt(i, s - 42) - 2);
-      M.signs.push({x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz), arrow: '✕', text: 'CROSSING', sub: `${SIDES[o].sym} ${SIDES[o].name}`, color: '#ffffff', fg: SIDES[o].color});
-      keepOut(p.x, p.z, 3);
+      const p = at(i, s - 34, halfAt(i, s - 34) + 0.5), so = o === c.a ? c.sa : c.sb;
+      sign(i, s - 34, halfAt(i, s - 34) + 0.5, { rows: [{ side: i, ang: aim(p, i, s + 42) }, { side: o, ang: aim(p, o, so + 42) }], w: 6.4, junction: true });
     }
   }
 
@@ -715,14 +724,10 @@ function buildMountain(seed = 7){
         M.obstacles.push({x: p.x, z: p.z, r: 0.55 + 0.35*sz, kind: 'tree', h: 6.5*sz, sz, tint: rnd()});
       }
       for(let a = -q.len/2; a <= q.len/2; a += 8) for(const b of [-4, 4]){ const p = at(i, q.s + a, b*Math.sqrt(Math.max(0, 1 - a*a/(q.len*q.len/4)))); keepOut(p.x, p.z, 6); }
-      const p = at(i, q.s - q.len/2 - 16, 0);
-      M.signs.push({x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz), arrow: '↔', text: 'SPLIT', sub: 'either side!', color: '#f0a020'});
-      keepOut(p.x, p.z, 3);
+      sign(i, q.s - q.len/2 - 14, 0, { rows: [{ side: i, ang: 0.8, ang2: -0.8, sub: 'EITHER SIDE' }], w: 5.6 });
     }
     for(const q of T.narrows){
-      const p = at(i, q.s - q.len/2 - 26, halfAt(i, q.s - q.len/2 - 26) - 2.5);
-      M.signs.push({x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz), arrow: '›‹', text: 'NARROW', sub: 'mind the trees', color: '#f0a020'});
-      keepOut(p.x, p.z, 3);
+      sign(i, q.s - q.len/2 - 26, halfAt(i, q.s - q.len/2 - 26) - 1.5, { warn: 'narrow' });
     }
     const c0 = centrePoint(i, -1);
     M.arches.push({side: i, x: Math.sin(sd.theta)*(SKI.plateauR - 1), z: Math.cos(sd.theta)*(SKI.plateauR - 1), yaw: sd.theta, w: 20, finish: false});
@@ -750,9 +755,7 @@ function buildMountain(seed = 7){
       keepOut(p.x, p.z, 5); keepOut(p.x + p.dx*9, p.z + p.dz*9, 3);
     };
     for(const [rs] of T.rolls){
-      const p = at(i, rs - 40, halfAt(i, rs - 40) - 3);
-      M.signs.push({x: p.x, z: p.z, yaw: Math.atan2(p.dx, p.dz), arrow: '⬆', text: 'UPHILL', sub: 'pup pulls!', color: '#f0a020'});
-      keepOut(p.x, p.z, 3);
+      sign(i, rs - 40, halfAt(i, rs - 40) - 1.5, { warn: 'uphill' });
       boost(rs - 22, 0, true);
     }
     // slalom gates down the centreline, alternating either side of it (none in the backcountry)
@@ -862,6 +865,13 @@ function buildMountain(seed = 7){
       }
     }
 
+    // the trail's own name again every so often, with an arrow round the coming bend
+    for(let s = 150, e = 1; s < L - 140; s += 210, e = -e){
+      const off = e*(halfAt(i, s) + 0.8), p = at(i, s, off);
+      if(M.signs.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 34) || onOther(i, p.x, p.z, 2) || inPipe(s, 10)) continue;
+      sign(i, s, off, { rows: [{ side: i, ang: aim(p, i, s + 60) }], w: 4.8, low: true });
+    }
+
     // treat lines: a short arc of bones every ~70 m, off the gate line
     for(let s = 70; s < L - 60; s += 62 + rnd()*20){
       if(inPipe(s, 12)) continue;
@@ -888,7 +898,7 @@ function buildMountain(seed = 7){
   /* ---- the chairlift: one, from the village to the summit, straight up the front between
      the trails; a tower that would stand on a trail slides along the line until it doesn't ---- */
   {
-    const a = { x: 118, z: SKI.finishZ + 22 }, b = { x: 22, z: 60 };
+    const a = LIFT.bottom, b = LIFT.top;
     const D = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x)/D, dz = (b.z - a.z)/D;
     const towers = [{ x: a.x, z: a.z }];
     const free = d => { const x = a.x + dx*d, z = a.z + dz*d; return Math.hypot(x, z) > SKI.plateauR + 4 && TRAILS.every((sd, j) => { const c = runCoords(j, x, z); return c.dist > c.half + 2; }) && !isKept(x, z, 1); };
@@ -897,14 +907,17 @@ function buildMountain(seed = 7){
       for(let t = 0; t < 24 && !free(e); t++) e = d + (t%2 ? 1 : -1)*Math.ceil((t + 1)/2)*4;
       if(free(e)) towers.push({ x: a.x + dx*e, z: a.z + dz*e });
     }
-    towers.push({ x: b.x, z: b.z });
-    for(const t of towers){ M.obstacles.push({x: t.x, z: t.z, r: 0.7, kind: 'tower', h: 9}); keepOut(t.x, t.z, 4); }
+    // one right at the lip of the summit, or the chairs would scrape over the edge
+    const lip = D - (SKI.plateauR + 7 - Math.hypot(b.x, b.z));
+    while(towers.length > 1 && Math.hypot(towers[towers.length - 1].x - a.x, towers[towers.length - 1].z - a.z) > lip - 24) towers.pop();
+    towers.push({ x: a.x + dx*lip, z: a.z + dz*lip }, { x: b.x, z: b.z });
+    towers.forEach((t, i) => { const st = i === 0 || i === towers.length - 1; M.obstacles.push({x: t.x, z: t.z, r: st ? 2.3 : 0.7, kind: 'tower', h: 9}); keepOut(t.x, t.z, st ? 9 : 4); });
     M.lifts.push({ towers, dx, dz, a, b });
     for(let d = 20; d < D - 20; d += 9) keepOut(a.x + dx*d, a.z + dz*d, 4);       // the lift's cut through the trees
   }
   /* ---- the base village behind the finish line, either side of the way on: an exit gate to
      the lift, and the gate to the endless valley ---- */
-  [[-168, 12, 13, 0.9], [-134, 44, 11, 0.5], [-96, 66, 15, 0.2], [112, 68, 12, -0.2], [148, 44, 14, -0.5], [172, 8, 12, -0.9]].forEach(([x, dz, w, yaw], n) => {
+  [[-168, 12, 13, 0.9], [-134, 44, 11, 0.5], [-96, 66, 15, 0.2], [124, 72, 12, -0.4], [148, 44, 14, -0.5], [172, 8, 12, -0.9]].forEach(([x, dz, w, yaw], n) => {
     const z = SKI.finishZ + dz;
     M.lodges.push({x, z, w, d: 9, h: 5 + (n%3), yaw: Math.PI + yaw, summit: false, n});
     M.obstacles.push({x, z, r: 8, kind: 'lodge', h: 6});

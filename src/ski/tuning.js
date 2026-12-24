@@ -68,13 +68,15 @@ const SKI = {
   // riding an empty sled
   boardReach: 6.6,       // m: jump within a leash-length of the empty sled and you leap onto it
   rideSteer: 1.6,        // rad/s of lean-steering at a standstill (less at speed)
-  paddle: 2.6, paddleTop: 4, // m/s2 the pup can paddle a slow sled along, up to this speed
+  push: 5.2, pushTop: 12,    // m/s2 the pup shoves the sled along with while you hold forward, fading out by this speed
   rideBrake: 0.35,       // extra friction while the pup drags its paws (down)
   hopSide: 4.5,          // m/s sideways when you steer during a hop off
+  hopFwd: 4,             // m/s ahead when you hold forward instead (back: the sled goes on without you)
   dogJumpV: 5.6,         // m/s takeoff: ~1.6 m apex, clears rocks, snowmen and the skier
   sprintMul: 1.38,
   staminaMax: 4.5,       // s of sprint
   staminaRegen: 0.55,    // per s
+  boneCharge: 0.7,       // s of sprint in every bone (a golden one, or a caught animal, fills it up)
   barkCooldown: 3.2,
   plowTime: 1.5,
   // ---------------------------------------------------------------- modifiers
@@ -126,7 +128,12 @@ const SIDES = [
 const TRAILS = SIDES.filter(sd => !sd.endless), END = SIDES.length - 1;
 /* The village: past the finish line you either go out through the exit gate to the lift, or
    through the other one and keep going. */
-const VILLAGE = { exit: { x: 66, z: 966, w: 34 }, endless: { x: -22, z: 990, w: 40 } };
+const VILLAGE = { exit: { x: 92, z: 942, w: 24, d: 26 }, endless: { x: -22, z: 990, w: 40 } };
+/* The chairlift (lift.js): its bottom station stands where you ski out of the village, its top
+   one just inside the summit fence. Heights are of the cable; a chair hangs `hang` below it. */
+const LIFT = { bottom: { x: 92, z: 966 }, top: { x: 22, z: 60 }, gauge: 1.8, stationH: 3.1, towerH: 9.4, hang: 2.2,
+  ride: 32, ramp: 4,             // s for the trip, and to get up to speed and slow down again
+  board: 3, off: 5, turn: 0.1 }; // m from each end where you get on and off; which way the pup sets off
 
 /* The skiers pottering about the summit (summit.js). `hear`: how far off a bark stops one;
    `patience`: how long they then wait for the pup to come over. */
@@ -145,7 +152,7 @@ TRAIN.stopZ = TRAIN.home - TRAIN.wagonAt;
 /* Defending the train (mission.js). It leaves once `need` presents and a skier are aboard.
    Gaps (s) between Bigfoots and how many at once run from the first number to the second over
    the journey, about two and three quarter minutes. */
-const MISSION = { need: 8, turn: 2.3, reload: 0.45, ballV: 34, g: 13, cone: 0.2, range: 60,
+const MISSION = { need: 8, crew: 2, turn: 1.9, reload: 0.45, ballV: 34, g: 13, cone: 0.3, range: 60,
   bark: 21, barkCd: 6, rummage: 1.9, away: 27, daze: 1.3, windup: 1.1,
   first: 6, gap0: 5, gap1: 1.4, max0: 2, max1: 9, calm: 150,
   rushes: [[0.3, 4], [0.55, 5], [0.8, 7]],      // [how far along, how many]: a gang all at once
@@ -183,13 +190,16 @@ const MOD_KEYS = Object.keys(MODS);
    TURBO (`turbo` x run speed). `flee` is how close the pup gets before it bolts; it keeps
    just ahead of the team's own pace up to `top`, and a sprinting pup is faster than that. */
 const WILD = {
-  rabbit:   { label:'Rabbit',   icon:'🐇', speed:7.2, top:13, flee:15, pts:150, turbo:1.25, catchR:1.5, scale:0.8 },
-  squirrel: { label:'Squirrel', icon:'🐿️', speed:6.4, top:12.5, flee:13, pts:120, turbo:1.2,  catchR:1.4, scale:0.95, treeRun:true },
+  rabbit:   { label:'Rabbit',   icon:'🐇', speed:8.5, top:13, flee:15, pts:150, turbo:1.25, catchR:1.5, scale:0.8 },
+  squirrel: { label:'Squirrel', icon:'🐿️', speed:8, top:12.5, flee:13, pts:120, turbo:1.2,  catchR:1.4, scale:0.95, treeRun:true },
   deer:     { label:'Deer',     icon:'🦌', speed:10.5, top:16.5, flee:24, pts:300, turbo:1.45, catchR:2.0, scale:0.5 },
   wolf:     { label:'Wolf',     icon:'🐺', speed:13.5, scale:0.62 },
   bigfoot:  { label:'Bigfoot',  icon:'🦶', scale:1 },
   summit:   ['rabbit'],
-  maxNear: 2,                  // critters (not wolves) alive near the pup at once
+  maxNear: 1,                  // critters (not wolves) about at once: one chase at a time
+  /* The head start: for this long (s) a spooked critter is simply faster than you, whatever you
+     do, and holds `leadGap` metres. Then it tires, and drops back at `tire` of your speed. */
+  lead: [3.6, 5], leadGap: 13, tire: 0.72,
   spawnEvery: 7,               // s between attempts to add one
   wolfGrab: 1.1,               // s a wolf hangs on the leash before the skier goes down
   wolfReach: 1.3,              // m from the leash line that counts as grabbing it
@@ -205,7 +215,7 @@ const WILD = {
   bigSwingT: 2.4, bigSpin: 11, bigTossPeak: 16,
 };
 
-const POINTS = { gate:100, treat:25, mod:40, air:60, crash:-150, streakEvery:5, golden:250, ownTrail:1.5, comboMax:5, powder:25, powderEvery:25, endEvery:10 };
+const POINTS = { gate:100, mod:40, air:60, crash:-150, streakEvery:5, golden:250, ownTrail:1.5, comboMax:5, powder:25, powderEvery:25, endEvery:10 };
 /* Anyone can get down a mountain on their own. Bringing something with you is worth more. */
 const LOAD_MULT = { solo: 1, ski: 1.5, sled: 1.5 };
 /* The combo. Gates, tricks, tags and close calls all build `streak`; every five of them is
@@ -272,6 +282,20 @@ const PRESENTS = {
 };
 const SIZE_NAME = s => s < 0.6 ? 'Small' : s < 0.9 ? 'Medium' : s < 1.3 ? 'Large' : 'Huge';
 
+/* Several presents strapped on one sled. The weights add up; the more there are the taller the
+   pile, and every one of them keeps its own condition. `id`, `dest`, `name` are the first's. */
+const SLED_MAX = 4;
+function packSled(items){
+  if(!items.length) return null;
+  const by = items.slice().sort((a, b) => b.size - a.size), first = items[0];
+  // a taller pile tips sooner, but only a really heavy one (or a piano) can actually go over
+  const kg = items.reduce((t, p) => t + p.kg, 0), pile = by.reduce((t, p, i) => t + p.size*(i ? 0.12 : 1), 0);
+  const size = Math.max(by[0].size, Math.min(kg > 75 ? 2 : 1.28, pile));
+  return { items, id: first.id, dest: first.dest, icon: first.icon, name: items.length > 1 ? `${items.length} presents` : first.name,
+    kg, size, fragile: items.some(p => p.fragile),
+    cond: items.reduce((t, p) => t + p.cond, 0)/items.length };
+}
+
 /* What's on the end of the leash, in physics terms. The skier is the reference load. */
 function loadFor(mode, cargo){
   if(mode !== 'sled'){                       // the skier (or, solo, nothing: these are never used)
@@ -294,4 +318,4 @@ function loadFor(mode, cargo){
 }
 const DAMAGE = { tip: 15, obstacle: 25, landing: 30, loose: 20, wolf: 15, bigfoot: 30, solo: 0, boarder: 15, bail: 15, pup: 10, fence: 5 };
 
-export { FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };
+export { LIFT, SLED_MAX, packSled, FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };
