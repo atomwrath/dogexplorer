@@ -9,7 +9,7 @@
 import { clamp, lerp } from '../core/math.js';
 import { SKI, TRAIN, PRESENTS, TRAILS, MISSION } from './tuning.js';
 import { trackAt, angDiff } from './terrain.js';
-import { makeMission, stepMission } from './mission.js';
+import { makeMission, stepMission, deckAt } from './mission.js';
 
 const ALL_PRESENTS = TRAILS.reduce((n, sd) => n + PRESENTS[sd.key].length, 0);
 function presentKey(side, id){ return TRAILS[side].key + ':' + id; }
@@ -41,7 +41,9 @@ function stepTrain(S, dt){
   }else if(T.state === 'rolling'){
     const a = trackAt(S.M, T.z), L = Math.sqrt(1 + a.dx*a.dx + a.dy*a.dy);
     const to = (TRAIN.stopZ - T.z)*L;
-    T.v = Math.min(T.v + TRAIN.accel*dt, TRAIN.top, Math.sqrt(2*TRAIN.brake*Math.max(0, to)));
+    // every Bigfoot hanging on holds it back
+    const top = TRAIN.top*(S.ride ? Math.max(MISSION.crawl, 1 - MISSION.drag*S.ride.m.hang) : 1);
+    T.v = Math.min(T.v > top ? Math.max(top, T.v - 3*dt) : Math.min(top, T.v + TRAIN.accel*dt), Math.sqrt(2*TRAIN.brake*Math.max(0, to)));
     if(to < 0.02){ T.v = 0; T.state = 'home'; }
     T.z += T.v*dt/L;
   }
@@ -63,6 +65,7 @@ function collideTrain(S, b, rad){
   if(b.vx*sg < 0) b.vx = 0;
 }
 
+const _deck = {};
 function canBoardTrain(S){
   const T = S.train;
   if(S.ride || S.toss || T.state !== 'boarding') return false;
@@ -72,27 +75,37 @@ function canBoardTrain(S){
 /* on the back. Whatever was on the leash stays behind (sim.js lets go of it first). */
 function boardTrain(S){
   const d = S.dog;
-  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, m: makeMission(S) };
+  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, u: TRAIN.perch, v: 0, way: 1, m: makeMission(S) };
   S.wild.list.length = 0; S.trick = null; S.airTricks = [];
 }
+/* Up and down the cars. Forward goes towards whichever end of the train the pup's more or less
+   facing (and, looking straight out to the side, whichever way it was going already); back is back. */
 function stepRide(S, inp, dt){
-  const R = S.ride, d = S.dog, T = S.train;
+  const R = S.ride, d = S.dog, T = S.train, m = R.m;
   R.t += dt;
-  const p = trainPoint(S.M, T, TRAIN.perch), yaw = Math.atan2(p.dx, 1), y = p.y + TRAIN.deck;
-  d.px = d.x; d.pz = d.z; R.tilt = p.dy;
+  const aboard = R.t >= 0.55, c = Math.cos(m.aim);
+  if(Math.abs(c) > 0.3) R.way = c > 0 ? 1 : -1;
+  // looking out to the side at the end of the train, the next press goes back the other way
+  else if(inp.run && !R.held && (R.u <= TRAIN.walk[0] && R.way < 0 || R.u >= TRAIN.walk[1] && R.way > 0)) R.way *= -1;
+  R.held = !!inp.run;
+  const go = !aboard ? 0 : inp.whoa ? -R.way : inp.run || inp.sprint ? R.way : 0;
+  const want = go*(inp.sprint ? MISSION.trot : MISSION.walk);
+  R.v += clamp(want - R.v, -34*dt, 34*dt);
+  R.u = clamp(R.u + R.v*dt, TRAIN.walk[0], TRAIN.walk[1]);
+  if(R.u === TRAIN.walk[0] && R.v < 0 || R.u === TRAIN.walk[1] && R.v > 0) R.v = 0;
+  const p = trainPoint(S.M, T, R.u), yaw = Math.atan2(p.dx, 1), D = deckAt(R.u, _deck), y = p.y + D.y, x = p.x + D.l;
+  d.px = d.x; d.pz = d.z; R.tilt = p.dy + D.dy; R.surface = R.u > 7.2 && R.u < 13.4 ? 'wood' : R.u > 24 ? 'ballast' : 'wood';
   d.running = false; d.sprinting = false; d.stunT = 0; d.tumbleT = 0; d.ice = 0; d.gPrev = d.tPrev = null;
-  if(R.t < 0.55){
+  if(!aboard){
     // the leap aboard
     const u = R.t/0.55;
-    d.x = lerp(R.x0, p.x, u); d.z = lerp(R.z0, p.z, u); d.y = lerp(R.y0, y, u) + Math.sin(u*Math.PI)*1.3;
+    d.x = lerp(R.x0, x, u); d.z = lerp(R.z0, p.z, u); d.y = lerp(R.y0, y, u) + Math.sin(u*Math.PI)*1.3;
     d.air = true; d.vy = 3*(1 - 2*u); d.speed = 0;
   }else{
-    d.x = p.x; d.z = p.z; d.y = y; d.air = false; d.speed = 0; d.vy = 0;
-    // on guard: facing whoever's nearest, and jumping up at anyone on the wagon
-    let near = null, nd = 40;
-    for(const f of R.m.foes) if(f.state !== 'tumble'){ const q = Math.hypot(f.x - d.x, f.z - d.z); if(q < nd){ nd = q; near = f; } }
-    const want = near ? Math.atan2(near.x - d.x, near.z - d.z) : R.m.state === 'run' ? yaw - 0.5*Math.sin(R.t*0.4) : yaw + 1.3;
-    d.yaw += clamp(angDiff(want, d.yaw), -5*dt, 5*dt);
+    d.x = x; d.z = p.z; d.y = y; d.air = false; d.speed = Math.abs(R.v); d.vy = 0;
+    // nose the way it's walking; standing still, the way it's looking
+    const face = d.speed > 0.6 ? yaw + (R.v > 0 ? 0 : Math.PI) : m.state === 'run' ? yaw + m.aim : yaw + 1.3;
+    d.yaw += clamp(angDiff(face, d.yaw), -11*dt, 11*dt);
   }
   d.vx = p.dx*T.v; d.vz = T.v;
   stepMission(S, inp, dt);

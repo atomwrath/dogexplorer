@@ -1,4 +1,4 @@
-/* Draws the defence of the train and what it's all for: the skier in the snowball wagon, the
+/* Draws the defence of the train and what it's all for: the skiers in the snowball wagon, the
    Bigfoots after the presents, snowballs both ways, and the orphanage at the end of the line
    with its children out in the snow to meet you. What happens is decided in mission.js. */
 import { clamp, lerp } from '../core/math.js';
@@ -98,14 +98,14 @@ function makeGunner(S, jacket){
 function updateGunner(S, dt, t){
   for(let i = 0; i < Math.max(CREW.length, S.gunners.length); i++){
     const who = S.gunners[i];
-    if(CREW[i] && (!who || CREW[i].jacket !== who.jacket)){ SCN.root.remove(CREW[i].f.root); CREW[i] = null; }
+    if(CREW[i] && (!who || CREW[i].jacket !== who.jacket)){ SCN.root.remove(CREW[i].f.root); if(CREW[i].heap) SCN.root.remove(CREW[i].heap); CREW[i] = null; }
     if(!who) continue;
     const o = CREW[i] || (CREW[i] = makeGunner(S, who.jacket)), f = o.f, k = o.k;
     const m = S.ride && S.ride.m, g = gunnerSpot(S, {}, i);
     k.x = g.x; k.z = g.z; k.y = g.y;
     // face what you last threw at, then drift back to watching the way the view points
     o.idle += dt;
-    const want = g.yaw + (m && m.state === 'run' ? (o.idle < 0.9 ? m.face[i] : m.aim + (i ? 0.35 : -0.35)*(S.gunners.length > 1 ? 1 : 0)) : m ? 1.4 : -1.2 + Math.sin(t*0.5 + i*2)*0.5);
+    const want = g.yaw + (m && m.state === 'run' ? (o.idle < 0.5 ? m.face[i] : m.aim) : m ? 1.4 : -1.2 + Math.sin(t*0.5 + i*2)*0.5);
     if(o.yaw == null) o.yaw = want;
     o.yaw += angDiff(want, o.yaw)*Math.min(1, dt*14);
     k.yaw = o.yaw;
@@ -114,9 +114,14 @@ function updateGunner(S, dt, t){
     f.root.visible = true;
     // the throw: arm back, over, and through
     o.swing = Math.min(1, o.swing + dt/0.34);
-    const u = o.swing, th = f.arms[1], off = f.arms[0], dazed = m && m.daze > 0 && i === 0;
+    const u = o.swing, th = f.arms[1], off = f.arms[0], dazed = m && m.down[i] > 0;
+    // knocked flat: down on their back in the snowballs, waving, with a heap of snow on top
+    o.flat = lerp(o.flat || 0, dazed ? 1 : 0, Math.min(1, dt*10));
+    if(!o.heap){ o.heap = carOf([['#ffffff', new THREE.SphereGeometry(0.42, 10, 7), mt(0, 0, 0, 0, 0, 0, 1.2, 0.55, 1)], ['#eaf1fb', new THREE.SphereGeometry(0.26, 8, 6), mt(0.32, 0.02, 0.2)], ['#ffffff', new THREE.SphereGeometry(0.22, 8, 6), mt(-0.3, 0.04, -0.16)]]); SCN.root.add(o.heap); }
+    o.heap.visible = o.flat > 0.3; o.heap.position.set(g.x, g.y + 0.42, g.z); o.heap.scale.setScalar(o.flat);
+    if(o.flat > 0.02){ f.tilt.rotation.x = -1.35*o.flat; f.root.position.y += 0.22*o.flat; }
     if(dazed){
-      th.sh.rotation.set(-2.3, 0, -0.5); th.el.rotation.x = -1.3 + Math.sin(t*22)*0.35; off.sh.rotation.set(-2.2, 0, 0.5); off.el.rotation.x = -1.3;
+      th.sh.rotation.set(-2.6 + Math.sin(t*9)*0.5, 0, -0.5); th.el.rotation.x = -0.5; off.sh.rotation.set(-2.6 - Math.sin(t*9)*0.5, 0, 0.5); off.el.rotation.x = -0.5;
     }else if(m && m.state === 'run'){
       const back = u < 1 ? (u < 0.35 ? lerp(-2.9, -0.7, u/0.35) : lerp(-0.7, -2.6, (u - 0.35)/0.65)) : -2.6;
       th.sh.rotation.set(back, 0, -0.25); th.el.rotation.x = u < 0.35 ? -0.3 : -0.9;
@@ -148,10 +153,10 @@ function updateFoes(S, dt, t){
       o = MS.spare.pop() || (() => { const b = buildBigfoot(); const spin = new THREE.Group(); while(b.g.children.length) spin.add(b.g.children[0]); b.g.add(spin); b.spin = spin; SCN.root.add(b.g); return b; })();
       o.ph = f.ph; o.yaw = 0; MS.foes.set(f.id, o);
     }
-    const R = o.refs, run = f.state === 'run' || f.state === 'off' || f.state === 'wait' && f.threw;
+    const R = o.refs, run = f.state === 'run' || f.state === 'off' || f.state === 'pace' || f.state === 'wait' && f.threw;
     o.g.visible = true;
     o.g.position.set(f.x, f.y, f.z); o.g.scale.setScalar(f.sc);
-    const dir = f.state === 'off' ? Math.atan2(f.side, 0.6) : f.state === 'tumble' ? o.yaw : f.state === 'wagon' ? S.train.z*0 + t*0.6 + f.ph : f.state === 'wait' ? Math.atan2(-f.side, -0.4) : Math.atan2(-f.side*Math.min(1, Math.abs(f.l)/9), 1);
+    const dir = f.state === 'off' ? Math.atan2(f.side, 0.6) : f.state === 'tumble' ? o.yaw : f.state === 'wagon' ? t*0.6 + f.ph : f.state === 'hang' ? (f.spot && !f.spot.s ? 0 : Math.atan2(-f.side, 0.35)) : f.state === 'pace' && f.wind > 0 ? Math.atan2(-f.side, 0.25) : f.state === 'wait' ? Math.atan2(-f.side, -0.4) : Math.atan2(-f.side*Math.min(1, Math.abs(f.l)/9), 1);
     o.yaw = dir; o.g.rotation.y = dir;
     o.spin.rotation.set(0, 0, 0); o.spin.position.set(0, 0, 0);
     if(f.state === 'tumble'){ o.spin.rotation.x = -Math.min(f.t*7, 14); o.spin.position.y = 1.2 + Math.max(0, 1 - f.t)*0.8; o.spin.position.z = 0; o.g.scale.multiplyScalar(clamp((2.2 - f.t)*2, 0.01, 1)); }
@@ -159,13 +164,17 @@ function updateFoes(S, dt, t){
     let ax = 0, az = 0.2, lean = run ? 0.32 : 0, amp = run ? 0.95 : 0;
     if(f.state === 'leap'){ ax = -2.6; lean = 0.2; }
     else if(f.state === 'wagon'){ lean = 0.75; ax = -1.1 + Math.sin(t*14 + f.ph)*0.5; }
+    else if(f.state === 'hang'){ lean = -0.5; ax = -1.75; o.spin.rotation.x = 0; }          // leaning right back, heels in the snow
     else if(f.state === 'wait'){ lean = f.wind && !f.threw ? -0.25 : 0; }
     R.body.rotation.x = lean; R.body.rotation.z = f.state === 'wagon' ? Math.sin(t*9)*0.12 : 0;
     R.legs.forEach((L, i) => { L.rotation.x = Math.sin(o.ph + i*Math.PI)*amp; });
     R.arms.forEach((A, i) => { const s = i ? 1 : -1; A.rotation.set(amp ? Math.sin(o.ph + i*Math.PI + Math.PI)*0.9 : ax, 0, s*az); });
     if(f.gift){ R.arms[0].rotation.set(-2.9, 0, 0.35); R.arms[1].rotation.set(-2.9, 0, -0.35); }       // over his head
+    if(f.state === 'hang'){ R.legs.forEach((L, i) => { L.rotation.x = -0.75 + Math.sin(t*16 + i*2)*0.12; }); R.arms.forEach((A, i) => A.rotation.set(-1.5, 0, i ? 0.12 : -0.12)); }
+    if(f.state === 'pace' && f.wind > 0) R.arms[1].rotation.set(-2.9 + Math.sin(t*20)*0.1, 0, 0.3);
     if(f.state === 'wait' && !f.threw) R.arms[1].rotation.set(f.wind ? -2.9 + Math.sin(t*20)*0.1 : -0.3, 0, 0.3);
     R.head.rotation.set(0, f.flinch > 0 ? Math.sin(t*26)*0.4 : 0, 0);
+    if(f.state === 'hang' && dt > 0 && Math.random() < dt*14) puff(f.x, f.y - 0.1, f.z - 0.4, 0.35, 0.7, 0, 0.9, S.train.v*0.4, '#ffffff');
     if(f.flinch > 0 && f.state !== 'tumble'){ R.arms[0].rotation.set(-0.2, 0, -2.6); R.arms[1].rotation.set(-0.2, 0, 2.6); }
     if(f.gift){
       const q = giftFor(f.gift);
@@ -180,20 +189,16 @@ function updateFoes(S, dt, t){
   }
   // snowballs
   const balls = m ? m.balls : [];
-  while(MS.balls.length < balls.length){ const b = M(new THREE.SphereGeometry(0.2, 9, 7), toon('#ffffff')); b.castShadow = true; SCN.root.add(b); MS.balls.push(b); }
+  while(MS.balls.length < balls.length){ const b = M(new THREE.SphereGeometry(0.24, 9, 7), toon('#ffffff')); b.castShadow = true; SCN.root.add(b); MS.balls.push(b); }
   MS.balls.forEach((b, i) => { const q = balls[i]; b.visible = !!q; if(q){ b.position.set(q.x, q.y, q.z); b.scale.setScalar(q.foe ? 2 : 1); } });
-  // the ring round whoever you'd hit
+  // where the next one would land: a soft ring on the snow, to judge a distance by
   if(!MS.ring){
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const x = cv.getContext('2d'); x.lineWidth = 9; x.strokeStyle = '#ffffff';
-    x.beginPath(); x.arc(64, 64, 50, 0, 7); x.stroke(); x.lineWidth = 5; x.strokeStyle = '#ff3b3b'; x.beginPath(); x.arc(64, 64, 50, 0, 7); x.stroke();
-    for(let k = 0; k < 4; k++){ x.save(); x.translate(64, 64); x.rotate(k*Math.PI/2); x.fillStyle = '#ff3b3b'; x.fillRect(-4, -62, 8, 22); x.restore(); }
-    MS.ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false, fog: false }));
-    MS.ring.renderOrder = 9; SCN.root.add(MS.ring);
+    MS.ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 28), new THREE.MeshBasicMaterial({ color: '#1b3a66', transparent: true, opacity: 0.55, depthWrite: false }));
+    MS.ring.geometry.rotateX(-Math.PI/2); SCN.root.add(MS.ring);
   }
-  const tg = m && m.state === 'run' && m.foes.find(f => f.id === m.target && f.state !== 'tumble');
-  MS.ring.visible = !!tg;
-  if(tg){ MS.ring.position.set(tg.x, tg.y + 1.7*tg.sc, tg.z); MS.ring.scale.setScalar((3.4 + Math.sin(t*9)*0.25)*tg.sc); MS.ring.material.rotation = t*1.5; }
+  const s = m && m.state === 'run' && m.sight, gy = s ? terrainAt(S.M.G, s.x, s.z) : 0;
+  MS.ring.visible = !!s && !s.on && s.y - gy < 0.8;
+  if(MS.ring.visible){ MS.ring.position.set(s.x, gy + 0.12, s.z); MS.ring.scale.setScalar(1 + s.d*0.025); }
 }
 
 /* ------------------------------------------------------------------ handing them out */

@@ -175,10 +175,9 @@ body[data-screen="play"] #speedFx, body[data-screen="play"] #flash{display:block
   text-shadow:0 2px 6px rgba(20,40,70,.6); pointer-events:none; display:none;}
 #destArrow small{display:block; font-size:11px; font-weight:800; color:#fff;}
 
-#tSteer .up{position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:11px; font-weight:900;
+#tSteer .up{position:absolute; left:50%; top:1px; transform:translateX(-50%); font-size:11px; font-weight:900;
   letter-spacing:.06em; color:var(--dim); pointer-events:none;}
 #tSteer.fwd{background:rgba(255,190,120,.7);}
-#tSprint{background:rgba(255,210,63,.75);}
 
 /* ---------------- combo, stars ---------------- */
 #combo{left:50%; transform:translateX(-50%); top:calc(66px + var(--safe-t)); width:118px; text-align:center; display:none; pointer-events:none;
@@ -218,7 +217,7 @@ body.touch #unclipBtn{bottom:calc(136px + var(--safe-b));}
 #splat.on{animation:splat 1.4s ease-in;}
 @keyframes splat{0%{opacity:.95; transform:none;} 60%{opacity:.8;} 100%{opacity:0; transform:translateY(12%);}}
 #tMush .th{display:none; line-height:1.15;}
-body.riding #tMush .go, body.riding #tSprint, body.riding #tJump{display:none;}
+body.riding #tMush .go, body.riding #tJump{display:none;}
 body.riding #tMush .th{display:block;}
 body.riding .noRide, body.riding #mStam, body.riding #tSteer .up{display:none;}
 @media (max-width:1100px){ body.riding #status{max-width:46vw;} }
@@ -238,12 +237,24 @@ body[data-screen="lift"] #results{background:none; justify-content:flex-start; p
 #runTag:empty{display:none;} #runTag.free{background:rgba(138,63,208,.75);}
 #mStam.charge i{animation:charge .6s ease-out;}
 @keyframes charge{0%{box-shadow:0 0 0 0 rgba(255,210,63,1); transform:scaleY(1.9);} 100%{box-shadow:0 0 0 14px rgba(255,210,63,0); transform:none;}}
-/* where the snowballs are going */
-#aim{position:fixed; width:0; height:0; display:none; pointer-events:none; z-index:6;}
-#aim i{position:absolute; left:-46px; top:-46px; width:92px; height:92px; border-radius:50%; border:4px solid rgba(255,255,255,.9); box-shadow:0 0 0 2px rgba(29,43,69,.45), inset 0 0 0 2px rgba(29,43,69,.35); transition:transform .12s, border-color .1s;}
-#aim i::before, #aim i::after{content:''; position:absolute; background:rgba(255,255,255,.95); box-shadow:0 0 2px rgba(29,43,69,.8);}
-#aim i::before{left:50%; top:-14px; bottom:-14px; width:3px; margin-left:-1.5px; -webkit-mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
-#aim i::after{top:50%; left:-14px; right:-14px; height:3px; margin-top:-1.5px; -webkit-mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
-#aim.lock i{border-color:#ff3b3b; transform:scale(1.12);}
 #tSteer .lk{display:none; position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap;}
 body.riding #tSteer .lk{display:block;}
+#tMush small{display:block; font-size:9.5px; font-weight:800; letter-spacing:0; opacity:.95;}
+#tMush.sprint{background:#ffd23f; color:var(--ink);}
+body.riding #tSteer .lk{top:1px;}
+body.riding #status{left:56%;}
+/* on the train the bark is the trigger: big, and lit up when there's someone to set them on */
+body.riding #tBark{width:112px; height:112px; font-size:20px; background:rgba(255,255,255,.8);}
+body.riding #tMush{width:84px; height:84px; font-size:15px;}
+body.riding #tBark.fire{background:#ff3b30; color:#fff;}
+@media (max-height:520px){ body.riding #tBark{width:88px; height:88px; font-size:16px;} body.riding #tMush{width:66px; height:66px; font-size:12px;} }
+/* the sight: dead centre, because that's where the snowball goes */
+#aim{position:fixed; left:50%; top:50%; width:0; height:0; pointer-events:none; display:none; z-index:5; color:#fff;}
+#aim i{position:absolute; left:-23px; top:-23px; width:46px; height:46px; box-sizing:border-box; border:3px solid currentColor; border-radius:50%; filter:drop-shadow(0 0 2px rgba(10,20,45,.9));
+  background:radial-gradient(circle, currentColor 0 2.5px, transparent 3px), linear-gradient(currentColor,currentColor) 50% 0/3px 10px no-repeat, linear-gradient(currentColor,currentColor) 50% 100%/3px 10px no-repeat, linear-gradient(currentColor,currentColor) 0 50%/10px 3px no-repeat, linear-gradient(currentColor,currentColor) 100% 50%/10px 3px no-repeat;}
+#aim.on{color:#ff3b30;} #aim.off{color:#aab4c4; opacity:.7;}
+#aim i.hit{animation:aimHit .28s ease-out;}
+@keyframes aimHit{0%{transform:scale(1.7) rotate(45deg); color:#ffd23f;} 100%{transform:none;}}
+#ammo{position:absolute; top:32px; left:0; transform:translateX(-50%); white-space:nowrap; font:800 13px system-ui,sans-serif; letter-spacing:1px; color:rgba(255,255,255,.28); background:rgba(20,32,62,.62); border-radius:10px; padding:1px 8px 2px;}
+#ammo b{color:#fff;}
+#aim.off #ammo{color:#ffd23f;}

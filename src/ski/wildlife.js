@@ -39,10 +39,10 @@ function bigfootPlan(){
   for(let t = 0; p.length < 2 && t < 20; t++) p = ambushPlan('bigfoots', WILD.bigGap, 200, 420);
   return p;
 }
-function makeWild(){ return { list: [], spawnT: 0.6, wolfPlan: wolfPlan(), bigPlan: bigfootPlan(), nextId: 1, endNext: WILD.endFirst, endN: 0 }; }
+function makeWild(){ return { list: [], balls: [], spawnT: 0.6, wolfPlan: wolfPlan(), bigPlan: bigfootPlan(), nextId: 1, endNext: WILD.endFirst, endN: 0 }; }
 function resetWild(S){
   const W = S.wild;
-  W.list.length = 0; W.spawnT = 0.6; W.wolfPlan = wolfPlan(); W.bigPlan = bigfootPlan();
+  W.list.length = 0; W.balls.length = 0; W.spawnT = 0.6; W.wolfPlan = wolfPlan(); W.bigPlan = bigfootPlan();
   S.chaseMul = 1; S.chasing = null; S.wolfCrash = false; S.toss = null; S.tossCrash = false; S.tossLift = false;
   W.endNext = WILD.endFirst; W.endN = 0;
 }
@@ -319,6 +319,7 @@ function stepWild(S, inp, dt){
     }
   }
   S.chaseMul = bestTurbo;
+  stepSnowballs(S, dt, barked);
   // tidy up
   for(let i = W.list.length - 1; i >= 0; i--){
     const a = W.list[i];
@@ -335,6 +336,7 @@ function stepWild(S, inp, dt){
 function stepWolf(S, a, dt, barked, dd, run){
   const d = S.dog, k = S.skier, L = S.leash;
   const mx = (d.x + k.x)/2, mz = (d.z + k.z)/2;
+  if(a.state === 'cross' && (!L.attached || k.state !== 'ski')){ a.state = 'leave'; a.t = 0; return; }     // no leash to go for
   if(a.state === 'cross'){
     // home on where the leash is going to be, until it's committed to the pass
     const dm = Math.hypot(mx - a.x, mz - a.z);
@@ -402,19 +404,34 @@ function spawnBigfoot(S){
   const c = centrePoint(zone, me.s + 58), side = Math.random() < 0.5 ? -1 : 1, off = side*(me.half + 9);
   const x = c.x + c.px*off, z = c.z + c.pz*off;
   W.list.push({ id: W.nextId++, kind: 'bigfoot', x, z, y: groundAt(S.M, x, z), vx: 0, vz: 0,
-    yaw: Math.atan2(mx - x, mz - z), state: 'lurk', t: 0, sp: 0, chaseT: 0 });
+    yaw: Math.atan2(mx - x, mz - z), state: 'lurk', t: 0, sp: 0, chaseT: 0, wind: 0, nextBall: 1.4 + Math.random() });
   wEmit(S, 'bigfootSeen', { x, z });
   return true;
 }
 function stepBigfoot(S, a, dt, barked, run){
   const d = S.dog, k = S.skier, L = S.leash;
   const mx = (d.x + k.x)/2, mz = (d.z + k.z)/2;
-  const dm = Math.hypot(mx - a.x, mz - a.z);
+  const dm = Math.hypot(mx - a.x, mz - a.z), apart = S.mode !== 'solo' && !(L.attached && k.state === 'ski');
   if(a.state === 'lurk'){
     a.yaw = Math.atan2(mx - a.x, mz - a.z);
     moveCritter(S, a, 0, 0, 0, 10, dt);
     if(dm < WILD.bigNotice || a.t > 5){ a.state = 'chase'; a.t = 0; wEmit(S, 'bigfoot', { x: a.x, z: a.z }); }
+  }else if(a.state === 'taunt'){
+    /* Your skier's in a heap (or off down the hill without you). No sport in that: he keeps his
+       distance, beats his chest, and pelts the pup on its way back to them. A bark sees him off.
+       Once you're clipped together again you get a moment's start, and then he's after you. */
+    a.back = apart ? 0 : (a.back || 0) + dt;
+    if(barked && dm < 34 || a.t > WILD.tauntFor){ a.state = 'leave'; a.t = 0; a.wind = 0; wEmit(S, 'bigquit', { x: a.x, z: a.z, barked }); return; }
+    if(a.back > WILD.tauntBack){ a.state = 'chase'; a.t = 0; a.chaseT = Math.max(a.chaseT, WILD.bigChase - 6); a.nextBall = 1.5; wEmit(S, 'bigagain', { x: a.x, z: a.z }); return; }
+    // too near either of them and he gives ground; too far and he comes along
+    const nk = Math.hypot(k.x - a.x, k.z - a.z), nd = Math.hypot(d.x - a.x, d.z - a.z), n = nd < nk ? d : k, q = Math.min(nd, nk);
+    const go = q < WILD.tauntOff ? -1 : nk > WILD.tauntOff + 9 ? 1 : 0, at = go > 0 ? k : n;
+    if(go){ const l = Math.hypot(at.x - a.x, at.z - a.z) || 1; moveCritter(S, a, (at.x - a.x)/l*go, (at.z - a.z)/l*go, go < 0 ? 6 : 11, 30, dt); }
+    else moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 0, 30, dt);
+    a.yaw = Math.atan2(d.x - a.x, d.z - a.z);
+    windUp(S, a, dt, !d.locked && d.stunT <= 0 && a.back <= 0, d);
   }else if(a.state === 'chase' || a.state === 'stun'){
+    if(apart && a.state === 'chase' && !S.toss){ a.state = 'taunt'; a.t = 0; a.back = 0; a.wind = 0; a.nextBall = 1.6; wEmit(S, 'bigtaunt', { x: a.x, z: a.z }); return; }
     a.chaseT += dt;
     if(a.state === 'stun'){
       moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 0, 30, dt);
@@ -426,8 +443,9 @@ function stepBigfoot(S, a, dt, barked, run){
       const pair = Math.hypot(d.vx + k.vx, d.vz + k.vz)/2;
       // right on top of someone who's stopped: slow down and turn, or he orbits them for ever
       const slow = pair < 4 && dm < 14 ? Math.max(0.3, Math.cos(angDiff(Math.atan2(ax - a.x, az - a.z), a.yaw))) : 1;
-      moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), slow*clamp(pair*1.12, WILD.bigSpeed, WILD.bigTop + (S.zone === END ? Math.min(3, a.z/2500) : 0)), slow < 1 ? 30 : 12, dt);
-      if(barked && dm < 30){ a.state = 'stun'; a.t = 0; wEmit(S, 'bigstun', { x: a.x, z: a.z }); return; }
+      moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), slow*(a.wind > 0 ? 0.6 : 1)*clamp(pair*1.12, WILD.bigSpeed, WILD.bigTop + (S.zone === END ? Math.min(3, a.z/2500) : 0)), slow < 1 ? 30 : 12, dt);
+      windUp(S, a, dt, k.state === 'ski' && !S.toss && pair > 2.5, Math.random() < 0.5 ? d : k);
+      if(barked && dm < 30){ a.state = 'stun'; a.t = 0; a.wind = 0; wEmit(S, 'bigstun', { x: a.x, z: a.z }); return; }
       if((L.attached || S.mode === 'solo') && k.state === 'ski' && !S.toss){
         const [dist, u] = segDist(a.x, a.z, k.x, k.z, d.x, d.z);
         if(dist < WILD.bigReach && (S.mode === 'solo' || (u > 0.1 && u < 0.9)) && d.y - a.y < 1.6){ startSwing(S, a); return; }
@@ -440,6 +458,48 @@ function stepBigfoot(S, a, dt, barked, run){
     moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 9, 10, dt);
   }
   // swing/toss: positioned by stepToss
+}
+
+/* Arm back, wait a beat, and let fly at where `at` is going to be. */
+function windUp(S, a, dt, ready, at){
+  a.nextBall -= dt;
+  if(a.wind > 0){
+    a.wind += dt;
+    if(a.wind < WILD.ballWind) return;
+    a.wind = 0; a.nextBall = lerp(WILD.ballGap[0], WILD.ballGap[1], Math.random());
+    if(!ready) return;
+    const D = Math.hypot(at.x - a.x, at.z - a.z), dur = clamp(D/WILD.ballV, 0.75, 1.9);
+    const x1 = at.x + at.vx*dur + (Math.random() - 0.5)*1.2, z1 = at.z + at.vz*dur + (Math.random() - 0.5)*1.2;
+    S.wild.balls.push({ x0: a.x, y0: a.y + 2.7, z0: a.z, x1, y1: groundAt(S.M, x1, z1) + 0.4, z1, x: a.x, y: a.y + 2.7, z: a.z, k: 0, dur, near: 99 });
+    wEmit(S, 'bigthrow', { x: a.x, z: a.z });
+    return;
+  }
+  const D = Math.hypot(at.x - a.x, at.z - a.z);
+  if(ready && a.nextBall <= 0 && D > WILD.ballNear && D < WILD.ballFar) a.wind = 1e-3;
+}
+/* Big, slow, high ones: they come down where the ring is, whether or not you're still there. sim.js
+   decides what being hit does (S.ballHit). */
+function stepSnowballs(S, dt, barked){
+  const W = S.wild, d = S.dog, k = S.skier;
+  S.ballHit = null;
+  for(const b of W.balls){
+    b.k += dt/b.dur;
+    const u = Math.min(1, b.k);
+    b.x = lerp(b.x0, b.x1, u); b.z = lerp(b.z0, b.z1, u); b.y = lerp(b.y0, b.y1, u) + Math.sin(u*Math.PI)*(1.5 + b.dur*2);
+    const hit = (o, r) => u > 0.6 && Math.hypot(b.x - o.x, b.z - o.z) < r && b.y - o.y < 2 && b.y - o.y > -0.8;
+    if(barked && Math.hypot(b.x - d.x, b.z - d.z) < 13){ b.k = 9; wEmit(S, 'ballPop', { x: b.x, y: b.y, z: b.z }); continue; }
+    if(!S.toss){
+      if(hit(d, WILD.ballHit)) S.ballHit = 'dog';
+      else if(S.mode !== 'solo' && k.state === 'ski' && hit(k, WILD.ballHit + 0.15)) S.ballHit = 'load';
+      if(S.ballHit){ b.k = 9; continue; }
+    }
+    if(u >= 1){
+      const near = Math.min(Math.hypot(b.x - d.x, b.z - d.z), S.mode === 'solo' ? 99 : Math.hypot(b.x - k.x, b.z - k.z));
+      wEmit(S, 'ballLand', { x: b.x, y: b.y, z: b.z, dodged: near < 5.5 && k.state === 'ski' });
+      b.k = 9;
+    }
+  }
+  W.balls = W.balls.filter(b => b.k < 5);
 }
 
 function startSwing(S, a){

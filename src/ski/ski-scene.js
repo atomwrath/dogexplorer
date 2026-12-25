@@ -468,14 +468,18 @@ function buildLodges(Mtn){
     g.rotation.y = L.yaw;
     const walls = M(new THREE.BoxGeometry(L.w, L.h, L.d), wood);
     walls.position.y = L.h/2;
-    const roof = M(new THREE.CylinderGeometry(L.d*0.72, L.d*0.72, L.w + 1.2, 3, 1), roofM);
-    roof.rotation.z = Math.PI/2; roof.rotation.x = Math.PI/2;
-    roof.position.y = L.h + L.d*0.36 - 0.2;
-    roof.scale.set(1, 1, 0.62);
-    const snow = M(new THREE.CylinderGeometry(L.d*0.74, L.d*0.74, L.w + 1.3, 3, 1), snowM);
-    snow.rotation.copy(roof.rotation);
-    snow.position.y = roof.position.y + 0.25;
-    snow.scale.set(1, 1, 0.5);
+    // a proper gable: two pitches, snow on top, and the ends filled in
+    const A = 0.62, hd = L.d/2 + 0.7, sl = hd/Math.cos(A), rise = L.d/2*Math.tan(A);
+    const tri = new THREE.Shape(); tri.moveTo(-L.d/2, 0); tri.lineTo(L.d/2, 0); tri.lineTo(0, rise); tri.closePath();
+    const gable = M(new THREE.ExtrudeGeometry(tri, { depth: L.w - 0.1, bevelEnabled: false }), wood);
+    gable.rotation.y = Math.PI/2; gable.position.set(-(L.w - 0.1)/2, L.h - 0.02, 0);
+    const roof = new THREE.Group(), snow = new THREE.Group();
+    for(const s of [-1, 1]) for(const [q, mat, t, up, cut] of [[roof, roofM, 0.28, 0.1, 0], [snow, snowM, 0.3, 0.36, 0.5]]){
+      const b = M(new THREE.BoxGeometry(L.w + 1.3 - cut, t, sl - cut), mat);
+      b.rotation.x = s*A; b.position.set(0, L.h + rise - Math.tan(A)*(sl - cut)/2*Math.cos(A) + up, s*(sl - cut)/2*Math.cos(A));
+      q.add(b);
+    }
+    g.add(gable);
     g.add(walls, roof, snow);
     const nWin = Math.max(2, Math.floor(L.w/3));
     for(let i = 0; i < nWin; i++){

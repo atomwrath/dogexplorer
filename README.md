@@ -31,6 +31,75 @@ Two cartoon 3D dog games that run in any browser — no install, no build step r
   instead of following it renders as a sheet of light hanging in the sky.
   Verify with `node tools/smoke-neon.js`
 
+- **Pup Slopes** — arcade skijoring: your pup pulls a skier down one big open mountain on a leash.
+  `src/ski/`: `terrain.js` plans the mountain and everything on it, `sim.js` is the physics,
+  `figures.js` poses the pup, skier and leash, `ski-scene.js` draws the hill.
+  TRAILS are curves (`tuning.js` SIDES[].path, `[radius, bearing]` knots). All five start at a gate
+  in the summit fence and finish side by side at the village by the one chairlift: the black
+  straight down the front, two blues and a green that wrap round and cross it and each other, and
+  an ungroomed backcountry trail round the back. Everything loses the same height, so a trail's
+  length sets its grade. Each trail is graded level across its corridor and blended into the hill;
+  `centrePoint(i, s)` and `runCoords(i, x, z)` convert between world and (distance, lateral), and
+  everything placed on the hill uses them. `zoneAt` keeps you on your trail through a crossing.
+  THE LEASH IS A ROPE: below its length it does nothing, at its length it is a stiff damped
+  spring, and the skier only turns toward the pup while it is taut. The leash itself is the gauge:
+  drooping when slack; straight and vibrating like a plucked string when tight (`updateLeash`: a
+  slow visible swing inside a see-through blur); shaking hard and red only when the skier is
+  towing the pup and the clip is about to go. `SIDES[].assist` is how hard the skier brakes to
+  avoid overtaking the pup (a lot on green, little on black).
+  Physics and mesh agree exactly: `groundAt()` interpolates on the same two triangles per cell the
+  terrain mesh draws. Launch speed off a jump comes from the ramp's own slope (`rampLiftAt`), never
+  from differencing ground height, plus a pop (`rampPop`, more with `jumpPop` if the pup jumps off
+  it). JUMP while the skier is airborne throws a trick (TRICKS); land mid-trick and it's a wipeout.
+  `iceAt` takes away grip; boost pads, golden bones and the combo multiplier (`comboOf`) are in
+  `sim.js`. `wildlife.js`: a spooked animal threads the next 2-3 gates, then darts off the trail
+  (`planRoute`, `dartOff`); wolves (black only) and Bigfoots (backcountry only) are placed by
+  distance down the trail. `stepToss` scripts Bigfoot's swing and throw; `windUp` and
+  `stepSnowballs` are the snowballs he throws while chasing, and with your skier or sled off the
+  leash he stands off (`taunt`) until you're clipped together again or bark. `ski-tracks.js` lays ski
+  lines and paw prints as ring-buffered quads.
+  WHO'S ON THE LEASH is chosen in the game, at the summit: `S.mode` is `solo` (just the pup, how
+  you start), `ski` or `sled`. The skiers there (`summit.js`, `S.folk`) wander about on their own;
+  a bark stops the nearest (`hailFolk`) and running up to it clips it on. Running up to a different
+  one swaps (`checkLineup`), until a gate starts the run; coming back up over the edge cancels the
+  run (`backUp`) and the choice is open again. Solo, the "skier" body is
+  glued to the pup (`glueSolo`), so gates, treats, zones and scoring need no second version.
+  Pulling something scores `LOAD_MULT`.
+  PRESENTS: fifteen, three per trail, on `M.pallets` by the start gates. `S.depot` holds the ones
+  already in the train's wagon (saved in localStorage). With
+  `MISSION.need` (8) aboard plus a skier brought down to the snowball wagon (`S.gunner`), THE TRAIN (`train.js`) has
+  steam up and waits. Jump on the back (`S.ride`) and `mission.js` runs: you walk the pup
+  up and down the cars (`stepRide`, `deckAt` is the floor) and aim: `eyeSpot` is where the camera
+  stands, `takeSight` what's under the middle of the screen, and `inp.fire` has the skiers throw
+  there (`throwBall`; unguided, so lead them). Bigfoots try to carry the presents off, hang on to
+  slow the train (`hang`), and knock the skiers down (`m.down`), and it ends at the orphanage
+  (`TRAIN.home`, on a level shelf cut by `shelfAt` in terrain.js). Only arriving restocks the
+  presents. Foes live in train space (`u` along, `l` across). Tune it all in `MISSION`.
+  For trying it out, a control box hidden in the trees beside the station (`SECRET`, `checkSecret`)
+  fills the wagon and puts two skiers aboard.
+  The line is a formula (`trackAt`), clear of the snow by construction. `ski-train.js` draws the
+  line, the train and the day-to-night mood; `ski-mission.js` the skier, foes, snowballs and
+  orphanage; `ski-summit.js` the summit's people, pallets, birds and smoke.
+  `SIDES[].features` lists what's met along a trail: N narrow chute, I island of forest, U uphill.
+  So a trail's half-width varies: ask `halfAt(i, s)` (or `runCoords().half`), and steer by
+  `linePoint`, which goes round the islands; `centrePoint` runs straight through them.
+  Up to `SLED_MAX` presents ride on one sled: `S.cargo` is the pile (`packSled`), `S.cargo.items` the
+  presents. A sled only coasts; the leash or a pushing pup (`S.push`) moves it. Ridden with forward held, the
+  slope takes over on low friction (`SKI.ride*`). `S.gunners` is one or
+  two skiers for the snowball wagon.
+  THE LIFT (`lift.js`, drawn by `ski-lift.js`): `takeLift` resets the mountain and puts the pup in a
+  chair (`S.lift`); the results show on the way (`data-screen="lift"`), and `topped` drops straight
+  back into play. TIMES: `run.pure` stays true while you keep to the trail you set off down
+  (`keepsTrail`); otherwise it's a freestyle time. SIGNS: `M.signs` rows, drawn by `ski-signs.js`.
+  THE ENDLESS is `SIDES[END]`, not a real trail: loop over `TRAILS`, because `trailLen(END)` is
+  Infinity. Crossing a finish line only banks the run (`S.banked`); then it's the exit gate, or the
+  other one and on down. `endless.js` plans it in 96 m chunks (`M.end`), dropping them behind you, and
+  `ski-endless.js` draws and disposes them. Its Bigfoots are spawned by distance (`WILD.end*`): the
+  first grab throws you further down, the second back to the lift.
+  The valley steepens from green to black over its first 1.9 km (`endMean`).
+  SPRINT is forward tapped and then held (`noteForward` in `ski-input.js`); there's no button for it.
+  Verify with `node tools/smoke-ski.mjs`
+
 Both games share the same dog builder, so a pup you design in the creator is the pup you run with in the city.
 
 ## Playing

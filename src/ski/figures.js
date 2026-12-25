@@ -9,7 +9,7 @@ import { clamp, lerp } from '../core/math.js';
 import { M, toon } from '../core/materials.js';
 import { buildDog } from '../dog/build.js';
 import { DEFAULTS } from '../dog/params.js';
-import { gaitStep, legSwingValue, gallopAmount, leapPose } from '../trails/gait.js';
+import { gaitStep, legSwingValue, gallopAmount, footfalls, leapPose } from '../trails/gait.js';
 import { SKI } from './tuning.js';
 import { gradAt } from './terrain.js';
 
@@ -96,9 +96,9 @@ function posePup(pup, S, dt){
   const slip = d.air || riding ? 0 : (d.ice || 0);
   const sp = d.air || riding ? 0 : Math.max(d.speed, slip > 0.3 && d.running ? S.hand.run*1.5 : 0);
   const g = gaitStep(pup.legLen, sp, dt);
+  const was = pup.phase, gal = gallopAmount(sp, 2.2, S.hand.run);
   pup.phase += g.dPhase;
-  const runTop = S.hand.run;
-  const gal = gallopAmount(sp, 2.2, runTop);
+  pup.steps = sp > 0.3 ? footfalls(was, pup.phase, gal, 4) : null;          // the paws that came down this frame
   // being towed by the skier: brace, all four paws forward, body leaning back
   const strain = clamp(S.leash.strain || 0, 0, 1.5);
   pup.brace = lerp(pup.brace, strain > 0.45 ? Math.min(1, strain) : 0, Math.min(1, dt*8));

@@ -5,7 +5,7 @@
 import { clamp, lerp, mulberry32 } from '../core/math.js';
 import { scene, sun, hemi } from '../core/render.js';
 import { M, toon } from '../core/materials.js';
-import { TRAIN, MISSION } from './tuning.js';
+import { SECRET, TRAIN, MISSION } from './tuning.js';
 import { trackAt, terrainAt } from './terrain.js';
 import { trainPoint, presentKey } from './train.js';
 import { SCN, mergeGeos, mt, privateToon, textTexture } from './ski-scene.js';
@@ -81,82 +81,261 @@ function carOf(parts){
   return g;
 }
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 14);
-function wheels(parts, zs, r){
-  for(const z of zs) for(const sx of [-1, 1]){
-    parts.push(['#2b2f3a', cyl(r, r, 0.14, 16), mt(sx*0.74, r, z, 0, 0, Math.PI/2)]);
-    parts.push(['#d8b04a', cyl(r*0.35, r*0.35, 0.18, 8), mt(sx*0.76, r, z, 0, 0, Math.PI/2)]);
+/* a bar from a to b */
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sq = new THREE.Quaternion(), _s1 = new THREE.Vector3(1, 1, 1), _sy = new THREE.Vector3(0, 1, 0);
+function strut(col, a, b, r, n){
+  _sa.set(...a); _sb.set(...b);
+  const L = _sa.distanceTo(_sb), d = _sb.clone().sub(_sa).normalize();
+  return [col, new THREE.CylinderGeometry(r, r, L, n || 6), new THREE.Matrix4().compose(_sa.add(_sb).multiplyScalar(0.5), _sq.setFromUnitVectors(_sy, d), _s1)];
+}
+const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n || 18);
+const ballGeo = (r, n) => new THREE.SphereGeometry(r, n || 10, n ? n - 2 : 8);
+const IRON = '#23262f', STEEL = '#aab2bf', BRASS = '#e0b341', CRIMSON = '#a8231f', PINE = '#17553a', SNOWY = '#f6f9ff';
+/* a bogie: four wheels, the side frames, the springs and axle boxes */
+function truck(P, z, r, gap){
+  for(const sx of [-1, 1]){
+    for(const e of [-gap, gap]){
+      P.push([IRON, cyl(r, r, 0.1, 18), mt(sx*0.74, r, z + e, 0, 0, Math.PI/2)], [STEEL, new THREE.TorusGeometry(r*0.94, 0.035, 6, 20), mt(sx*0.8, r, z + e, 0, Math.PI/2)], [BRASS, cyl(r*0.24, r*0.24, 0.16, 8), mt(sx*0.79, r, z + e, 0, 0, Math.PI/2)]);
+      for(let k = 0; k < 3; k++) P.push([CRIMSON, bx(0.05, r*1.75, 0.07), mt(sx*0.79, r, z + e, k*Math.PI/3)]);
+      P.push([IRON, bx(0.16, 0.2, 0.22), mt(sx*0.93, r + 0.03, z + e)]);
+    }
+    P.push([IRON, bx(0.09, 0.1, gap*2 + 0.5), mt(sx*0.93, r + 0.2, z)], [IRON, bx(0.07, 0.07, gap*1.1), mt(sx*0.93, r - 0.1, z)]);
+    for(const q of [-0.1, 0, 0.1]) P.push([STEEL, cyl(0.05, 0.05, 0.2, 6), mt(sx*0.93, r + 0.07, z + q)]);
   }
 }
+/* a coupling hook and chain, and the plate the pup crosses by */
+function coupling(P, z, plate){
+  P.push([IRON, bx(0.2, 0.16, 0.9), mt(0, 0.82, z)], [IRON, new THREE.TorusGeometry(0.1, 0.035, 6, 12), mt(0, 0.82, z + Math.sign(z)*0.5, 0, Math.PI/2)]);
+  if(plate) P.push([STEEL, bx(1.02, 0.05, 1.15), mt(plate[0], plate[1], z, plate[2] || 0)], ...[-0.3, 0, 0.3].map(q => [IRON, bx(0.96, 0.03, 0.05), mt(plate[0], plate[1] + 0.035, z + q, plate[2] || 0)]));
+}
+function lantern(P, x, y, z, col){
+  P.push([BRASS, cyl(0.1, 0.13, 0.08, 8), mt(x, y, z)], [col || '!#ffd77a', cyl(0.085, 0.085, 0.2, 8), mt(x, y + 0.14, z)], [BRASS, new THREE.ConeGeometry(0.14, 0.13, 8), mt(x, y + 0.3, z)], [BRASS, new THREE.TorusGeometry(0.06, 0.014, 5, 10), mt(x, y + 0.4, z)]);
+}
+/* gold lines round a panel on the side of something: x is out to the side */
+function lining(P, x, y, z, h, d){
+  for(const e of [-1, 1]) P.push([BRASS, bx(0.02, 0.035, d), mt(x, y + e*h/2, z)], [BRASS, bx(0.02, h, 0.035), mt(x, y, z + e*d/2)]);
+}
+function driver(r){
+  // a big spoked driving wheel, either side of an axle, with the counterweight opposite the crank pin
+  const P = [[IRON, cyl(0.07, 0.07, 1.6, 8), mt(0, 0, 0, 0, 0, Math.PI/2)]];
+  for(const sx of [-1, 1]){
+    const q = sx > 0 ? 0 : Math.PI/2, tr = r - 0.05;
+    P.push([STEEL, new THREE.TorusGeometry(tr, 0.06, 8, 30), mt(sx*0.76, 0, 0, 0, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(tr - 0.09, 0.05, 6, 28), mt(sx*0.76, 0, 0, 0, Math.PI/2)], [CRIMSON, cyl(0.15, 0.15, 0.16, 12), mt(sx*0.78, 0, 0, 0, 0, Math.PI/2)]);
+    for(let k = 0; k < 7; k++) P.push([CRIMSON, bx(0.06, (tr - 0.06)*2, 0.06), mt(sx*0.76, 0, 0, k*Math.PI/7)]);
+    P.push([CRIMSON, new THREE.CylinderGeometry(tr - 0.05, tr - 0.05, 0.1, 10, 1, false, -0.6, 1.2), new THREE.Matrix4().makeRotationX(q + Math.PI/2).premultiply(new THREE.Matrix4().makeTranslation(sx*0.76, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI/2)).multiply(new THREE.Matrix4().makeScale(0.6, 1, 0.6))]);
+    P.push([BRASS, cyl(0.06, 0.06, 0.24, 8), mt(sx*0.9, Math.cos(q)*CRANK, Math.sin(q)*CRANK, 0, 0, Math.PI/2)]);
+  }
+  return carOf(P);
+}
+const CRANK = 0.27, DR = 0.7, DZ = [1.05, -0.75], ROD = 1.32;
+/* An old American: a long boiler with brass bands, a balloon stack, two domes and a bell, a big
+   square lamp, a cowcatcher, and four tall driving wheels with the rods going round. */
 function buildEngine(){
-  const red = '#c8322f', green = '#1f7a4a', gold = '#d8b04a', dark = '#2b2f3a', P = [];
-  P.push([dark, bx(1.7, 0.35, 7.6), mt(0, 0.95, 0)]);
-  P.push([green, cyl(0.78, 0.78, 4.4, 20), mt(0, 1.85, 1.2, Math.PI/2)]);
-  P.push([dark, cyl(0.82, 0.82, 0.7, 20), mt(0, 1.85, 3.5, Math.PI/2)]);
-  for(const z of [-0.6, 0.8, 2.2]) P.push([gold, cyl(0.81, 0.81, 0.1, 20), mt(0, 1.85, z, Math.PI/2)]);
-  P.push([dark, cyl(0.34, 0.2, 1.1), mt(0, 3.0, 3.3)], [red, cyl(0.42, 0.34, 0.28), mt(0, 3.6, 3.3)]);
-  P.push([gold, new THREE.SphereGeometry(0.36, 12, 8), mt(0, 2.62, 1.5)], [gold, new THREE.SphereGeometry(0.26, 12, 8), mt(0, 2.6, 0.2)]);
-  P.push(['!#fff3b0', new THREE.SphereGeometry(0.24, 12, 8), mt(0, 2.35, 3.95)], [gold, cyl(0.3, 0.3, 0.3), mt(0, 2.35, 3.75, Math.PI/2)]);
-  // cab
-  P.push([red, bx(2.1, 1.2, 2.2), mt(0, 1.75, -2.1)], [red, bx(2.1, 0.25, 2.2), mt(0, 3.15, -2.1)]);
-  for(const x of [-0.97, 0.97]) for(const z of [-3.1, -1.1]) P.push([red, bx(0.16, 1, 0.16), mt(x, 2.7, z)]);
-  P.push(['!#ffd77a', bx(1.8, 0.72, 1.9), mt(0, 2.68, -2.1)]);
-  P.push([dark, bx(2.5, 0.14, 2.7), mt(0, 3.34, -2.1)], ['#f6f9ff', bx(2.3, 0.12, 2.5), mt(0, 3.46, -2.1)]);
-  // snowplough, and a wreath on the front for the season
-  P.push([red, bx(1.9, 0.7, 0.2), mt(-0.45, 0.55, 4.15, 0.25, 0.55, 0, 0.6, 1, 1)], [red, bx(1.9, 0.7, 0.2), mt(0.45, 0.55, 4.15, 0.25, -0.55, 0, 0.6, 1, 1)]);
-  P.push(['#2fae5a', new THREE.TorusGeometry(0.42, 0.13, 8, 18), mt(0, 1.72, 3.92)], ['#ff3b4b', new THREE.SphereGeometry(0.12, 8, 6), mt(0, 1.3, 4.05)]);
-  wheels(P, [2.9, 1.6, 0.3], 0.52); wheels(P, [-2.6], 0.4);
-  const g = carOf(P);
-  // the coupling rods go round with the wheels
-  const rods = new THREE.Group();
-  for(const sx of [-1, 1]){ const r = M(bx(0.08, 0.12, 3), toon('#c9ccd2')); r.position.set(sx*0.88, 0.52, 1.6); rods.add(r); }
-  g.add(rods); g.userData.rods = rods;
+  const P = [], by = 2.12;
+  // frame, running boards, steps
+  for(const sx of [-1, 1]) P.push([IRON, bx(0.16, 0.28, 7.2), mt(sx*0.52, 1.05, -0.2)], [IRON, bx(0.36, 0.07, 4.7), mt(sx*0.98, 1.62, 0.95)], [BRASS, bx(0.03, 0.1, 4.7), mt(sx*1.16, 1.62, 0.95)], [IRON, bx(0.4, 0.05, 0.34), mt(sx*1.02, 0.6, -3.5)], [IRON, bx(0.05, 0.6, 0.05), mt(sx*1.16, 0.85, -3.5)]);
+  for(const z of [3.55, 1.9, -1.7, -3.7]) P.push([IRON, bx(1.2, 0.24, 0.14), mt(0, 1.05, z)]);
+  // boiler: barrel, the taper up to the firebox, the bands
+  P.push([PINE, cyl(0.7, 0.7, 3.1, 26), mt(0, by, 1.15, Math.PI/2)], [PINE, cyl(0.7, 0.86, 0.6, 26), mt(0, by + 0.08, -0.7, Math.PI/2)], [PINE, cyl(0.86, 0.86, 0.9, 26), mt(0, by + 0.08, -1.45, Math.PI/2)], [PINE, bx(1.45, 1.1, 1.3), mt(0, 1.6, -1.3)]);
+  for(const z of [2.62, 1.9, 1.1, 0.3, -0.38]) P.push([BRASS, cyl(0.722, 0.722, 0.07, 26), mt(0, by, z, Math.PI/2)]);
+  P.push([BRASS, cyl(0.882, 0.882, 0.07, 26), mt(0, by + 0.08, -1.02, Math.PI/2)]);
+  // smokebox, rivets, its door with the hinges and the wheel, and a wreath for the season
+  P.push([IRON, cyl(0.76, 0.76, 0.95, 26), mt(0, by, 3.12, Math.PI/2)], ['#343946', cyl(0.66, 0.72, 0.1, 26), mt(0, by, 3.63, Math.PI/2)], [BRASS, new THREE.TorusGeometry(0.66, 0.03, 6, 28), mt(0, by, 3.67)]);
+  for(let k = 0; k < 18; k++){ const a = k*Math.PI/9; P.push([STEEL, ballGeo(0.028, 5), mt(Math.sin(a)*0.77, by + Math.cos(a)*0.77, 3.5)], [STEEL, ballGeo(0.028, 5), mt(Math.sin(a)*0.77, by + Math.cos(a)*0.77, 2.76)]); }
+  for(const y of [-0.22, 0.22]) P.push([STEEL, bx(0.7, 0.07, 0.04), mt(-0.3, by + y, 3.7)]);
+  P.push(['#2c8a4e', new THREE.TorusGeometry(0.4, 0.12, 8, 22), mt(0, by - 0.05, 3.74)], [BRASS, cyl(0.17, 0.17, 0.05, 16), mt(0, by - 0.05, 3.74, Math.PI/2)]);
+  for(let k = 0; k < 9; k++){ const a = k*Math.PI*2/9; P.push([k%3 ? '#ff3b4b' : '#ffd23f', ballGeo(0.05, 6), mt(Math.sin(a)*0.4, by - 0.05 + Math.cos(a)*0.4, 3.86)]); }
+  P.push(['#ff3b4b', bx(0.3, 0.14, 0.05), mt(-0.12, by - 0.5, 3.88, 0, 0, 0.35)], ['#ff3b4b', bx(0.3, 0.14, 0.05), mt(0.12, by - 0.5, 3.88, 0, 0, -0.35)]);
+  // the balloon stack
+  const top = by + 0.66;
+  P.push([IRON, lathe([[0.36, 0], [0.24, 0.14], [0.2, 0.5], [0.24, 0.72], [0.56, 1.12], [0.6, 1.24], [0.46, 1.5], [0.4, 1.54], [0.3, 1.5]], 22), mt(0, top, 3.1)], [BRASS, new THREE.TorusGeometry(0.595, 0.035, 6, 24), mt(0, top + 1.2, 3.1, Math.PI/2)], [BRASS, new THREE.TorusGeometry(0.43, 0.035, 6, 24), mt(0, top + 1.53, 3.1, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(0.25, 0.04, 6, 20), mt(0, top + 0.7, 3.1, Math.PI/2)]);
+  // domes, whistle, safety valves
+  const dome = (r, h) => lathe([[r*1.25, 0], [r, h*0.18], [r, h*0.62], [r*0.82, h*0.84], [r*0.4, h*0.98], [0.001, h]], 18);
+  P.push([PINE, dome(0.34, 0.8), mt(0, by + 0.6, 1.5)], [BRASS, cyl(0.36, 0.36, 0.07, 18), mt(0, by + 1.0, 1.5)], [BRASS, cyl(0.42, 0.44, 0.08, 18), mt(0, by + 0.68, 1.5)], [BRASS, ballGeo(0.07), mt(0, by + 1.42, 1.5)]);
+  P.push([BRASS, dome(0.38, 0.95), mt(0, by + 0.6, -0.1)], [CRIMSON, cyl(0.4, 0.4, 0.08, 18), mt(0, by + 0.95, -0.1)], [CRIMSON, cyl(0.47, 0.49, 0.08, 18), mt(0, by + 0.67, -0.1)]);
+  P.push([BRASS, cyl(0.045, 0.045, 0.34, 8), mt(0.2, by + 1.1, -1.2)], [BRASS, cyl(0.075, 0.075, 0.2, 10), mt(0.2, by + 1.34, -1.2)]);
+  for(const x of [-0.24, -0.06]) P.push([BRASS, cyl(0.05, 0.07, 0.3, 8), mt(x, by + 1.05, -1.35)]);
+  // the lamp: a box on a bracket, glass in front, a little chimney
+  P.push([IRON, bx(0.5, 0.08, 0.5), mt(0, by + 0.82, 3.72)], [CRIMSON, bx(0.52, 0.56, 0.46), mt(0, by + 1.14, 3.7)], [BRASS, new THREE.TorusGeometry(0.21, 0.045, 8, 20), mt(0, by + 1.14, 3.95)], ['!#fff3b0', cyl(0.19, 0.19, 0.05, 18), mt(0, by + 1.14, 3.94, Math.PI/2)], [BRASS, new THREE.ConeGeometry(0.34, 0.16, 4), mt(0, by + 1.5, 3.7, 0, Math.PI/4)], [BRASS, cyl(0.07, 0.07, 0.14, 8), mt(0, by + 1.6, 3.7)]);
+  for(const sx of [-1, 1]) P.push(strut(IRON, [sx*0.2, by + 0.8, 3.85], [sx*0.3, by + 0.45, 3.6], 0.03));
+  // handrails on brass posts, with fairy lights along them
+  for(const sx of [-1, 1]){
+    P.push(strut(BRASS, [sx*0.84, by + 0.38, 3.3], [sx*0.84, by + 0.38, -0.5], 0.026));
+    for(const z of [3.3, 2.2, 1.1, 0, -0.5]) P.push(strut(BRASS, [sx*0.62, by + 0.34, z], [sx*0.85, by + 0.38, z], 0.022));
+    for(let k = 0; k < 14; k++) P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], ballGeo(0.05, 6), mt(sx*0.87, by + 0.3 - Math.abs(Math.sin(k*Math.PI/3.5))*0.12, 3.2 - k*0.28)]);
+    // cylinder and steam chest, the slide bars the crosshead runs on, sand pipes
+    P.push([IRON, cyl(0.3, 0.3, 0.85, 18), mt(sx*1.02, 0.78, 2.95, Math.PI/2)], [BRASS, cyl(0.315, 0.315, 0.07, 18), mt(sx*1.02, 0.78, 3.36, Math.PI/2)], [BRASS, cyl(0.315, 0.315, 0.07, 18), mt(sx*1.02, 0.78, 2.55, Math.PI/2)], [CRIMSON, bx(0.42, 0.3, 0.62), mt(sx*1.0, 1.2, 2.95)], [BRASS, bx(0.44, 0.04, 0.64), mt(sx*1.0, 1.36, 2.95)]);
+    for(const y of [0.62, 0.94]) P.push([STEEL, bx(0.07, 0.05, 1.05), mt(sx*1.02, y, 2.02)]);
+    P.push([IRON, bx(0.1, 0.5, 0.06), mt(sx*1.02, 0.78, 1.48)], strut(STEEL, [sx*0.45, by + 0.62, 1.5], [sx*0.72, 0.95, 0.55], 0.025));
+  }
+  // cowcatcher
+  P.push([CRIMSON, bx(2.05, 0.24, 0.2), mt(0, 0.96, 3.95)], [BRASS, bx(2.07, 0.04, 0.22), mt(0, 1.09, 3.95)], [CRIMSON, bx(0.1, 0.1, 1.05), mt(0.48, 0.2, 4.4, 0, -0.86)], [CRIMSON, bx(0.1, 0.1, 1.05), mt(-0.48, 0.2, 4.4, 0, 0.86)]);
+  for(let k = -5; k <= 5; k++){ const x = k*0.19; P.push(strut(k%2 ? CRIMSON : '#c8322f', [x*0.95, 0.9, 4.04], [x*0.86, 0.2, 4.78 - Math.abs(x)*0.86], 0.036)); }
+  P.push([IRON, bx(0.16, 0.14, 0.5), mt(0, 0.82, 4.2)]);
+  // cab: panelled sides, arched windows with somebody's lamp lit inside, a curved roof
+  for(const sx of [-1, 1]){
+    P.push([CRIMSON, bx(0.09, 1.02, 2.1), mt(sx*1.12, 1.82, -2.95)], [CRIMSON, bx(0.09, 0.34, 2.1), mt(sx*1.12, 3.3, -2.95)]);
+    for(const z of [-3.95, -2.95, -1.95]) P.push([CRIMSON, bx(0.1, 0.95, 0.12), mt(sx*1.12, 2.72, z)]);
+    P.push(['!#ffd77a', bx(0.02, 0.8, 1.9), mt(sx*1.08, 2.72, -2.95)]);
+    for(const z of [-3.45, -2.45]) P.push([BRASS, bx(0.12, 0.05, 0.9), mt(sx*1.13, 2.34, z)], [BRASS, bx(0.12, 0.05, 0.9), mt(sx*1.13, 3.12, z)], [CRIMSON, bx(0.05, 0.78, 0.04), mt(sx*1.12, 2.72, z)]);
+    lining(P, sx*1.175, 1.82, -2.95, 0.78, 1.86);
+    P.push(strut(BRASS, [sx*1.2, 1.4, -4.02], [sx*1.2, 2.9, -4.02], 0.025));
+  }
+  P.push([CRIMSON, bx(2.3, 1.02, 0.09), mt(0, 1.82, -1.92)], [CRIMSON, bx(0.5, 1.5, 0.09), mt(-0.92, 2.8, -1.92)], [CRIMSON, bx(0.5, 1.5, 0.09), mt(0.92, 2.8, -1.92)], [IRON, bx(2.3, 0.12, 2.2), mt(0, 1.28, -2.95)], ['#ff8a2a', bx(0.5, 0.35, 0.05), mt(0, 1.75, -2.0)]);
+  P.push([IRON, new THREE.CylinderGeometry(1.75, 1.75, 2.75, 22, 1, false, -0.82, 1.64), mt(0, 2.28, -2.98, Math.PI/2, 0, 0, 1, 1, 0.92).multiply(new THREE.Matrix4().makeRotationY(Math.PI))]);
+  P.push([SNOWY, new THREE.CylinderGeometry(1.8, 1.8, 2.5, 22, 1, false, -0.66, 1.32), mt(0, 2.29, -2.98, Math.PI/2, 0, 0, 1, 1, 0.92).multiply(new THREE.Matrix4().makeRotationY(Math.PI))]);
+  // the leading truck
+  truck(P, 2.95, 0.34, 0.5);
+  const g = carOf(P), U = g.userData;
+  // number plates
+  const nm = textTexture('Nº 25', { w: 256, h: 128, bg: CRIMSON, fg: '#ffd97a', font: 'bold 78px Georgia, serif' });
+  for(const sx of [-1, 1]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: nm })); p.position.set(sx*1.185, 1.82, -2.95); p.rotation.y = sx*Math.PI/2; g.add(p); }
+  // everything that moves
+  U.axles = DZ.map(z => { const w = driver(DR); w.position.set(0, DR, z); g.add(w); return w; });
+  U.side = []; U.main = []; U.cross = [];
+  for(const sx of [-1, 1]){
+    const L = DZ[0] - DZ[1];
+    const s = carOf([[STEEL, bx(0.06, 0.13, L), mt(0, 0, 0)], ...[-1, 1].map(e => [STEEL, cyl(0.12, 0.12, 0.08, 12), mt(0, 0, e*L/2, 0, 0, Math.PI/2)]), [CRIMSON, bx(0.065, 0.05, L - 0.4), mt(0, 0, 0)]]);
+    const r = carOf([[STEEL, bx(0.06, 0.11, ROD), mt(0, 0, ROD/2)], [STEEL, cyl(0.12, 0.12, 0.09, 12), mt(0, 0, 0, 0, 0, Math.PI/2)], [STEEL, cyl(0.08, 0.08, 0.09, 10), mt(0, 0, ROD, 0, 0, Math.PI/2)]]);
+    const c = carOf([[IRON, bx(0.15, 0.27, 0.26), mt(0, 0, 0)], [BRASS, bx(0.17, 0.06, 0.12), mt(0, 0.12, 0)], [STEEL, cyl(0.035, 0.035, 0.8, 8), mt(0, 0, 0.45, Math.PI/2)]]);
+    g.add(s, r, c); U.side.push(s); U.main.push(r); U.cross.push(c);
+  }
+  U.bell = new THREE.Group(); U.bell.position.set(0, by + 1.22, 0.72);
+  U.bell.add(carOf([[BRASS, lathe([[0.001, 0.02], [0.09, 0], [0.13, -0.12], [0.16, -0.24], [0.23, -0.32], [0.2, -0.32], [0.001, -0.2]], 16), mt(0, 0, 0)], [IRON, ballGeo(0.05), mt(0, -0.33, 0)]]));
+  g.add(U.bell, carOf([strut(CRIMSON, [-0.3, by + 0.6, 0.72], [-0.27, by + 1.24, 0.72], 0.035), strut(CRIMSON, [0.3, by + 0.6, 0.72], [0.27, by + 1.24, 0.72], 0.035), strut(BRASS, [-0.3, by + 1.24, 0.72], [0.3, by + 1.24, 0.72], 0.03)]));
   return g;
 }
+/* water in the tank, coal on top, and a plank up from the present wagon for the pup */
+function buildTender(){
+  const P = [], rnd = mulberry32(17), L = 3.2;
+  P.push([IRON, bx(1.7, 0.22, L), mt(0, 0.98, 0)], [PINE, bx(2.3, 1.15, L - 0.1), mt(0, 1.66, 0)], [IRON, bx(2.4, 0.08, L), mt(0, 2.25, 0)]);
+  for(const sx of [-1, 1]){
+    lining(P, sx*1.16, 1.66, 0, 0.88, L - 0.45);
+    P.push([PINE, bx(0.07, 0.34, L - 0.1), mt(sx*1.16, 2.42, 0, 0, 0, -sx*0.22)], strut(BRASS, [sx*1.21, 2.6, -L/2 + 0.05], [sx*1.21, 2.6, L/2 - 0.05], 0.028));
+    for(let z = -1.4; z <= 1.41; z += 0.35) P.push([BRASS, ballGeo(0.022, 5), mt(sx*1.16, 1.15, z)]);
+  }
+  P.push(['#1d1f27', bx(2.05, 0.3, L - 0.35), mt(0, 2.4, 0.1)]);
+  const lump = new THREE.IcosahedronGeometry(0.16, 0);
+  for(let k = 0; k < 74; k++){ const x = (rnd() - 0.5)*1.95, z = 0.1 + (rnd() - 0.5)*(L - 0.6); P.push([k%4 ? '#262934' : '#3a3f4e', lump, mt(x, 2.52 + rnd()*0.07 + Math.max(0, Math.abs(x) - 0.45)*0.28, z, rnd()*3, rnd()*3, 0, 0.8 + rnd()*0.6)]); }
+  // the plank, with cleats
+  const a = Math.atan2(2.62 - 1.15, 1.7), mz = -1.95, my = 1.86;
+  P.push(['#a8713f', bx(0.72, 0.07, 2.35), mt(0, my, mz, -a)]);
+  for(let k = -4; k <= 4; k++) P.push(['#6b4528', bx(0.72, 0.05, 0.07), mt(0, my + k*0.25*Math.sin(a) + 0.05, mz + k*0.25*Math.cos(a), -a)]);
+  coupling(P, -1.9); coupling(P, 1.9);
+  truck(P, -0.9, 0.36, 0.42); truck(P, 0.9, 0.36, 0.42);
+  lantern(P, -1.0, 2.62, -1.5, '!#ff5a4a'); lantern(P, 1.0, 2.62, -1.5, '!#ff5a4a');
+  const g = carOf(P), map = textTexture('PRESENT EXPRESS', { w: 1024, h: 180, bg: PINE, fg: '#ffd97a', font: 'bold 100px Georgia, serif' });
+  for(const sx of [-1, 1]){ const b = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.44), new THREE.MeshBasicMaterial({ map })); b.position.set(sx*1.165, 1.68, 0); b.rotation.y = sx*Math.PI/2; g.add(b); }
+  return g;
+}
+/* the wagon ends have a doorway in the middle for the pup; `x` is where it stands */
+function endWall(P, col, cap, z, H, x){
+  const w0 = x - 0.52 + 1.25, w1 = 1.25 - x - 0.52;
+  if(w0 > 0.05) P.push([col, bx(w0, H, 0.1), mt(-1.25 + w0/2, 1.1 + H/2, z)], [cap, bx(w0 + 0.06, 0.12, 0.16), mt(-1.25 + w0/2, 1.1 + H, z)]);
+  if(w1 > 0.05) P.push([col, bx(w1, H, 0.1), mt(1.25 - w1/2, 1.1 + H/2, z)], [cap, bx(w1 + 0.06, 0.12, 0.16), mt(1.25 - w1/2, 1.1 + H, z)]);
+}
+/* planks along the side, posts with iron straps, and truss rods underneath */
+function wagonBody(P, L, H, wood, dark, trim){
+  P.push([IRON, bx(1.6, 0.22, L - 0.2), mt(0, 0.9, 0)], [dark, bx(2.56, 0.13, L), mt(0, 1.05, 0)]);
+  const n = Math.round(L/0.3);
+  for(let k = 0; k < n; k++) P.push([k%2 ? wood : dark, bx(1.96, 0.03, L/n - 0.02), mt(0, 1.125, -L/2 + (k + 0.5)*L/n)]);
+  for(const sx of [-1, 1]){
+    const rows = Math.round(H/0.21);
+    for(let k = 0; k < rows; k++) P.push([wood, bx(0.09, H/rows - 0.025, L), mt(sx*1.25, 1.1 + (k + 0.5)*H/rows, 0)]);
+    P.push([dark, bx(0.05, H, L - 0.04), mt(sx*1.24, 1.1 + H/2, 0)], [trim, bx(0.17, 0.11, L + 0.1), mt(sx*1.25, 1.12 + H, 0)], [BRASS, bx(0.03, 0.03, L + 0.1), mt(sx*1.345, 1.12 + H, 0)]);
+    for(let z = -L/2 + 0.12; z <= L/2 - 0.1; z += (L - 0.24)/Math.round(L/1.5)) P.push([dark, bx(0.12, H + 0.1, 0.13), mt(sx*1.3, 1.08 + H/2, z)], [IRON, bx(0.02, 0.07, 0.15), mt(sx*1.37, 1.2, z)], [IRON, bx(0.02, 0.07, 0.15), mt(sx*1.37, 1 + H, z)]);
+    P.push(strut(IRON, [sx*0.95, 0.88, -L/2 + 1.3], [sx*0.95, 0.42, -L*0.12], 0.028), strut(IRON, [sx*0.95, 0.42, -L*0.12], [sx*0.95, 0.42, L*0.12], 0.028), strut(IRON, [sx*0.95, 0.42, L*0.12], [sx*0.95, 0.88, L/2 - 1.3], 0.028));
+    for(const e of [-1, 1]) P.push([IRON, bx(0.07, 0.46, 0.07), mt(sx*0.95, 0.66, e*L*0.12)]);
+  }
+}
 function buildWagon(){
-  const P = [], wood = '#a8713f', dark = '#5b3a22', green = '#1f7a4a', H = 0.85;
-  P.push(['#2b2f3a', bx(1.6, 0.25, 9), mt(0, 0.88, 0)], [wood, bx(2.5, 0.14, 9.2), mt(0, 1.08, 0)]);
-  for(const sx of [-1, 1]) P.push([wood, bx(0.1, H, 9.2), mt(sx*1.25, 1.1 + H/2, 0)], [green, bx(0.14, 0.14, 9.3), mt(sx*1.25, 1.1 + H, 0)]);
-  for(const z of [-4.6, 4.6]) P.push([wood, bx(2.5, H, 0.1), mt(0, 1.1 + H/2, z)], [green, bx(2.6, 0.14, 0.14), mt(0, 1.1 + H, z)]);
-  for(const sx of [-1, 1]) for(let z = -4.4; z <= 4.41; z += 2.2) P.push([dark, bx(0.14, H, 0.14), mt(sx*1.3, 1.1 + H/2, z)]);
-  P.push(['#2b2f3a', bx(0.2, 0.15, 1.4), mt(0, 0.85, 5)], ['#2b2f3a', bx(0.2, 0.15, 1.4), mt(0, 0.85, -5)]);
-  wheels(P, [-3.4, -2.3, 2.3, 3.4], 0.4);
+  const P = [], L = 9.2, H = 0.85;
+  wagonBody(P, L, H, '#a8713f', '#6d4526', PINE);
+  for(const z of [-1, 1]) endWall(P, '#a8713f', PINE, z*L/2, H, 0);
+  for(const sx of [-1, 1]) for(const z of [-1, 1]) lantern(P, sx*1.25, 1.17 + H, z*(L/2 - 0.08));
+  // holly and ribbon along the rail
+  for(const sx of [-1, 1]) for(let k = 0; k < 17; k++){ const u = k/16, z = -4.2 + u*8.4, d = Math.abs(Math.sin(u*Math.PI*4))*0.2; P.push([k%2 ? '#2c8a4e' : '#37a35f', ballGeo(0.095, 6), mt(sx*1.36, 1.98 - d, z)]); if(k%4 === 0) P.push(['#ff3b4b', ballGeo(0.085, 7), mt(sx*1.42, 2, z)]); }
+  coupling(P, 5, [0, 1.13]); coupling(P, -5);
+  truck(P, -3.1, 0.38, 0.55); truck(P, 3.1, 0.38, 0.55);
   const g = carOf(P);
   TR.board = [];
   for(const sx of [-1, 1]){
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial());
-    b.position.set(sx*1.39, 1.53, 0); b.rotation.y = sx*Math.PI/2;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.6), new THREE.MeshBasicMaterial());
+    b.position.set(sx*1.385, 1.46, 0); b.rotation.y = sx*Math.PI/2;
     g.add(b); TR.board.push(b);
   }
   return g;
 }
-/* the skier's: low sides, and a great heap of snowballs either end */
+/* the skiers': snow to the brim, a stack of snowballs either end, and planks down one side for the pup */
 function buildSnowCar(){
-  const P = [], wood = '#8f5d34', blue = '#2f7fd8', H = 0.62;
-  P.push(['#2b2f3a', bx(1.6, 0.25, 7), mt(0, 0.88, 0)], [wood, bx(2.5, 0.14, 7.2), mt(0, 1.08, 0)]);
-  for(const sx of [-1, 1]) P.push([wood, bx(0.1, H, 7.2), mt(sx*1.25, 1.1 + H/2, 0)], [blue, bx(0.14, 0.14, 7.3), mt(sx*1.25, 1.1 + H, 0)]);
-  for(const z of [-3.6, 3.6]) P.push([wood, bx(2.5, H, 0.1), mt(0, 1.1 + H/2, z)], [blue, bx(2.6, 0.14, 0.14), mt(0, 1.1 + H, z)]);
-  P.push(['#eaf1fb', bx(2.3, 0.62, 7), mt(0, 1.42, 0)]);
-  const ball = new THREE.IcosahedronGeometry(0.21, 1), rnd = mulberry32(9);
-  for(const e of [-1, 1]) for(let row = 0; row < 3; row++) for(let a = 0; a < 5 - row; a++) for(let b = 0; b < 5 - row; b++)
-    P.push([(a + b)%3 ? '#ffffff' : '#dfe9f8', ball, mt((a - (4 - row)/2)*0.42 + (rnd() - 0.5)*0.05, 1.85 + row*0.32, e*(1.6 + (b + row/2)*0.4) + (rnd() - 0.5)*0.05)]);
-  P.push(['#2b2f3a', bx(0.2, 0.15, 1.2), mt(0, 0.85, -4)]);
-  wheels(P, [-2.4, 2.4], 0.4);
+  const P = [], L = 7.2, H = 0.62, lane = 0.62;
+  wagonBody(P, L, H, '#7d9cc4', '#4a6a96', '#2f5fa8');
+  for(const z of [-1, 1]) endWall(P, '#7d9cc4', '#2f5fa8', z*L/2, H, 0.1);
+  P.push(['#eaf1fb', bx(2.3, 0.62, 5.5), mt(0, 1.42, 0)]);
+  P.push(['#a8713f', bx(0.7, 0.08, 5.5), mt(lane, 1.77, 0)]);
+  for(let z = -2.6; z <= 2.61; z += 0.4) P.push(['#6b4528', bx(0.7, 0.02, 0.05), mt(lane, 1.815, z)]);
+  for(const e of [-1, 1]) P.push(['#a8713f', bx(0.7, 0.07, 1.15), mt(0.36, 1.52, e*3.12, e*0.5, -e*0.5)]);
+  const ball = new THREE.IcosahedronGeometry(0.2, 1), rnd = mulberry32(9);
+  for(const e of [-1, 1]) for(let row = 0; row < 3; row++) for(let a = 0; a < 3 - row; a++) for(let b = 0; b < 4 - row; b++)
+    P.push([(a + b)%3 ? '#ffffff' : '#dfe9f8', ball, mt(-0.62 + (a - (2 - row)/2)*0.4 + (rnd() - 0.5)*0.05, 1.86 + row*0.31, e*(1.42 + (b + row/2)*0.38) + (rnd() - 0.5)*0.05)]);
+  for(const sx of [-1, 1]) for(const z of [-1, 1]) lantern(P, sx*1.25, 1.17 + H, z*(L/2 - 0.08), '!#bfe6ff');
+  coupling(P, 4, [0.05, 1.25]); coupling(P, -4);
+  truck(P, -2.3, 0.38, 0.5); truck(P, 2.3, 0.38, 0.5);
   return carOf(P);
 }
+/* the open platform on the back: scrolled iron railings, a lamp at each corner, and the train's
+   name on a drum on the back rail, lit up */
 function buildPlatform(){
-  const P = [], wood = '#b07a45', rail = '#7a4e2a', red = '#c8322f';
-  P.push(['#2b2f3a', bx(1.6, 0.25, 5.6), mt(0, 0.95, 0)], [wood, bx(2.5, 0.16, 5.8), mt(0, 1.17, 0)]);
+  const P = [], wood = '#b07a45', dark = '#7a4e2a', L = 5.8;
+  P.push([IRON, bx(1.6, 0.22, 5.6), mt(0, 0.98, 0)], [dark, bx(2.52, 0.12, L), mt(0, 1.12, 0)], [CRIMSON, bx(2.6, 0.2, L - 0.1), mt(0, 1.02, 0)], [BRASS, bx(2.62, 0.03, L - 0.1), mt(0, 1.1, 0)]);
+  for(let k = 0; k < 11; k++) P.push([k%2 ? wood : '#a26d3b', bx(0.21, 0.07, L), mt(-1.1 + k*0.22, 1.215, 0)]);
+  const rail = (ax, az, bx2, bz) => {
+    const n = Math.max(2, Math.round(Math.hypot(bx2 - ax, bz - az)/0.36));
+    P.push(strut(BRASS, [ax, 2.06, az], [bx2, 2.06, bz], 0.045, 8), strut(IRON, [ax, 1.4, az], [bx2, 1.4, bz], 0.03), strut(IRON, [ax, 1.88, az], [bx2, 1.88, bz], 0.025));
+    for(let k = 0; k <= n; k++){ const u = k/n, x = lerp(ax, bx2, u), z = lerp(az, bz, u); P.push(strut(IRON, [x, 1.2, z], [x, 2.06, z], 0.022)); if(k < n){ const v = (k + 0.5)/n; P.push([IRON, new THREE.TorusGeometry(0.12, 0.018, 5, 12), mt(lerp(ax, bx2, v), 1.64, lerp(az, bz, v), 0, Math.abs(bx2 - ax) > 0.1 ? 0 : Math.PI/2)]); } }
+  };
   for(const sx of [-1, 1]){
-    P.push([rail, bx(0.09, 0.09, 5.6), mt(sx*1.18, 1.95, 0)], [rail, bx(0.07, 0.07, 5.6), mt(sx*1.18, 1.6, 0)]);
-    for(let z = -2.75; z <= 2.8; z += 1.1) P.push([rail, bx(0.09, 0.8, 0.09), mt(sx*1.18, 1.6, z)]);
-    P.push([rail, bx(0.12, 2.3, 0.12), mt(sx*1.18, 2.35, 2.75)], [rail, bx(0.12, 2.3, 0.12), mt(sx*1.18, 2.35, -2.75)]);
-    // strings of lights between the posts
-    for(let k = 0; k <= 10; k++){ const u = k/10; P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], new THREE.SphereGeometry(0.075, 6, 5), mt(sx*1.18, 3.4 - 0.55*4*u*(1 - u), -2.75 + 5.5*u)]); }
+    rail(sx*1.2, -2.8, sx*1.2, 2.8);
+    rail(sx*1.2, 2.8, sx*0.55, 2.8);
+    rail(sx*1.2, -2.8, sx*0.5, -2.8);
+    for(const z of [-2.8, 2.8]) P.push([CRIMSON, cyl(0.07, 0.08, 2.35, 8), mt(sx*1.2, 2.35, z)], [BRASS, ballGeo(0.1), mt(sx*1.2, 3.56, z)]);
+    for(let k = 0; k <= 12; k++){ const u = k/12; P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], ballGeo(0.07, 6), mt(sx*1.2, 3.45 - 0.55*4*u*(1 - u), -2.8 + 5.6*u)]); }
+    P.push(strut(IRON, [sx*1.2, 3.42, -2.8], [sx*1.2, 2.9, -0.2], 0.012, 4), strut(IRON, [sx*1.2, 2.9, -0.2], [sx*1.2, 3.42, 2.8], 0.012, 4));
+    lantern(P, sx*1.2, 2.12, -2.86, '!#ff4a3b');
+    // steps down either side of the back
+    for(const y of [0.85, 0.6]) P.push([IRON, bx(0.5, 0.05, 0.3), mt(sx*0.98, y, -3.05 - (0.85 - y)*0.5)]);
   }
-  P.push([red, bx(1.9, 0.3, 0.7), mt(0, 1.4, 2.35)], ['#e8d9a8', bx(1.1, 0.12, 1.3), mt(0, 1.3, -0.3)], [red, bx(1.12, 0.13, 0.25), mt(0, 1.3, -0.3)]);
-  P.push(['!#ff3b3b', new THREE.SphereGeometry(0.13, 8, 6), mt(-1.18, 3.55, -2.75)], ['!#ff3b3b', new THREE.SphereGeometry(0.13, 8, 6), mt(1.18, 3.55, -2.75)]);
-  wheels(P, [-1.9, 1.9], 0.4);
-  return carOf(P);
+  // a parcel shelf along one side, a rug to lie on
+  P.push([CRIMSON, bx(1.0, 0.03, 1.7), mt(0.1, 1.265, -0.9)], [BRASS, bx(1.0, 0.032, 0.1), mt(0.1, 1.268, -1.6)], [BRASS, bx(1.0, 0.032, 0.1), mt(0.1, 1.268, -0.2)]);
+  P.push([dark, bx(0.4, 0.36, 1.5), mt(0.95, 1.43, 1.4)], ['#d9a05a', bx(0.44, 0.06, 1.54), mt(0.95, 1.64, 1.4)], [IRON, bx(0.46, 0.4, 0.05), mt(0.95, 1.43, 1)], [IRON, bx(0.46, 0.4, 0.05), mt(0.95, 1.43, 1.8)]);
+  coupling(P, 3.35, [0, 1.25]);
+  truck(P, -1.7, 0.38, 0.5); truck(P, 1.7, 0.38, 0.5);
+  const g = carOf(P);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d'); x.fillStyle = '#e0b341'; x.beginPath(); x.arc(128, 128, 127, 0, 7); x.fill(); x.fillStyle = CRIMSON; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill();
+  x.fillStyle = '#ffe9b0'; x.textAlign = 'center'; x.font = 'bold 40px Georgia, serif'; x.fillText('PRESENT', 128, 92); x.fillText('EXPRESS', 128, 200); x.font = '62px system-ui, sans-serif'; x.fillText('🎁', 128, 158);
+  for(const sx of [-1]){ const d = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide })); d.position.set(sx*0.84, 1.7, -2.88); d.rotation.y = Math.PI; g.add(d); }
+  return g;
+}
+/* the water tower by the line, and the control box in the trees */
+function buildYard(Mtn){
+  const P = [], H = 5.2, w = TRAIN.tank, y = terrainAt(Mtn.G, w.x, w.z), wood = '#8a5a35', dark = '#5b3a22';
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]) P.push(strut(dark, [sx*1.5, -0.6, sz*1.5], [sx*1.1, H, sz*1.1], 0.13, 7));
+  for(const [a, b] of [[-1, 1], [1, -1]]) for(const s of [-1, 1]) P.push(strut(dark, [a*1.42, 0.6, s*1.42], [b*1.18, H - 0.5, s*1.18], 0.06), strut(dark, [s*1.42, 0.6, a*1.42], [s*1.18, H - 0.5, b*1.18], 0.06));
+  P.push([dark, cyl(1.85, 1.85, 0.2, 20), mt(0, H, 0)], [wood, cyl(1.6, 1.7, 2.6, 22), mt(0, H + 1.4, 0)], [CRIMSON, new THREE.ConeGeometry(2, 1.2, 20), mt(0, H + 3.3, 0)], [SNOWY, new THREE.ConeGeometry(1.75, 1.02, 20), mt(0, H + 3.46, 0)]);
+  for(const h of [0.5, 1.4, 2.3]) P.push([IRON, new THREE.TorusGeometry(1.69 - h*0.03, 0.035, 5, 26), mt(0, H + h, 0, Math.PI/2)]);
+  for(let k = 0; k < 22; k++){ const a = k*Math.PI/11; P.push([dark, bx(0.03, 2.55, 0.03), mt(Math.sin(a)*1.66, H + 1.4, Math.cos(a)*1.66)]); }
+  P.push(strut(IRON, [-1.6, H + 0.4, 0], [-3.4, H - 0.2, 0], 0.16, 10), strut(IRON, [-1.6, H + 2.4, 0], [-3.3, H, 0], 0.02));
+  for(let k = 0; k < 9; k++) P.push([SNOWY, new THREE.ConeGeometry(0.06, 0.3 + (k%3)*0.16, 5), mt(Math.sin(k*0.7)*1.8, H - 0.25, Math.cos(k*0.7)*1.8, Math.PI)]);
+  const t = carOf(P); t.position.set(w.x, y, w.z); SCN.root.add(t);
+  // a small grey box on a post, with a lever and a lamp. Nothing to see here.
+  const bxg = new THREE.Group(), by = terrainAt(Mtn.G, SECRET.x, SECRET.z);
+  bxg.add(carOf([[dark, bx(0.16, 1.3, 0.16), mt(0, 0.4, 0)], ['#7d8794', bx(0.72, 0.86, 0.34), mt(0, 1.1, 0.06)], [IRON, bx(0.6, 0.72, 0.03), mt(0, 1.08, 0.24)], [SNOWY, bx(0.82, 0.13, 0.46), mt(0, 1.58, 0.06)], [BRASS, cyl(0.07, 0.07, 0.06, 10), mt(0.2, 1.3, 0.26, Math.PI/2)], ['#ffd23f', bx(0.3, 0.3, 0.02), mt(-0.13, 1.25, 0.262, 0, 0, Math.PI/4, 0.7, 0.7)],
+    strut(IRON, [0, 0.7, -0.1], [-1.2, 0.02, 0.2], 0.03), strut(IRON, [-1.2, 0.04, 0.2], [-5, 0.03, -0.5], 0.03)]));
+  const lev = new THREE.Group(); lev.position.set(0.44, 1.0, 0.1); lev.add(carOf([[STEEL, cyl(0.03, 0.03, 0.5, 7), mt(0, 0.25, 0)], ['#e2343b', ballGeo(0.085), mt(0, 0.52, 0)]]));
+  const lamp = new THREE.Mesh(ballGeo(0.065), new THREE.MeshBasicMaterial({ color: '#ff4a3b' })); lamp.position.set(0.2, 1.3, 0.3);
+  bxg.add(lev, lamp); bxg.position.set(SECRET.x, by, SECRET.z); bxg.rotation.y = Math.PI/2 + 0.2; SCN.root.add(bxg);
+  TR.box = { lev, lamp };
 }
 function buildStation(Mtn){
   const g = new THREE.Group(), x = TRAIN.x + 6.8, z = TRAIN.rear + 5;           // beside the line, facing up the hill
@@ -171,16 +350,17 @@ function buildStation(Mtn){
 
 function buildTrain(Mtn){
   SCN.root.add(trackMesh(Mtn, TRAIN.start, Mtn.G.E));
-  buildStation(Mtn);
-  const engine = buildEngine(), wagon = buildWagon(), platform = buildPlatform(), snow = buildSnowCar();
+  buildStation(Mtn); buildYard(Mtn);
+  const engine = buildEngine(), wagon = buildWagon(), platform = buildPlatform(), snow = buildSnowCar(), tender = buildTender();
   TR.wagon = wagon;
-  TR.cars = [[platform, 2.9], [snow, TRAIN.snowAt], [wagon, TRAIN.wagonAt], [engine, TRAIN.engineAt]];
+  TR.cars = [[platform, 2.9], [snow, TRAIN.snowAt], [wagon, TRAIN.wagonAt], [tender, TRAIN.tenderAt], [engine, TRAIN.engineAt]];
+  TR.engine = engine;
   for(const [c] of TR.cars) SCN.root.add(c);
-  // every present has its own place in the wagon, three abreast, a row to a trail
+  // every present has its own place in the wagon, down either side, with room for the pup between
   TR.gifts = Mtn.pallets.map((p, k) => {
-    const g = giftMesh(p.present), sc = Math.min(1, 0.86/p.present.size);
+    const g = giftMesh(p.present), sc = Math.min(1, 0.76/p.present.size);
     g.scale.setScalar(sc);
-    g.position.set((k%3 - 1)*0.78, 1.16, 3.5 - Math.floor(k/3)*1.75);
+    g.position.set(k%2 ? 0.82 : -0.82, 1.14, 3.95 - Math.floor(k/2)*1.12);
     g.rotation.y = ((k*37)%7 - 3)*0.06;
     g.visible = false;
     wagon.add(g);
@@ -300,14 +480,33 @@ function updateTrain(S, dt, t){
     i++;
   }
   {
-    const e = TR.cars[3][0], ph = T.z/0.52, r = e.userData.rods;
-    r.position.set(0, Math.cos(ph)*0.2, -Math.sin(ph)*0.2);
+    // wheels round, side rods up and over, crossheads in and out
+    const U = TR.engine.userData, ph = T.z/DR;
+    for(const w of U.axles) w.rotation.x = ph;
+    for(let k = 0; k < 2; k++){
+      const sx = k ? 1 : -1, a = ph + (k ? 0 : Math.PI/2), y = DR + Math.cos(a)*CRANK, z = Math.sin(a)*CRANK, cy = 0.78;
+      U.side[k].position.set(sx*0.94, y, (DZ[0] + DZ[1])/2 + z);
+      const reach = Math.sqrt(ROD*ROD - (cy - y)*(cy - y));
+      U.main[k].position.set(sx*1.02, y, DZ[0] + z); U.main[k].rotation.x = -Math.asin((cy - y)/ROD);
+      U.cross[k].position.set(sx*1.02, cy, DZ[0] + z + reach);
+    }
+    U.bell.rotation.x = T.state === 'boarding' || T.state === 'rolling' && T.z < TRAIN.rear + 60 || T.z > TRAIN.stopZ - 120 && T.state !== 'home' ? Math.sin(t*7)*0.7 : U.bell.rotation.x*(1 - Math.min(1, dt*2));
+    // steam from the cylinder cocks as it gets going
+    if(T.state === 'boarding' && Math.random() < dt*3 || T.state === 'rolling' && T.v < 7 && Math.random() < dt*9){
+      const q = trainPoint(S.M, T, TRAIN.engineAt + 3), s = Math.random() < 0.5 ? -1 : 1;
+      puff(q.x + s*1.3, q.y + 0.6, q.z, 0.55, 0.9, s*2.4, 0.5, T.v*0.8, '#ffffff');
+    }
     TR.puffAcc += dt*(T.state === 'station' || T.state === 'home' ? 0.8 : T.state === 'boarding' ? 4 : 5 + T.v*0.3);
     while(TR.puffAcc >= 1){
       TR.puffAcc -= 1;
-      const q = trainPoint(S.M, T, TRAIN.engineAt + 3.3);
-      puff(q.x + (Math.random() - 0.5)*0.3, q.y + 3.9, q.z, T.state === 'station' ? 0.8 : 1.5, 1.7, (Math.random() - 0.5), 2.6, T.v*0.45, TR.mood[2] > 0.5 ? '#8fa0c8' : '#ffffff');
+      const q = trainPoint(S.M, T, TRAIN.engineAt + 3.1);
+      puff(q.x + (Math.random() - 0.5)*0.3, q.y + 4.5, q.z, T.state === 'station' ? 0.8 : 1.5, 1.7, (Math.random() - 0.5), 2.6, T.v*0.45, TR.mood[2] > 0.5 ? '#8fa0c8' : '#ffffff');
     }
+  }
+  if(TR.box){
+    const on = S.depot.size >= S.M.pallets.length && S.gunners.length > 1;
+    TR.box.lev.rotation.x = lerp(TR.box.lev.rotation.x, on ? 1.1 : -0.7, Math.min(1, dt*9));
+    TR.box.lamp.material.color.set(on ? '#4fe07a' : Math.sin(t*3) > 0 ? '#ff4a3b' : '#5a1f1a');
   }
   if(!S.ride) for(const o of TR.gifts) o.g.visible = S.depot.has(o.key);          // (once it's rolling, ski-mission.js knows who has what)
   const n = S.ride ? S.ride.m.left.length : S.depot.size;
@@ -332,4 +531,4 @@ function updateTrain(S, dt, t){
 /* back at the summit it's morning again, at once */
 function clearMood(){ TR.lit = 1; setMood([1, 0, 0], -1, 0); }
 
-export { TR, carOf, bx, cyl, trackMesh, buildTrain, updateTrain, puff, cabinMesh, clearMood };
+export { TR, carOf, bx, cyl, strut, lathe, lantern, ballGeo, IRON, STEEL, BRASS, CRIMSON, trackMesh, buildTrain, updateTrain, puff, cabinMesh, clearMood };

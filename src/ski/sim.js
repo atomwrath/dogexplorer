@@ -22,7 +22,7 @@
    one (hitch / loadCargo), and can let go again there (unhitch). Solo, the "skier" body is
    simply glued to the pup, so gates, treats, zones and scoring need no second version. */
 import { clamp, lerp } from '../core/math.js';
-import { SKI, SIDES, TRAILS, END, VILLAGE, WILD, POINTS, TRICKS, DAMAGE, LOAD_MULT, TRAIN, MISSION, SLED_MAX, packSled, comboOf, pupHandling, loadFor } from './tuning.js';
+import { SECRET, FOLK, SKI, SIDES, TRAILS, END, VILLAGE, WILD, POINTS, TRICKS, DAMAGE, LOAD_MULT, TRAIN, MISSION, SLED_MAX, packSled, comboOf, pupHandling, loadFor } from './tuning.js';
 import { terrainAt, groundAt, groundGrad, surfaceAt, pipeHeight, PIPE, obstaclesNear, zoneAt, nearestTrail, trailLen, centrePoint, runCoords, angDiff, rampLiftAt, iceAt, inEndless, END_Z0 } from './terrain.js';
 import { makeEndless, growEndless, resetEndless } from './endless.js';
 import { boardLift, stepLift } from './lift.js';
@@ -224,7 +224,9 @@ function hitch(S, i){
   k.y = groundAt(S.M, k.x, k.z);
   emit(S, 'hitch', { kind: h.kind, i, x: h.x, z: h.z });
 }
-/* let go of whatever it is: only at the summit, and it goes back to its place in the line */
+/* let go of whatever it is: only at the summit, and it goes back to its place in the line. Skier, sled or
+   nobody: change your mind as often as you like until you pass under a gate (and coming back up
+   through one gives you the choice again, see checkRun). */
 function canUnhitch(S){ return S.mode !== 'solo' && S.zone < 0 && !S.run && S.skier.state === 'ski' && !S.toss; }
 function unhitch(S){
   if(!canUnhitch(S)) return false;
@@ -259,8 +261,14 @@ function checkLineup(S){
     return;
   }
   if(S.hitchLock && !S.folk.some(f => f.kind === 'sled' && near(f, 2.7))) S.hitchLock = false;
-  if(S.mode !== 'solo') return;
-  for(const f of S.folk) if(f.kind === 'sled' ? !S.hitchLock && near(f, 2) : f.state === 'hail' && near(f, 2.3)){ hitch(S, f.i); return; }
+  const had = S.mode !== 'solo';
+  if(had && !canUnhitch(S)) return;
+  for(const f of S.folk) if(f.i !== S.hitched && (f.kind === 'sled' ? !S.hitchLock && near(f, 2) : f.state === 'hail' && near(f, 2.3))){
+    // already got someone? swap: the old one's let go as the new one's clipped on
+    if(had){ unhitch(S); S.events.pop(); }
+    hitch(S, f.i);
+    return;
+  }
 }
 /* the pup on its own takes the falls itself: a roll in the snow and back on its feet */
 function soloCrash(S, why){
@@ -634,7 +642,7 @@ function stepDog(S, inp, h){
     // let go of forward and it trots to a stop; WHOA (down) stops it short
     const tau = lerp(target === 0 && !inp.whoa && !d.locked ? SKI.dogCoast : SKI.dogTau, SKI.iceTau, ice);
     let Fx = SKI.dogMass*(fx*target - d.vx)/tau, Fz = SKI.dogMass*(fz*target - d.vz)/tau;
-    const Fmax = H.force*(mod(S, 'zoomies') ? 1.3 : 1)*(d.locked ? 2 : 1)*(S.chaseMul > 1 ? 1.2 : 1)*(S.boostT > 0 ? 1.5 : 1)*SKI.dogPull*lerp(1, SKI.iceForce, ice)
+    const Fmax = H.force*(mod(S, 'zoomies') ? 1.3 : 1)*(d.locked ? 2 : 1)*(S.chaseMul > 1 ? 1.2 : 1)*(S.boostT > 0 ? 1.5 : 1)*SKI.dogPull*lerp(1, SKI.iceForce, ice)*(L.taut ? 1 : SKI.dogFree)
       *(S.mode === 'sled' && L.taut && !d.locked ? Math.pow(Math.max(1, S.load.mass/80), 0.65) : 1);      // a big stack: shoulders down and really haul
     const Fm = Math.hypot(Fx, Fz);
     if(Fm > Fmax){ Fx *= Fmax/Fm; Fz *= Fmax/Fm; }
@@ -650,7 +658,7 @@ function stepDog(S, inp, h){
   }
   d.x += d.vx*h; d.z += d.vz*h;
   const bonk = collideObstacles(S, d, 0.42, 0.2);
-  if(S.mode === 'solo' && bonk > SKI.soloBonk && !mod(S, 'helmet')) soloCrash(S, 'obstacle');
+  if(S.mode === 'solo' && bonk > SKI.soloBonk && !mod(S, 'helmet') && !S.boxLock) soloCrash(S, 'obstacle');
   else if(bonk > 3.5 && d.stunT <= 0){ d.stunT = 0.55; emit(S, 'dogbonk', { x: d.x, z: d.z }); }
   fenceConstrain(S, d);
   collideTrain(S, d, 0.4);
@@ -666,6 +674,30 @@ function stepDog(S, inp, h){
       else landAir(S, d, airT);
     }
   }
+}
+/* One of Bigfoot's snowballs, full in the face: it knocks the speed off you, which is just what he wants. */
+function snowballed(S, who){
+  const d = S.dog, k = S.skier;
+  if(who === 'dog'){
+    d.stunT = Math.max(d.stunT, 0.5); d.vx *= 0.55; d.vz *= 0.55;
+    if(S.riding){ k.vx *= 0.7; k.vz *= 0.7; }
+  }else{ k.vx *= 0.7; k.vz *= 0.7; k.wobble += 2.2; damageCargo(S, 6, 'snowball'); }
+  const b = who === 'dog' ? d : k;
+  emit(S, 'snowballed', { who, x: b.x, y: b.y, z: b.z });
+}
+/* The control box in the trees by the line: every present aboard, and a full crew. */
+function checkSecret(S){
+  const d = S.dog, near = Math.hypot(d.x - SECRET.x, d.z - SECRET.z);
+  if(near > SECRET.r + 2) S.boxLock = false;
+  if(near > SECRET.r || S.boxLock || S.train.state !== 'station' && S.train.state !== 'boarding') return;
+  S.boxLock = true;
+  d.vx *= 0.25; d.vz *= 0.25;                          // a nose on the lever, not a head-on crash
+  const was = S.depot.size === S.M.pallets.length && S.gunners.length >= MISSION.crew;
+  if(!was){
+    for(const p of S.M.pallets) if(!(S.cargo && S.cargo.items.some(q => q.dest === p.side && q.id === p.id))) S.depot.add(presentKey(p.side, p.id));
+    S.gunners = S.gunners.concat(FOLK.jackets.map(jacket => ({ jacket })).filter(g => !S.gunners.some(q => q.jacket === g.jacket))).slice(0, MISSION.crew);
+  }
+  emit(S, 'secret', { x: SECRET.x, z: SECRET.z, was, n: S.depot.size });
 }
 /* back on the snow in one piece: points for the time off it */
 function landAir(S, b, airT){
@@ -712,26 +744,27 @@ function stepSkier(S, h){
     const gk = (st === 'tumble' ? 0.6 : 1)*g/(1 + G2);
     ax -= _g[0]*gk; az -= _g[1]*gk;
   }
-  const LD = S.load;
+  const LD = S.load, turnCap = S.riding ? SKI.rideTurnCap : S.load.turnCap;
   const ice = k.ice = k.air ? 0 : iceAt(S.M, k.x, k.z);
   if(S.boostT > 0 && st === 'ski' && !k.air && speedOf(k) < SKI.boostTop && (L.dist > 3.5 || !L.attached || S.riding)){
     ax += Math.sin(k.yaw)*SKI.boostPush; az += Math.cos(k.yaw)*SKI.boostPush;
   }
   ax += L.fx/LD.mass; az += L.fz/LD.mass;
   /* A sled doesn't go anywhere by itself. Being pulled on the leash or shoved by the pup gets it
-     moving; the slope only keeps it moving. */
-  const push = S.riding && st === 'ski' && !k.air && !!(S.inp && (S.inp.run || S.inp.sprint) && !S.inp.whoa);
+     moving, and with forward held the slope takes over; let go, and the slope only keeps it moving. */
+  const go = S.riding && st === 'ski' && !k.air && !!(S.inp && (S.inp.run || S.inp.sprint) && !S.inp.whoa), sr = (S.riding || !!S.hop && !S.hop.steered) && st === 'ski';
+  const push = go && sp0 < SKI.pushTop*(S.push > 0.5 ? 1 : 0.8);        // any faster and it can't keep up: on it jumps
   S.push = S.riding ? clamp(S.push + (push ? 7 : -7)*h, 0, 1) : 0;
   let coast = Infinity;
-  if(S.mode === 'sled' && !k.air && !push && S.boostT <= 0 && (st === 'ski' || st === 'loose'))
+  if(S.mode === 'sled' && !k.air && !go && S.boostT <= 0 && (st === 'ski' || st === 'loose'))
     coast = Math.hypot(k.vx + L.fx/LD.mass*h, k.vz + L.fz/LD.mass*h)*Math.min(1, (sp0 + 1e-6)/(speedOf(k) + 1e-6));
   k.vx += ax*h; k.vz += az*h;
 
   let sp = speedOf(k);
   // drag, always; friction only on the snow
-  let dec = SKI.drag*LD.drag*sp*sp;
+  let dec = SKI.drag*LD.drag*sp*sp*(sr ? SKI.rideDrag*(go ? 1 : SKI.rideGlide) : 1);
   if(!k.air){
-    let mu = SKI.mu*LD.mu;
+    let mu = SKI.mu*LD.mu*(sr && go ? SKI.rideMu : 1);
     if(mod(S, 'wax')) mu *= 0.3;
     if(S.offTrail) mu += SKI.muPowder;                             // soft snow in the trees
     mu *= lerp(1, SKI.iceMu, ice);
@@ -754,6 +787,7 @@ function stepSkier(S, h){
       const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw), a = SKI.push*(d.sprinting ? 1.4 : 1)*fade*lerp(1, 0.4, ice) + (sp < 5 ? g*Math.max(0, _g[0]*fx + _g[1]*fz) : 0);
       k.vx += fx*a*h; k.vz += fz*a*h; sp = speedOf(k);
     }
+    else if(go && d.sprinting && sp < 24){ k.vx += Math.sin(k.yaw)*2.5*h; k.vz += Math.cos(k.yaw)*2.5*h; sp = speedOf(k); }      // paddling for all it's worth
     if(st === 'tumble') mu = SKI.muTumble;
     dec += mu*g/Math.sqrt(1 + G2);
   }
@@ -793,8 +827,8 @@ function stepSkier(S, h){
     k.yaw += clamp(angDiff(want, k.yaw), -1.3*h, 1.3*h);
   }
   // a sled can only be swung so hard at speed: past turnCap its runners just skid
-  if(isFinite(LD.turnCap) && !k.air){
-    const lim = Math.max(0.15, LD.turnCap/Math.max(1, speedOf(k)))*h;
+  if(isFinite(turnCap) && !k.air){
+    const lim = Math.max(0.15, turnCap/Math.max(1, speedOf(k)))*h;
     k.yaw = yaw0 + clamp(angDiff(k.yaw, yaw0), -lim, lim);
   }
   k.yawNow = angDiff(k.yaw, yaw0)/h;
@@ -805,7 +839,7 @@ function stepSkier(S, h){
     const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
     const vf = k.vx*fx + k.vz*fz;
     const lx = k.vx - fx*vf, lz = k.vz - fz*vf;
-    const keep = Math.exp(-(st === 'loose' ? SKI.looseGrip : LD.grip)*lerp(1, SKI.iceEdge, ice)*h);
+    const keep = Math.exp(-(st === 'loose' ? SKI.looseGrip : sr ? SKI.rideGrip : LD.grip)*lerp(1, SKI.iceEdge, ice)*h);
     k.vx = fx*vf + lx*keep; k.vz = fz*vf + lz*keep;
   }
 
@@ -1071,6 +1105,14 @@ function checkRun(S, dt, moved){
     return;
   }
   if(S.banked){ checkVillage(S); return; }
+  if(run && run.active && r < SKI.plateauR - 1 && S.leash.attached === (S.mode !== 'solo') && !S.toss){
+    // back up through the gate: that run never happened, and you can choose again
+    S.run = null; S.nextGate = null; S.zone = -1;
+    S.gateDone.clear(); S.gateMissed.clear(); S.taken.clear();
+    resetWild(S);
+    emit(S, 'backUp', { side: run.side });
+    return;
+  }
   if(run && run.active){
     run.t += dt;
     keepsTrail(S, run, dt);
@@ -1180,7 +1222,7 @@ function stepSim(S, inp, dt){
     if(S.ride) S.ride.barked = true;
     const plow = k.state === 'ski' && S.mode === 'ski';
     if(plow || S.mode === 'sled') k.plowT = SKI.plowTime;
-    if(S.zone < 0 && S.mode === 'solo'){ const f = hailFolk(S); if(f) emit(S, 'hail', { i: f.i, x: f.x, z: f.z }); }
+    if(S.zone < 0 && !S.run && !S.riding){ const f = hailFolk(S); if(f) emit(S, 'hail', { i: f.i, x: f.x, z: f.z }); }
     emit(S, 'bark', { x: d.x, z: d.z, plow });
   }
   k.plowT = Math.max(0, k.plowT - dt);
@@ -1228,6 +1270,8 @@ function stepSim(S, inp, dt){
   if(inp.jump) dogJump(S, inp);
   stepWild(S, inp, dt);
   if(S.wolfCrash) crash(S, 'wolf');
+  if(S.ballHit) snowballed(S, S.ballHit);
+  checkSecret(S);
   stepBoarders(S, dt);
   if(S.boardCrash) crash(S, 'boarder');
   d.sprinting = !!inp.sprint && d.running && d.stamina > 0 && !d.locked;
@@ -1276,7 +1320,12 @@ function stepSim(S, inp, dt){
         d.yaw += sgn*0.5;
         emit(S, 'hopClear', { x: d.x, z: d.z });
       }
-      if(!S.hop.steered && d.air){ d.vx = k.vx; d.vz = k.vz; }
+      if(!S.hop.steered && d.air){
+        // straight up and down, as the sled sees it, however fast it's going
+        const e = Math.min(1, h*8);
+        d.vx = k.vx; d.vz = k.vz; d.x += (k.x - d.x)*e; d.z += (k.z - d.z)*e;
+        if(d.vy < 0 && d.y < k.y + 0.3) d.air = false;
+      }
       if(!d.air){
         const near = Math.hypot(k.x - d.x, k.z - d.z) < 1.8;
         if(!S.hop.steered && near && canBoard(S)){ S.riding = true; rideLoad(S, true); sitOnSled(S); emit(S, 'boarded', { x: k.x, z: k.z, back: true }); }

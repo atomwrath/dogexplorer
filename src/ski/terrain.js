@@ -19,7 +19,7 @@
    those very vertices (scene.js) and groundAt() interpolates on the same two triangles
    per cell the mesh draws, so a ski can never sink into a facet or hover above it. */
 import { clamp, lerp, mulberry32 } from '../core/math.js';
-import { SKI, SIDES, TRAILS, END, VILLAGE, LIFT, HILL, MOD_KEYS, FOLK, TRAIN, PRESENTS } from './tuning.js';
+import { SECRET, SKI, SIDES, TRAILS, END, VILLAGE, LIFT, HILL, MOD_KEYS, FOLK, TRAIN, PRESENTS } from './tuning.js';
 
 const TAU = Math.PI*2;
 
@@ -972,6 +972,16 @@ function buildMountain(seed = 7){
         ob = {x, z, r: 0.6, kind, h: 1.6, sz: 1, spin: rnd()*TAU};
       }
       M.obstacles.push(ob);
+    }
+  }
+  /* the clump of trees with the control box in it: open at the back, away from the line */
+  {
+    const [r0, r1] = SECRET.ring;
+    M.obstacles.push({ x: SECRET.x, z: SECRET.z, r: 0.5, kind: 'box', h: 1.4 });
+    M.obstacles.push({ x: TRAIN.tank.x, z: TRAIN.tank.z, r: 1.9, kind: 'tank', h: 8 });
+    for(let i = 0; i < SECRET.trees; i++){
+      const u = (i + 0.5)/SECRET.trees, a = Math.PI/2 + 0.55 + u*(TAU - 1.1), r = lerp(r0, r1, (i*0.618)%1), sz = 0.8 + ((i*0.382)%1)*0.5;
+      M.obstacles.push({ x: SECRET.x + Math.sin(a)*r, z: SECRET.z + Math.cos(a)*r, r: 0.55 + 0.35*sz, kind: 'tree', h: 6.5*sz, sz, tint: (i*0.27)%1 });
     }
   }
   for(const ob of M.obstacles) hashAdd(M.obHash, ob, ob.x, ob.z, ob.r);

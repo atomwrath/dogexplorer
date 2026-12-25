@@ -71,7 +71,7 @@ function addMarker(m, kind){
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: danger ? '#ff2b3b' : '#ffd23f', transparent: true,
     opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
   m.holder.parent.add(icon, ring);
-  m.icon = icon; m.ring = ring; m.danger = danger; m.iconH = kind === 'bigfoot' ? 3.6 : kind === 'deer' ? 2.4 : kind === 'wolf' ? 1.9 : 1.5;
+  m.icon = icon; m.ring = ring; m.danger = danger; m.iconH = kind === 'bigfoot' ? 3.6 : kind === 'deer' ? 2.4 : kind === 'wolf' ? 2.4 : 1.5;
 }
 
 function makeFaunaModel(kind){
@@ -169,7 +169,26 @@ function updateFauna(S, dt){
   for(const [id, m] of FAUNA.models){
     if(!FAUNA.seen.has(id)){ dropModel(m); FAUNA.models.delete(id); }
   }
+  updateBalls(S);
   updateBoarders(S, dt);
+}
+/* his snowballs, and a ring on the snow closing in on where each will land */
+const BALLS = [], LAND_GEO = new THREE.RingGeometry(0.9, 1.02, 36), DOT_GEO = new THREE.CircleGeometry(0.16, 16);
+LAND_GEO.rotateX(-Math.PI/2); DOT_GEO.rotateX(-Math.PI/2);
+function updateBalls(S){
+  const list = S.wild.balls;
+  while(BALLS.length < list.length){
+    const b = M(new THREE.IcosahedronGeometry(0.42, 1), toon('#ffffff')); b.castShadow = true;
+    const r = new THREE.Mesh(LAND_GEO, new THREE.MeshBasicMaterial({ color: '#ff2b3b', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })); r.renderOrder = 5;
+    r.add(new THREE.Mesh(DOT_GEO, r.material));
+    scene.add(b, r); BALLS.push([b, r]);
+  }
+  BALLS.forEach(([b, r], i) => {
+    const q = list[i]; b.visible = r.visible = !!q;
+    if(!q) return;
+    b.position.set(q.x, q.y, q.z); b.rotation.set(q.k*9, q.k*5, 0);
+    r.position.set(q.x1, q.y1 - 0.25, q.z1); r.scale.setScalar(1.35 + (1 - Math.min(1, q.k))*1.9);
+  });
 }
 function poseBigfoot(m, a, sp, dt, S){
   const R = m.refs, t = performance.now()/1000;
@@ -200,6 +219,11 @@ function poseBigfoot(m, a, sp, dt, S){
   }else if(a.state === 'swing'){
     lean = -0.3; armX = -1.45; armZ = 0.1;              // leaning back, arms out on the leash
   }
+  else if(a.state === 'taunt'){
+    // hopping about, thumping his chest
+    const h = Math.abs(Math.sin(t*7)); bob = sp > 1 ? Math.abs(Math.sin(m.ph))*0.1 : h*0.32; legAmp = sp > 1 ? 0.6 : 0; lean = -0.12; headZ = Math.sin(t*7)*0.25;
+    m.holder.rotation.z = Math.sin(t*3.5)*0.08;
+  }
   R.body.rotation.x = lean;
   R.head.rotation.y = headZ;
   R.legs.forEach((L, i) => { L.rotation.x = Math.sin(m.ph + i*Math.PI)*legAmp; });
@@ -207,7 +231,14 @@ function poseBigfoot(m, a, sp, dt, S){
     const sx = i === 0 ? -1 : 1;
     sh.rotation.x = a.state === 'swing' ? armX : -Math.sin(m.ph + i*Math.PI)*armX;
     sh.rotation.z = sx*armZ;
+    if(a.state === 'taunt'){ sh.rotation.x = -1.25 + Math.sin(t*14 + i*Math.PI)*0.35; sh.rotation.z = -sx*0.55; }
   });
+  // a snowball on its way: arm right back, then over
+  m.thr = a.wind > 0 ? 1 : Math.max(0, (m.thr || 0) - dt*3.5);
+  if(a.wind > 0){ R.arms[1].rotation.set(-3.1 - Math.min(0.5, a.wind), 0, 0.35); R.body.rotation.x = -0.18; }
+  else if(m.thr > 0) R.arms[1].rotation.set(-3.4 + (1 - m.thr)*3, 0, 0.2);
+  if(!m.held){ m.held = M(new THREE.SphereGeometry(0.34, 10, 8), toon('#ffffff')); m.held.position.y = -1.5; R.arms[1].add(m.held); }
+  m.held.visible = a.wind > 0;
   m.inner.position.y = bob;
 }
 

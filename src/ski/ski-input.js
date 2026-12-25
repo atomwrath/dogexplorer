@@ -1,5 +1,6 @@
 /* Keyboard + touch -> {steer, run, sprint, whoa, bark, jump}. The pup only runs while
-   forward is HELD (up / W / MUSH / the paw pad pushed up). Same touch lessons as Neon Pups'
+   forward is HELD (up / W / MUSH / the paw pad pushed up). Tap it once and then hold it, and the
+   pup SPRINTS for as long as you hold: there's no other button for that. Same touch lessons as Neon Pups'
    input (whose comments explain each one at length): the steer pad is ONE analog drag
    surface with a captured pointer, buttons show a `pressed` class set on the same pointer
    event (iOS applies :active late), raw touch events are prevented as well as pointer
@@ -7,12 +8,16 @@
 
    Steering sign: + is LEFT, as everywhere else in the suite. */
 const skiKeys = new Set();
-const skiTouch = { run: false, sprint: false };
+const skiTouch = { run: false, fire: false };
+const TAP_HOLD_MS = 340;          // from one press of forward to the next
+const fwdTap = { at: -1e9, on: false, sprint: false };
 let skiIsTouch = false;
 let steerSmooth = 0, touchSteer = 0, touchFwd = 0, steerPointer = null;
+let tiltSmooth = 0, aiming = false;            // on the train the pad and the arrows move a sight (setAiming)
 let barkQueued = false, goQueued = false, jumpQueued = false;
 const skiHandlers = {};
 const holdEls = [];
+let mushBtn = null;
 
 function initSkiInput(handlers){
   Object.assign(skiHandlers, handlers || {});
@@ -29,16 +34,16 @@ function initSkiInput(handlers){
       if(k === 'm' && skiHandlers.mute) skiHandlers.mute();
       if(k === 'Enter' && skiHandlers.confirm) skiHandlers.confirm();
     }
-    skiKeys.add(k);
+    skiKeys.add(k); watchForward(e);
   });
-  window.addEventListener('keyup', e => { skiKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); });
+  window.addEventListener('keyup', e => { skiKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); watchForward(e); });
   window.addEventListener('blur', clearAll);
 
   const hold = (id, key, onDown) => {
     const el = document.getElementById(id);
     if(!el) return;
-    const on = e => { e.preventDefault(); markTouch(); if(key) skiTouch[key] = true; el.classList.add('pressed'); if(onDown) onDown(); };
-    const off = e => { e.preventDefault(); if(key) skiTouch[key] = false; el.classList.remove('pressed'); };
+    const on = e => { e.preventDefault(); markTouch(); if(key){ skiTouch[key] = true; watchForward(e); } el.classList.add('pressed'); if(onDown) onDown(); };
+    const off = e => { e.preventDefault(); if(key){ skiTouch[key] = false; watchForward(e); } el.classList.remove('pressed'); };
     holdEls.push(el);
     el.addEventListener('touchstart', ev => { if(ev.cancelable) ev.preventDefault(); }, {passive:false});
     el.addEventListener('pointerdown', on);
@@ -47,9 +52,9 @@ function initSkiInput(handlers){
     el.addEventListener('pointerleave', off);
     el.addEventListener('contextmenu', e => e.preventDefault());
   };
+  mushBtn = document.getElementById('tMush');
   hold('tMush', 'run');
-  hold('tSprint', 'sprint');
-  hold('tBark', null, () => { barkQueued = true; });
+  hold('tBark', 'fire', () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
   bindSteerPad(document.getElementById('tSteer'));
   blockZoomGestures();
@@ -57,6 +62,7 @@ function initSkiInput(handlers){
 }
 
 function clearAll(){
+  fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9;
   skiKeys.clear(); touchSteer = 0; touchFwd = 0; steerPointer = null;
   for(const k in skiTouch) skiTouch[k] = false;
   for(const el of holdEls) el.classList.remove('pressed');
@@ -67,7 +73,7 @@ function clearAll(){
 function bindSteerPad(pad){
   if(!pad) return;
   const knob = pad.querySelector('.knob');
-  /* A 2-D pad now: left/right steers, pushing UP runs (and right up at the top, sprints).
+  /* A 2-D pad now: left/right steers, pushing UP runs (flick it up twice to sprint).
      Steering has a small dead zone and a curve, so small thumb movements make small turns
      and only a full push gives the full turn rate. */
   const read = e => {
@@ -78,7 +84,7 @@ function bindSteerPad(pad){
     const y = Math.max(-1, Math.min(1, ((r.top + hy) - e.clientY)/hy));
     const ax = Math.max(0, Math.abs(x) - 0.08)/0.92;
     touchSteer = -Math.sign(x)*Math.pow(ax, 1.6);
-    touchFwd = y;
+    touchFwd = y; watchForward(e);
   };
   const showKnob = () => {
     if(!knob) return;
@@ -103,7 +109,7 @@ function bindSteerPad(pad){
   const up = e => {
     if(steerPointer !== e.pointerId) return;
     e.preventDefault();
-    steerPointer = null; touchSteer = 0; touchFwd = 0; showKnob();
+    steerPointer = null; touchSteer = 0; touchFwd = 0; showKnob(); watchForward(e);
     pad.classList.remove('pressed');
   };
   pad.addEventListener('pointerup', up);
@@ -141,32 +147,50 @@ function markTouch(){
   document.body.classList.add('touch');
 }
 
+/* Forward, however it's being asked for: the second press inside TAP_HOLD_MS is a sprint. */
+function noteForward(on, now){
+  if(on && !fwdTap.on){ fwdTap.sprint = now - fwdTap.at < TAP_HOLD_MS; fwdTap.at = now; }
+  if(!on) fwdTap.sprint = false;
+  fwdTap.on = on;
+  if(typeof document !== 'undefined' && mushBtn) mushBtn.classList.toggle('sprint', fwdTap.sprint);
+  return fwdTap;
+}
+/* looked at on every press and release, not once a frame, and by when it happened, or a slow frame would swallow the tap */
+function watchForward(e){
+  noteForward(skiKeys.has('w') || skiTouch.run || !aiming && (skiKeys.has('ArrowUp') || steerPointer !== null && touchFwd > (fwdTap.on ? 0.18 : 0.3)), e && e.timeStamp || performance.now());
+}
 function readSkiInput(dt){
   const K = k => skiKeys.has(k);
   const left = K('a') || K('ArrowLeft'), right = K('d') || K('ArrowRight');
   const want = (left ? 1 : 0) - (right ? 1 : 0);
   if(steerPointer !== null){
-    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*10);
+    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*17);
   }else{
-    // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/3 s
-    const rate = want === 0 ? 6 : 3;
+    // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/5 s
+    const rate = want === 0 || want*steerSmooth < 0 ? 11 : 5;
     steerSmooth += Math.max(-rate*dt, Math.min(rate*dt, want - steerSmooth));
   }
+  const y = Math.max(0, Math.abs(touchFwd) - 0.12)/0.88, up = steerPointer !== null ? Math.sign(touchFwd)*Math.pow(y, 1.5) : (K('ArrowUp') ? 1 : 0) - (K('ArrowDown') ? 1 : 0);
+  tiltSmooth += (steerPointer !== null ? (up - tiltSmooth)*Math.min(1, dt*17) : Math.max(-6*dt, Math.min(6*dt, up - tiltSmooth)));
+  watchForward();
   const out = {
     steer: steerSmooth,
     // forward only while held: up / W / MUSH / the pad pushed up
-    run: K('w') || K('ArrowUp') || skiTouch.run || skiTouch.sprint || (steerPointer !== null && touchFwd > 0.3),
-    // sprint: Shift while running, the SPRINT button, or the pad pushed right to the top
-    sprint: ((K('Shift')) && (K('w') || K('ArrowUp'))) || skiTouch.sprint || (steerPointer !== null && touchFwd > 0.85),
-    whoa: K('s') || K('ArrowDown'),
+    run: fwdTap.on,
+    // sprint: forward tapped, then held (Shift does it too, for anyone who's used to it)
+    sprint: fwdTap.sprint || K('Shift') && (K('w') || K('ArrowUp')),
+    whoa: K('s') || !aiming && (K('ArrowDown') || steerPointer !== null && touchFwd < -0.6),
+    // only the train looks at these two: the sight up and down, and throw (for as long as it's held)
+    tilt: aiming ? tiltSmooth : 0,
+    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire,
     bark: barkQueued,
     jump: jumpQueued,
-    fire: jumpQueued || K(' ') || K('w') || K('ArrowUp') || skiTouch.run,          // (on the train: throw, for as long as it's held)
     go: goQueued,
   };
   barkQueued = false; goQueued = false; jumpQueued = false;
   return out;
 }
-function resetSkiInput(){ steerSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
+function setAiming(on){ if(on !== aiming){ aiming = on; tiltSmooth = 0; fwdTap.at = -1e9; } }
+function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
 
-export { initSkiInput, readSkiInput, resetSkiInput, skiKeys, skiTouch };
+export { initSkiInput, readSkiInput, resetSkiInput, setAiming, noteForward, skiKeys, skiTouch };

@@ -42,9 +42,10 @@ const SKI = {
   crashSpeed: 5.5,       // hitting a tree or rock faster than this means a tumble
   hardLanding: 19,       // m/s INTO the landing slope (along its normal) that ends in a tumble
   // ---------------------------------------------------------------- dog
-  dogTau: 0.2,           // s to close a speed gap when unconstrained
-  dogCoast: 0.45,        // s to come to a stop after forward is let go
-  dogGrip: 10,           // 1/s: how hard the paws kill sideways slide -- the pup goes where it points
+  dogTau: 0.13,          // s to close a speed gap when unconstrained
+  dogCoast: 0.24,        // s to come to a stop after forward is let go
+  dogFree: 1.5,          // quicker off the mark, and quicker to stop, with nothing tugging on the leash
+  dogGrip: 14,           // 1/s: how hard the paws kill sideways slide -- the pup goes where it points
   dogPull: 1.2,          // paws dug in: how much of its strength reaches the snow
   // ---------------------------------------------------------------- ice
   iceTau: 1.7,           // s to change speed on ice, paws scrabbling
@@ -67,9 +68,12 @@ const SKI = {
   boostTime: 1.7, boostRun: 1.45, boostPush: 7, boostTop: 18,
   // riding an empty sled
   boardReach: 6.6,       // m: jump within a leash-length of the empty sled and you leap onto it
-  rideSteer: 1.6,        // rad/s of lean-steering at a standstill (less at speed)
-  push: 5.2, pushTop: 12,    // m/s2 the pup shoves the sled along with while you hold forward, fading out by this speed
-  rideBrake: 0.35,       // extra friction while the pup drags its paws (down)
+  /* Holding forward: a shove to get going, then the pup's aboard with its head down and the hill
+     does the rest, on waxed runners. Let go and it glides, but gets no faster. */
+  rideMu: 0.3, rideDrag: 0.42, rideGlide: 1.5, rideGrip: 7.5, rideTurnCap: 19,
+  rideSteer: 2.2,        // rad/s of lean-steering at a standstill (less at speed)
+  push: 8, pushTop: 13,    // m/s2 the pup shoves the sled along with while you hold forward, fading out by this speed
+  rideBrake: 0.55,       // extra friction while the pup drags its paws (down)
   hopSide: 4.5,          // m/s sideways when you steer during a hop off
   hopFwd: 4,             // m/s ahead when you hold forward instead (back: the sled goes on without you)
   dogJumpV: 5.6,         // m/s takeoff: ~1.6 m apex, clears rocks, snowmen and the skier
@@ -140,9 +144,12 @@ const LIFT = { bottom: { x: 92, z: 966 }, top: { x: 22, z: 60 }, gauge: 1.8, sta
 const FOLK = { jackets: ['#e2453f', '#2f7fd8', '#ffb020', '#2fae5a', '#a259ff'], r0: 17, r1: 60, hear: 17, patience: 11 };
 /* The railway (train.js). The line comes out of the village between the finish arches and runs
    down the endless valley `off` metres to one side of its middle. Car lengths are along the
-   train from the BACK: the open platform you ride on, the present wagon, the engine. */
+   train from the BACK: the open platform you ride on, the snowballs, the presents, the coal, the
+   engine. */
 const TRAIN = { x: 17, start: 920, rear: 931, off: 38,
-  len: 33, perch: 4.4, snowAt: 10.3, wagonAt: 19.2, engineAt: 28.6, deck: 1.25,
+  len: 37, perch: 3.4, snowAt: 10.3, wagonAt: 19.2, tenderAt: 26.3, engineAt: 32.4, deck: 1.25,
+  walk: [0.7, 27.2],             // how far along it the pup can go: the back rail to the top of the coal
+  tank: { x: 24.2, z: 964 },     // the water tower
   reach: 7,                      // m from the back at which a jump gets you aboard
   load: 6.5,                     // m from its wagon at which a present, or a skier, is taken aboard
   accel: 1.6, top: 14, brake: 1.5,
@@ -152,11 +159,29 @@ TRAIN.stopZ = TRAIN.home - TRAIN.wagonAt;
 /* Defending the train (mission.js). It leaves once `need` presents and a skier are aboard.
    Gaps (s) between Bigfoots and how many at once run from the first number to the second over
    the journey, about two and three quarter minutes. */
-const MISSION = { need: 8, crew: 2, turn: 1.9, reload: 0.45, ballV: 34, g: 13, cone: 0.3, range: 60,
-  bark: 21, barkCd: 6, rummage: 1.9, away: 27, daze: 1.3, windup: 1.1,
-  first: 6, gap0: 5, gap1: 1.4, max0: 2, max1: 9, calm: 150,
-  rushes: [[0.3, 4], [0.55, 5], [0.8, 7]],      // [how far along, how many]: a gang all at once
+const MISSION = { need: 8, crew: 2,
+  // aiming: rad/s with the pad or the keys (slower when the sight is on somebody), and how far up and down
+  turn: 2.3, tip: 1.25, tipMin: -0.95, tipMax: 0.3, steady: 0.5,
+  eye: { back: 4.3, up: 2.6, side: 0.95 },                       // m: where you look from, over the pup's shoulder
+  // throwing: s between one skier's snowballs, m/s, and the little pile they've got ready
+  reload: 0.5, gap: 0.16, ballV: 31, g: 13, range: 62, ammo: 5, restack: 0.38, restackWait: 0.8, jam: 3,
+  spread: 0.006, heat: 0.013,    // rad: how true they throw, and how much worse for hurrying
+  walk: 5.6, trot: 8.6,          // m/s along the cars, and with MUSH double-tapped
+  barkCd: 0.5,
+  shake: 4.2, shakeCd: 5,        // a bark this close (m) makes him let go; then the pup needs its breath back (s)
+  wary: 2.5,                     // s after getting up that a skier's ready for the next one, and ducks it
+  down: 4, dig: 2.6, digR: 2.4,  // s a skier's out for when hit, and how much quicker with the pup digging them out
+  drag: 0.15, crawl: 0.4,        // of the train's speed, for each one hanging on; and it never quite stops
+  hang: 7, shimmy: 2.2,          // s he hangs there before he starts along the side to the presents, and m/s
+  rummage: 2.4, away: 27, windup: 1.1, pitchGap: [2.6, 4.4],
+  first: 6, gap0: 5.4, gap1: 2.6, max0: 2, max1: 7, calm: 150,
+  rushes: [[0.3, 3], [0.55, 4], [0.8, 6]],      // [how far along, how many]: a gang all at once
+  par: 190, onTime: 500,
   perGift: 250, perHit: 40, perSave: 80, perfect: 1000, ally: 500 };
+
+/* For trying the train out: a little control box, hidden in a clump of trees beside the line. Nose
+   up to it and the wagon is full, with two skiers in the snowballs. */
+const SECRET = { x: 37, z: 951, r: 1.9, trees: 15, ring: [3.2, 9.5] };
 
 /* The mountain itself. Every bearing loses `drop` metres from the summit to the valley; the
    front face does it in steps (grade breakpoints by distance from the plateau, scaled to fit),
@@ -193,7 +218,7 @@ const WILD = {
   rabbit:   { label:'Rabbit',   icon:'🐇', speed:8.5, top:13, flee:15, pts:150, turbo:1.25, catchR:1.5, scale:0.8 },
   squirrel: { label:'Squirrel', icon:'🐿️', speed:8, top:12.5, flee:13, pts:120, turbo:1.2,  catchR:1.4, scale:0.95, treeRun:true },
   deer:     { label:'Deer',     icon:'🦌', speed:10.5, top:16.5, flee:24, pts:300, turbo:1.45, catchR:2.0, scale:0.5 },
-  wolf:     { label:'Wolf',     icon:'🐺', speed:13.5, scale:0.62 },
+  wolf:     { label:'Wolf',     icon:'🐺', speed:13.5, scale:0.806 },
   bigfoot:  { label:'Bigfoot',  icon:'🦶', scale:1 },
   summit:   ['rabbit'],
   maxNear: 1,                  // critters (not wolves) about at once: one chase at a time
@@ -202,7 +227,7 @@ const WILD = {
   lead: [3.6, 5], leadGap: 13, tire: 0.72,
   spawnEvery: 7,               // s between attempts to add one
   wolfGrab: 1.1,               // s a wolf hangs on the leash before the skier goes down
-  wolfReach: 1.3,              // m from the leash line that counts as grabbing it
+  wolfReach: 1.5,              // m from the leash line that counts as grabbing it
   scarePts: 200,
   teaseNear: 9, teaseFar: 18,  // m: fleeing critters go flat out inside near, wait for you past far
   // Bigfoot: the backcountry only, SIDES[].bigfoots at most per descent, placed by distance
@@ -213,6 +238,11 @@ const WILD = {
   endFirst: 170, endGap0: 270, endShrink: 0.86, endGapMin: 50, endMaxAtOnce: 5,
   bigReach: 1.7, bigChase: 10, bigStun: 1.4,
   bigSwingT: 2.4, bigSpin: 11, bigTossPeak: 16,
+  /* ...and he throws snowballs. He slows down to do it and raises an arm first, and a ring on the
+     snow shows where it's coming down, so it can be dodged; or a bark spoils his aim. */
+  ballGap: [2.8, 4.8], ballWind: 0.7, ballNear: 9, ballFar: 42, ballV: 17, ballHit: 1.25,
+  // with your skier or sled off the leash he stands off and gloats instead of trampling them
+  tauntFor: 11, tauntOff: 11, tauntBack: 2.6,
 };
 
 const POINTS = { gate:100, mod:40, air:60, crash:-150, streakEvery:5, golden:250, ownTrail:1.5, comboMax:5, powder:25, powderEvery:25, endEvery:10 };
@@ -240,7 +270,7 @@ function pupHandling(size){
   return {
     n,
     run:   8.6 + 2.2*n,            // m/s cruising
-    turn:  2.3 - 0.6*n,            // rad/s at full lock
+    turn:  2.75 - 0.6*n,           // rad/s at full lock
     force: 380 + 420*n,            // N of pull the pup can make
     unhook: 0.8*(380 + 420*n),     // N of being-pulled the clip can stand
   };
@@ -318,4 +348,4 @@ function loadFor(mode, cargo){
 }
 const DAMAGE = { tip: 15, obstacle: 25, landing: 30, loose: 20, wolf: 15, bigfoot: 30, solo: 0, boarder: 15, bail: 15, pup: 10, fence: 5 };
 
-export { LIFT, SLED_MAX, packSled, FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };
+export { SECRET, LIFT, SLED_MAX, packSled, FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };
