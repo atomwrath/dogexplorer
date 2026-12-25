@@ -14,7 +14,6 @@
    it off -- before it gets there, or while it's hanging on. */
 import { clamp, lerp } from '../core/math.js';
 import { SKI, SIDES, TRAILS, END, WILD, VILLAGE, LIFT, comboOf } from './tuning.js';
-import { liftPath, seatPoint } from './lift.js';
 import { groundAt, obstaclesNear, zoneAt, angDiff, centrePoint, runCoords, linePoint, trailLen } from './terrain.js';
 
 const _wob = [];
@@ -510,9 +509,9 @@ function startSwing(S, a){
   S.toss = { phase: 'swing', t: 0, cx: mx, cz: mz, th: Math.atan2(d.x - mx, d.z - mz), w: 2, bf: a };
   d.locked = false;
   if(S.zone === END){
-    // the first one in the valley only flings you further down it. After that, it's the lift.
+    // usually it's further down the valley. Now and then, any time, it's all the way home
     S.endGrabs++;
-    if(S.endGrabs > 1) S.toss.lift = true;
+    if(Math.random() < WILD.homeChance) S.toss.lift = true;
   }
   wEmit(S, 'bigswing', { x: mx, z: mz });
 }
@@ -563,9 +562,10 @@ function stepToss(S, dt){
     if(T.t > WILD.bigSwingT){
       let tg = tossTarget(S, T.cx, T.cz);
       if(T.lift){
-        // all the way back up the valley, over the village, and into a chair on the lift
-        const p = seatPoint(S.M, LIFT.board, {}), y = liftPath(S.M).yaw;
-        tg = { x: p.x, z: p.z, y: p.y, dx: Math.sin(y), dz: Math.cos(y), side: END };
+        // all the way back up the valley and down in the village, facing the lift
+        const H = WILD.home, y = Math.atan2(LIFT.bottom.x - H.x, LIFT.bottom.z - H.z);
+        let hx = H.x; for(let q = 0; q < 8 && blocked(S, hx, H.z, 2.5); q++) hx -= 2;
+        tg = { x: hx, z: H.z, dx: Math.sin(y), dz: Math.cos(y), side: END };
       }
       T.phase = 'fly'; T.t = 0; T.tg = tg;
       // a trail can be a long way off across the hill: a long throw is a longer,
@@ -575,12 +575,12 @@ function stepToss(S, dt){
       T.peak = WILD.bigTossPeak + far*0.08;
       if(T.lift){ T.dur = clamp(2.6 + far/260, 3.4, 8); T.peak = Math.min(150, 45 + far*0.07); }
       T.d0 = { x: d.x, y: d.y, z: d.z }; T.k0 = { x: k.x, y: k.y, z: k.z };
-      T.dEnd = T.lift ? { x: tg.x, z: tg.z, y: tg.y } : { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
-      T.kEnd = T.lift ? { x: tg.x + 2.6, z: tg.z + 1 } : { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
+      T.dEnd = { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
+      T.kEnd = { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
       k.state = 'loose'; k.stateT = 0; k.crashIn = 99;
       // over the shoulders of the valley, not through them
       if(T.lift){
-        const y1 = T.dEnd.y;
+        const y1 = groundAt(S.M, T.dEnd.x, T.dEnd.z);
         for(let u = 0.01; u < 0.99; u += 0.005){
           const g = groundAt(S.M, d.x + (tg.x - d.x)*u, d.z + (tg.z - d.z)*u) + 14*Math.min(1, u*20, (1 - u)*8);
           T.peak = Math.max(T.peak, (g - d.y - (y1 - d.y)*u)/(4*u*(1 - u)));
@@ -605,13 +605,12 @@ function stepToss(S, dt){
     arc(d, T.d0, T.dEnd, peak);
     arc(k, T.k0, T.kEnd, peak*(T.lift ? 0.985 : 0.9));
     k.wobble += dt*10;
-    if(T.lift){ if(u >= 1) S.tossLift = true; return; }
     if(u >= 1){
       const tg = T.tg;
       for(const b of [d, k]){
         b.y = groundAt(S.M, b.x, b.z); b.air = false; b.vy = 0;
         b.gPrev = b.tPrev = null;
-        b.vx = tg.dx*4; b.vz = tg.dz*4;
+        b.vx = tg.dx*(T.lift ? 1 : 4); b.vz = tg.dz*(T.lift ? 1 : 4);
       }
       d.yaw = Math.atan2(tg.dx, tg.dz);
       d.running = false;                  // lands, shakes off the snow, waits for you
@@ -619,9 +618,10 @@ function stepToss(S, dt){
       k.yaw = d.yaw; k.state = 'ski';
       S.toss = null;
       S.tossCrash = true;                 // sim.js turns this into the tumble
-      wEmit(S, 'bigland', { x: tg.x, z: tg.z });
+      S.tossLift = !!T.lift;              // ...and this into the end of the run
+      wEmit(S, 'bigland', { x: tg.x, z: tg.z, lift: !!T.lift });
     }
   }
 }
 
-export { wolfPlan, bigfootPlan, makeWild, resetWild, stepWild, stepToss, segDist };
+export { wolfPlan, bigfootPlan, makeWild, resetWild, stepWild, startSwing, stepToss, segDist };

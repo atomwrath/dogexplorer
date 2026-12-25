@@ -310,7 +310,7 @@ body.riding #tMush.pressed, body.riding #tMush.fire{background:#ff3b30;}
         <details id="howTo">
           <summary>How to play</summary>
           <ul>
-            <li>Hold <b>MUSH</b> (or ↑, or push the pad up) to run. <b>Tap it, then hold it, to sprint</b>.</li>
+            <li>Push the <b>stick</b> the way you want to go, and hold <b>SPRINT</b> to go faster. On a keyboard: ↑ to run, ←/→ to steer, Shift (or tap ↑, then hold it) to sprint.</li>
             <li>You start as just the <b>pup</b>. The skiers at the summit are off doing their own thing: <b>bark</b> near one and they stop, then run up to clip them on. The empty <b>sled</b> is out front, and each trail's <b>presents</b> are on pallets by its start gate. Or leave by any gate on your own. Pulling something scores <b>×1.5</b>. Change your mind as often as you like until you pass under a gate: run up to a different one to <b>swap</b>, or <b>Go solo</b> (U). Come back up through a gate and that run is cancelled, so you can choose again.</li>
             <li><b>🎁 Presents</b>: there are fifteen, three for each trail. Strap <b>up to four</b> on one sled by running from pallet to pallet: the weights add up, so a big stack is hard to turn and tips over sooner. Pull up beside the <b>🚂 train's wagon</b> in the village to hand them over. Each is worth <b>×1.5</b> down its own trail. Your count is saved.</li>
             <li>With at least <b>8 presents</b> aboard, and <b>a skier</b> brought down too, the train is ready. Pull the skier up beside the <b>❄️ snowball wagon</b> and they climb in. Bring a <b>second skier</b> and they throw twice as fast. Then <b>jump</b> on the back to set off. It won't leave without you.</li>
@@ -318,7 +318,7 @@ body.riding #tMush.pressed, body.riding #tMush.fire{background:#ff3b30;}
             <li><b>⏱ Times</b>: stay on the trail you set off down, all the way to the village, and it counts for that trail's best time. Take a short cut or change trails and it's a <b>freestyle</b> time instead. Signs show each trail's mark, and where trails meet, an arrow for each.</li>
             <li>What's on the leash follows only while the leash is <b>tight</b>. Slack, it droops. Tight, it snaps straight and <b>vibrates like a string</b>, harder the harder you pull. If it shakes wildly and turns <b style="color:#e2343b">red</b>, they're towing <i>you</i>, and the clip is about to go.</li>
             <li>Every trail ends in the village. <b class="k">◆ Black</b> goes straight down; the <b class="b">■ Blues</b> and <b class="g">● Green</b> wrap round the mountain and cross on the way. Look out for <b>narrow chutes</b>, <b>uphills</b> your pup has to haul over, and <b>islands of trees</b> to go round. <b style="color:#c2571a">▲ Backcountry</b> has no gates, and Bigfoots.</li>
-            <li>Past the finish: ski to the <b>🚡 lift</b> to ride back up, or on into <b style="color:#8a3fd0">∞ The Endless</b>, a valley that never stops. It starts out gentle and ends up as steep as the black, with more and more <b>Bigfoots</b> the further you go. The first to catch you throws you further down. The second throws you all the way back to the lift.</li>
+            <li>Past the finish: ski to the <b>🚡 lift</b> to ride back up, or on into <b style="color:#8a3fd0">∞ The Endless</b>, a valley that never stops. It starts out gentle and ends up as steep as the black, with more and more <b>Bigfoots</b> the further you go. If one catches you he might throw you further down, or all the way back to the lift: you never know.</li>
             <li><b>Bigfoot</b>: sprint, hit a boost pad, or bark to make him flinch. He throws <b>snowballs</b> too: steer clear of the red ring on the snow, or bark to burst one. Lose your skier or sled and he'll stand and gloat; bark, and he goes.</li>
             <li><b>Jumps</b>: press jump as your pup takes the ramp to go higher. Press it again <b>in the air</b> for a trick. Don't start one too low.</li>
             <li><b>Animals</b> bolt down the trail through the next few gates. At first they're faster than you; hang on, and they tire. Tag one before it darts into the trees and your <b>sprint</b> is fully charged. <b>🦴 Bones</b> top it up a little, golden ones all the way.</li>
@@ -369,15 +369,13 @@ body.riding #tMush.pressed, body.riding #tMush.fire{background:#ff3b30;}
 <div id="flash"></div>
 <div id="toast"></div>
 
-<!-- TOUCH: steer pad left, pup commands right -->
+<!-- TOUCH: Pup Trails' stick on the left, its buttons on the right -->
 <div id="touchCtl">
-  <div id="tSteer"><span>◀</span><b class="up">▲ run</b><div class="knob">🐾</div><span>▶</span></div>
+  <div id="stickBase"><div id="stickKnob">🐾</div></div>
   <div id="tBtns">
-    <div class="tcol">
-      <button class="tbtn" id="tBark">BARK</button>
-      <button class="tbtn" id="tJump">JUMP</button>
-    </div>
-    <button class="tbtn big" id="tMush"><span class="go">MUSH<small>tap + hold: sprint</small></span><span class="th">THROW</span></button>
+    <button class="tbtn" id="tBark"><span class="ic">🐕</span><span class="lb">BARK</span></button>
+    <button class="tbtn" id="tJump"><span class="ic">🦘</span><span class="lb">JUMP</span></button>
+    <button class="tbtn" id="tMush"><span class="go"><span class="ic">💨</span><span class="lb">SPRINT</span></span><span class="th">THROW</span></button>
   </div>
 </div>
 
@@ -663,6 +661,41 @@ function disposeGroup(g){
       else disposeMat(o.material);
     }
   });
+}
+
+/* ==== src/ski/ski-perf.js ==== */
+/* Not drawing what can't be seen. The mountain is one big scene (the village and the railway are in it
+   while you're still at the summit), and three.js only skips what's off to the side: not what's lost
+   in the fog, or a lantern a kilometre away that would come out as half a pixel. Those are taken off
+   the camera's layer here, which leaves `visible` for the game to use as it likes. The same small
+   slice of the scene is looked at every frame, so that no one frame costs more than the next, and all
+   of it only when the camera has jumped. */
+
+
+const CULL = { todo: [], x: 1e9, z: 1e9 };
+const A_FRAME = 320;             // things looked at per frame: all of them, every fifth of a second or so
+const TINY = 0.0022, _cv = new THREE.Vector3();
+function cullOne(o){
+  const g = o.geometry;
+  if(!g.boundingSphere) g.computeBoundingSphere();
+  const b = g.boundingSphere, r = b.radius*o.matrixWorld.getMaxScaleOnAxis();
+  if(!(r < 60)) return;                                  // the big shapes stay: that's the view
+  const d = _cv.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(camera.position);
+  // (a bit more to go than to come back, so nothing sits on the line and flickers)
+  const m = (o.layers.mask & 1) ? 1.08 : 1;
+  if(d - r > scene.fog.far*m || r*m < d*TINY) o.layers.disable(0); else o.layers.enable(0);
+}
+/* walks the scene a bit at a time, picking up where it left off */
+function cullFar(){
+  const c = camera.position, T = CULL.todo, jumped = Math.hypot(c.x - CULL.x, c.z - CULL.z) > 25;
+  CULL.x = c.x; CULL.z = c.z;
+  if(jumped){ scene.updateMatrixWorld(); T.length = 0; }
+  if(!T.length) T.push(scene);
+  for(let n = jumped ? 1e6 : A_FRAME; n > 0 && T.length; n--){
+    const o = T.pop(), kids = o.children;
+    for(let i = 0; i < kids.length; i++) T.push(kids[i]);
+    if(o.isMesh && o.frustumCulled && !o.isInstancedMesh) cullOne(o);
+  }
 }
 
 /* ==== src/dog/params.js ==== */
@@ -2465,6 +2498,7 @@ const WILD = {
   // ...and in the endless valley: the nth one waits this much further on, down to a floor
   endFirst: 170, endGap0: 270, endShrink: 0.86, endGapMin: 50, endMaxAtOnce: 5,
   bigReach: 1.7, bigChase: 10, bigStun: 1.4,
+  homeChance: 0.35, home: { x: 84, z: 927 },      // how likely each toss in the endless valley is to be the one all the way back, and where that lands: in front of the lift
   bigSwingT: 2.4, bigSpin: 11, bigTossPeak: 16,
   /* ...and he throws snowballs. He slows down to do it and raises an arm first, and a ring on the
      snow shows where it's coming down, so it can be dodged; or a bark spoils his aim. */
@@ -4429,7 +4463,6 @@ function stepRide(S, inp, dt){
 
 
 
-
 const _wob = [];
 
 /* Where down a trail this descent's wolves (or Bigfoots) wait: 1..max trigger distances, at
@@ -4923,9 +4956,9 @@ function startSwing(S, a){
   S.toss = { phase: 'swing', t: 0, cx: mx, cz: mz, th: Math.atan2(d.x - mx, d.z - mz), w: 2, bf: a };
   d.locked = false;
   if(S.zone === END){
-    // the first one in the valley only flings you further down it. After that, it's the lift.
+    // usually it's further down the valley. Now and then, any time, it's all the way home
     S.endGrabs++;
-    if(S.endGrabs > 1) S.toss.lift = true;
+    if(Math.random() < WILD.homeChance) S.toss.lift = true;
   }
   wEmit(S, 'bigswing', { x: mx, z: mz });
 }
@@ -4976,9 +5009,10 @@ function stepToss(S, dt){
     if(T.t > WILD.bigSwingT){
       let tg = tossTarget(S, T.cx, T.cz);
       if(T.lift){
-        // all the way back up the valley, over the village, and into a chair on the lift
-        const p = seatPoint(S.M, LIFT.board, {}), y = liftPath(S.M).yaw;
-        tg = { x: p.x, z: p.z, y: p.y, dx: Math.sin(y), dz: Math.cos(y), side: END };
+        // all the way back up the valley and down in the village, facing the lift
+        const H = WILD.home, y = Math.atan2(LIFT.bottom.x - H.x, LIFT.bottom.z - H.z);
+        let hx = H.x; for(let q = 0; q < 8 && blocked(S, hx, H.z, 2.5); q++) hx -= 2;
+        tg = { x: hx, z: H.z, dx: Math.sin(y), dz: Math.cos(y), side: END };
       }
       T.phase = 'fly'; T.t = 0; T.tg = tg;
       // a trail can be a long way off across the hill: a long throw is a longer,
@@ -4988,12 +5022,12 @@ function stepToss(S, dt){
       T.peak = WILD.bigTossPeak + far*0.08;
       if(T.lift){ T.dur = clamp(2.6 + far/260, 3.4, 8); T.peak = Math.min(150, 45 + far*0.07); }
       T.d0 = { x: d.x, y: d.y, z: d.z }; T.k0 = { x: k.x, y: k.y, z: k.z };
-      T.dEnd = T.lift ? { x: tg.x, z: tg.z, y: tg.y } : { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
-      T.kEnd = T.lift ? { x: tg.x + 2.6, z: tg.z + 1 } : { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
+      T.dEnd = { x: tg.x + tg.dx*2.2, z: tg.z + tg.dz*2.2 };
+      T.kEnd = { x: tg.x - tg.dx*1.2, z: tg.z - tg.dz*1.2 };
       k.state = 'loose'; k.stateT = 0; k.crashIn = 99;
       // over the shoulders of the valley, not through them
       if(T.lift){
-        const y1 = T.dEnd.y;
+        const y1 = groundAt(S.M, T.dEnd.x, T.dEnd.z);
         for(let u = 0.01; u < 0.99; u += 0.005){
           const g = groundAt(S.M, d.x + (tg.x - d.x)*u, d.z + (tg.z - d.z)*u) + 14*Math.min(1, u*20, (1 - u)*8);
           T.peak = Math.max(T.peak, (g - d.y - (y1 - d.y)*u)/(4*u*(1 - u)));
@@ -5018,13 +5052,12 @@ function stepToss(S, dt){
     arc(d, T.d0, T.dEnd, peak);
     arc(k, T.k0, T.kEnd, peak*(T.lift ? 0.985 : 0.9));
     k.wobble += dt*10;
-    if(T.lift){ if(u >= 1) S.tossLift = true; return; }
     if(u >= 1){
       const tg = T.tg;
       for(const b of [d, k]){
         b.y = groundAt(S.M, b.x, b.z); b.air = false; b.vy = 0;
         b.gPrev = b.tPrev = null;
-        b.vx = tg.dx*4; b.vz = tg.dz*4;
+        b.vx = tg.dx*(T.lift ? 1 : 4); b.vz = tg.dz*(T.lift ? 1 : 4);
       }
       d.yaw = Math.atan2(tg.dx, tg.dz);
       d.running = false;                  // lands, shakes off the snow, waits for you
@@ -5032,7 +5065,8 @@ function stepToss(S, dt){
       k.yaw = d.yaw; k.state = 'ski';
       S.toss = null;
       S.tossCrash = true;                 // sim.js turns this into the tumble
-      wEmit(S, 'bigland', { x: tg.x, z: tg.z });
+      S.tossLift = !!T.lift;              // ...and this into the end of the run
+      wEmit(S, 'bigland', { x: tg.x, z: tg.z, lift: !!T.lift });
     }
   }
 }
@@ -6449,10 +6483,15 @@ function stepSim(S, inp, dt){
     k.px0 = k.x; k.pz0 = k.z;
     stepToss(S, dt);
     if(S.tossLift){
-      // that one went all the way back to the village
-      S.tossLift = false; S.toss = null; S.finished = true;
-      emit(S, 'endOver', { run: endRun(S, 'bigfoot') });
-      return;
+      // that one went all the way back to the village: the run's over, but you're on your feet (nearly)
+      // and free to take the lift, or have another go
+      S.tossLift = false;
+      const run = endRun(S, 'bigfoot');
+      if(!S.banked) S.banked = run;
+      S.zone = S.banked && S.banked.side !== END ? S.banked.side : 0; S.trailS = 0; S.offTrail = false; S.nextGate = null;
+      S.wild.list.length = 0; S.wild.balls.length = 0;
+      if(S.tossCrash){ S.tossCrash = false; crash(S, 'bigfoot'); if(S.mode === 'solo') glueSolo(S); }
+      emit(S, 'endOver', { run });
     }
     if(S.tossCrash){ S.tossCrash = false; crash(S, 'bigfoot'); if(S.mode === 'solo') glueSolo(S); }
     checkRun(S, dt, 0);
@@ -6495,7 +6534,7 @@ function stepSim(S, inp, dt){
     // hopping off: hands off the steering and the sled stays under you; steer and you're clear
     if(S.hop){
       S.hop.t += h;
-      const side = Math.abs(inp.steer || 0) > 0.3, ahead = !!(inp.run || inp.sprint);
+      const lean = inp.lean != null ? inp.lean : inp.steer || 0, side = Math.abs(lean) > 0.3, ahead = !!(inp.run || inp.sprint);
       if(!S.hop.steered && !side && (ahead || inp.whoa)){
         // forward: a leap out in front, already running; back: let the sled go on without you
         S.hop.steered = true;
@@ -6506,7 +6545,7 @@ function stepSim(S, inp, dt){
       if(!S.hop.steered && side){
         S.hop.steered = true;
         const px = Math.cos(d.yaw), pz = -Math.sin(d.yaw);    // the pup's left (+ steer is left)
-        const sgn = Math.sign(inp.steer);
+        const sgn = Math.sign(lean);
         d.vx += px*sgn*SKI.hopSide; d.vz += pz*sgn*SKI.hopSide;
         d.yaw += sgn*0.5;
         emit(S, 'hopClear', { x: d.x, z: d.z });
@@ -7750,19 +7789,23 @@ function buildTerrain(Mtn){
     snowColour(Mtn, x, z, G.H[k], tmp);
     col[k*3] = tmp[0]; col[k*3 + 1] = tmp[1]; col[k*3 + 2] = tmp[2];
   }
-  // the SAME diagonal terrain.js interpolates on: (00,01,10) and (01,11,10)
-  const idx = new Uint32Array((N - 1)*(N - 1)*6);
-  let n = 0;
-  for(let j = 0; j < N - 1; j++) for(let i = 0; i < N - 1; i++){
-    const a = j*N + i, b = a + 1, c = a + N, d = c + 1;
-    idx[n++] = a; idx[n++] = c; idx[n++] = b;
-    idx[n++] = c; idx[n++] = d; idx[n++] = b;
-  }
+  // the SAME diagonal terrain.js interpolates on: (00,01,10) and (01,11,10). In TILES x TILES pieces
+  // that share one set of vertices, so the ground behind you isn't drawn
+  const quads = (i0, i1, j0, j1) => {
+    const idx = new Uint32Array((i1 - i0)*(j1 - j0)*6);
+    let n = 0;
+    for(let j = j0; j < j1; j++) for(let i = i0; i < i1; i++){
+      const a = j*N + i, b = a + 1, c = a + N, d = c + 1;
+      idx[n++] = a; idx[n++] = c; idx[n++] = b;
+      idx[n++] = c; idx[n++] = d; idx[n++] = b;
+    }
+    return new THREE.BufferAttribute(idx, 1);
+  };
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setIndex(quads(0, N - 1, 0, N - 1));
   geo.computeVertexNormals();
   /* Snow is the one surface where a 4-step toon ramp loses the plot: white-on-white with
      only four shades leaves every slope the same flat white and the player can't read the
@@ -7771,10 +7814,19 @@ function buildTerrain(Mtn){
   const ramp = new THREE.DataTexture(shades, shades.length, 1, THREE.LuminanceFormat);
   ramp.minFilter = THREE.NearestFilter; ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
   const mat = new THREE.MeshToonMaterial({ color: new THREE.Color('#b8c8de'), vertexColors: true, gradientMap: ramp, map: snowTexture() });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  SCN.root.add(mesh);
-  SCN.terrain = mesh;
+  const TILES = 8;
+  for(let tj = 0; tj < TILES; tj++) for(let ti = 0; ti < TILES; ti++){
+    const cut = q => Math.round(q*(N - 1)/TILES), i0 = cut(ti), i1 = cut(ti + 1), j0 = cut(tj), j1 = cut(tj + 1), tile = new THREE.BufferGeometry();
+    for(const k of ['position', 'color', 'uv', 'normal']) tile.setAttribute(k, geo.attributes[k]);
+    tile.setIndex(quads(i0, i1, j0, j1));
+    const box = new THREE.Box3();
+    for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){ const k = j*N + i; box.expandByPoint(_p.set(pos[k*3], pos[k*3 + 1], pos[k*3 + 2])); }
+    tile.boundingBox = box; tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(tile, mat);
+    mesh.receiveShadow = true;
+    SCN.root.add(mesh);
+    SCN.terrain = mesh;                                   // (the endless valley borrows its material)
+  }
   // a skirt of valley snow out to the horizon; the slice of it over the endless valley is its
   // own mesh, switched off once you're near enough to see what's really down there, so the mountain never ends in a visible rim
   const NA = 160, sp = [], si = [], sf = [];
@@ -7804,7 +7856,7 @@ function buildTerrain(Mtn){
 }
 
 /* ------------------------------------------------------------------ chunked instancing */
-const CHUNK = 160;
+const CHUNK = 160, _fr = new THREE.Frustum(), _sph = new THREE.Sphere();
 function buildChunked(items, parts){
   const byChunk = new Map();
   for(const it of items){
@@ -7822,7 +7874,7 @@ function buildChunked(items, parts){
       if(!use.length) continue;
       const im = new THREE.InstancedMesh(part.geo, part.mat, use.length);
       im.frustumCulled = false;
-      im.castShadow = !!part.cast; im.receiveShadow = false;
+      im.castShadow = im.userData.cast = !!part.cast; im.receiveShadow = false;
       use.forEach((it, i) => {
         part.place(it, _m4);
         im.setMatrixAt(i, _m4);
@@ -7832,13 +7884,16 @@ function buildChunked(items, parts){
       if(im.instanceColor) im.instanceColor.needsUpdate = true;
       grp.add(im);
     }
+    let lo = 1e9, hi = -1e9;
+    for(const it of list){ const y = terrainAt(SCN.G, it.x, it.z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    grp.userData.cy = (lo + hi)/2; grp.userData.r = Math.hypot(CHUNK*0.72, (hi - lo)/2 + 12);
     SCN.root.add(grp);
     SCN.chunks.push(grp);
   }
 }
 
 function buildScatter(Mtn){
-  const G = Mtn.G;
+  const G = SCN.G = Mtn.G;
   const gy = (x, z) => terrainAt(G, x, z);
   // trees
   const trunk = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 6); trunk.translate(0, 0.8, 0);
@@ -8458,26 +8513,32 @@ function flyBone(x, y, z){
 }
 
 /* ------------------------------------------------------------------ per-frame */
+/* where the sun stands from the pup, and the shadow map's own across and up */
+const SUN_AT = new THREE.Vector3(-50, 30, 34), SUN_X = new THREE.Vector3(0, 1, 0).cross(SUN_AT).normalize(), SUN_Y = SUN_AT.clone().normalize().cross(SUN_X);
 function updateScene(S, dt, camPos, camDir, dogPos){
   SCN.time += dt;
   const t = SCN.time;
   // chunk visibility: near enough and not behind the camera
   const far = (QUALITY.tier === 'low' ? 330 : 470) + CHUNK*0.72;
+  camera.updateMatrixWorld();
+  _fr.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for(const c of SCN.chunks){
     const dx = c.userData.cx - camPos.x, dz = c.userData.cz - camPos.z;
-    const d = Math.hypot(dx, dz);
-    c.visible = d < far && (dx*camDir.x + dz*camDir.z > -CHUNK*0.9 || d < CHUNK*1.2);
+    const d = Math.hypot(dx, dz), near = d < CHUNK*1.2;
+    _sph.center.set(c.userData.cx, c.userData.cy, c.userData.cz); _sph.radius = c.userData.r;
+    c.visible = d < far && (near || _fr.intersectsSphere(_sph));
+    if(c.visible) for(const im of c.children) if(im.userData.cast) im.castShadow = near;     // (the sun's shadow only covers what's round the pup)
   }
   // treats
   const tm = SCN.treatMesh, Mtn = S.M;
+  let nt = 0;
   for(const tr of Mtn.treats){
-    const gone = S.taken.has(tr.id);
-    if(gone) _s.set(0, 0, 0);
-    else _s.set(1.6, 1.6, 1.6);
+    if(S.taken.has(tr.id) || Math.abs(tr.x - camPos.x) > 260 || Math.abs(tr.z - camPos.z) > 260) continue;
     _q.setFromEuler(_e.set(0, t*2 + tr.id, 0.4));
-    _m4.compose(_p.set(tr.x, SCN.treatY[tr.id] + Math.sin(t*3 + tr.id)*0.15, tr.z), _q, _s);
-    tm.setMatrixAt(tr.id, _m4);
+    _m4.compose(_p.set(tr.x, SCN.treatY[tr.id] + Math.sin(t*3 + tr.id)*0.15, tr.z), _q, _s.set(1.6, 1.6, 1.6));
+    tm.setMatrixAt(nt++, _m4);
   }
+  tm.count = nt;
   tm.instanceMatrix.needsUpdate = true;
   for(const m of Mtn.mods){
     const o = SCN.mods[m.id];
@@ -8576,8 +8637,11 @@ function updateScene(S, dt, camPos, camDir, dogPos){
     }
   }
   // the sun (and its shadow camera) follow the action
-  sunTarget.position.set(dogPos.x, dogPos.y, dogPos.z);
-  sun.position.set(dogPos.x - 50, dogPos.y + 30, dogPos.z + 34);
+  // -- in whole shadow-map pixels, as the sun sees them, or every shadow's edge crawls as the pup runs
+  const px = (sun.shadow.camera.right - sun.shadow.camera.left)/sun.shadow.mapSize.x;
+  sunTarget.position.copy(dogPos);
+  for(const ax of [SUN_X, SUN_Y]){ const q = sunTarget.position.dot(ax); sunTarget.position.addScaledVector(ax, Math.round(q/px)*px - q); }
+  sun.position.copy(sunTarget.position).add(SUN_AT);
   SCN.dome.position.copy(camPos);
   // the far peaks sink with you as the endless valley goes down past where they stood
   SCN.far.position.set(camPos.x, Math.min(0, camPos.y + HILL.drop - 20 - 190*clamp((-camPos.y - HILL.drop)/150, 0, 1)), camPos.z);
@@ -11236,26 +11300,33 @@ function updateTracks(S){
 }
 
 /* ==== src/ski/ski-input.js ==== */
-/* Keyboard + touch -> {steer, run, sprint, whoa, bark, jump}. The pup only runs while
-   forward is HELD (up / W / MUSH / the paw pad pushed up). Tap it once and then hold it, and the
-   pup SPRINTS for as long as you hold: there's no other button for that. Same touch lessons as Neon Pups'
-   input (whose comments explain each one at length): the steer pad is ONE analog drag
-   surface with a captured pointer, buttons show a `pressed` class set on the same pointer
-   event (iOS applies :active late), raw touch events are prevented as well as pointer
-   events, and double-tap / pinch zoom are blocked on the play surface only.
+/* Keyboard + touch -> {steer, run, sprint, whoa, bark, jump}. The pup only runs while it's being
+   asked to: a key held, a thumb on the stick, or SPRINT.
+
+   Touch is Pup Trails' own scheme (src/trails/main.js explains each choice at length): a fixed oval
+   stick on the left that any touch on the left half of the screen takes hold of, read as a DIRECTION
+   relative to the camera (up is the way you're looking), and SPRINT held on the right. The further
+   the thumb, the quicker the turn; hold it straight up and the pup straightens out by itself.
+
+   Same touch lessons as Neon Pups' input: buttons show a `pressed` class set on the same pointer
+   event (iOS applies :active late), raw touch events are prevented as well as pointer events, and
+   double-tap / pinch zoom are blocked on the play surface only. On the keyboard, forward tapped and
+   then held is a sprint (or Shift).
 
    Steering sign: + is LEFT, as everywhere else in the suite. */
 const skiKeys = new Set();
-const skiTouch = { run: false, fire: false };
+const skiTouch = { sprint: false, fire: false };
+/* the stick: px of thumb travel to the rim, sideways and up/down, as in Pup Trails. dx, dy: a vector in the unit disc, + is right and down */
+const STICK_RX = 84, STICK_RY = 58, STICK_DEAD = 0.14;
+const stick = { id: null, dx: 0, dy: 0, ox: 0, oy: 0, whoa: null };
 const TAP_HOLD_MS = 340;          // from one press of forward to the next
 const fwdTap = { at: -1e9, on: false, sprint: false };
 let skiIsTouch = false;
-let steerSmooth = 0, touchSteer = 0, touchFwd = 0, steerPointer = null;
+let steerSmooth = 0;
 let tiltSmooth = 0, aiming = false;            // on the train the arrows move a sight (setAiming)
 let barkQueued = false, goQueued = false, jumpQueued = false;
 const skiHandlers = {};
 const holdEls = [];
-let mushBtn = null;
 
 function initSkiInput(handlers){
   Object.assign(skiHandlers, handlers || {});
@@ -11276,6 +11347,7 @@ function initSkiInput(handlers){
   });
   window.addEventListener('keyup', e => { skiKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); watchForward(e); });
   window.addEventListener('blur', clearAll);
+  document.addEventListener('visibilitychange', () => { if(document.hidden) clearAll(); });
 
   const hold = (id, key, onDown) => {
     const el = document.getElementById(id);
@@ -11290,70 +11362,62 @@ function initSkiInput(handlers){
     el.addEventListener('pointerleave', off);
     el.addEventListener('contextmenu', e => e.preventDefault());
   };
-  mushBtn = document.getElementById('tMush');
-  hold('tMush', 'run', () => { if(aiming) jumpQueued = true; });              // (on the train it's THROW)
+  hold('tMush', 'sprint', () => { if(aiming) jumpQueued = true; });              // (on the train it's THROW)
   hold('tBark', null, () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
-  bindSteerPad(document.getElementById('tSteer'));
+  bindStick(document.getElementById('c'));
   blockZoomGestures();
   if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) markTouch();
 }
 
 function clearAll(){
   fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9;
-  skiKeys.clear(); touchSteer = 0; touchFwd = 0; steerPointer = null;
+  skiKeys.clear(); dropStick();
   for(const k in skiTouch) skiTouch[k] = false;
   for(const el of holdEls) el.classList.remove('pressed');
-  const pad = document.getElementById('tSteer');
-  if(pad) pad.classList.remove('pressed');
 }
 
-function bindSteerPad(pad){
-  if(!pad) return;
-  const knob = pad.querySelector('.knob');
-  /* A 2-D pad now: left/right steers, pushing UP runs (flick it up twice to sprint).
-     Steering has a small dead zone and a curve, so small thumb movements make small turns
-     and only a full push gives the full turn rate. (It's put away on the train.) */
-  const read = e => {
-    const r = pad.getBoundingClientRect();
-    const hx = r.width/2, hy = r.height/2;
-    if(!hx) return;
-    const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + hx))/hx));
-    const y = Math.max(-1, Math.min(1, ((r.top + hy) - e.clientY)/hy));
-    const ax = Math.max(0, Math.abs(x) - 0.08)/0.92;
-    touchSteer = -Math.sign(x)*Math.pow(ax, 1.6);
-    touchFwd = y; watchForward(e);
-  };
-  const showKnob = () => {
-    if(!knob) return;
-    const kx = steerPointer === null ? 0 : -touchSteer, ky = steerPointer === null ? 0 : Math.max(-1, Math.min(1, touchFwd));
-    knob.style.transform = `translate(${(kx*42).toFixed(1)}%, ${(-ky*30).toFixed(1)}%)`;
-    pad.classList.toggle('fwd', steerPointer !== null && touchFwd > 0.3);
-  };
-  pad.addEventListener('touchstart', e => { if(e.cancelable) e.preventDefault(); }, {passive:false});
-  pad.addEventListener('touchmove', e => { if(e.cancelable) e.preventDefault(); }, {passive:false});
-  pad.addEventListener('pointerdown', e => {
-    e.preventDefault(); markTouch();
-    steerPointer = e.pointerId;
-    pad.classList.add('pressed');
-    if(pad.setPointerCapture) try{ pad.setPointerCapture(e.pointerId); }catch(err){}
-    read(e); showKnob();
+/* The stick on screen is only a readout; the canvas has the pointer. */
+function paintStick(){
+  const base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
+  if(!base || !knob) return;
+  base.classList.toggle('on', stick.id !== null);
+  knob.style.transform = `translate(${(stick.dx*STICK_RX).toFixed(1)}px, ${(stick.dy*STICK_RY).toFixed(1)}px)`;
+}
+function dropStick(){ stick.id = stick.whoa = null; stick.dx = stick.dy = 0; paintStick(); }
+function moveStick(e){
+  let x = (e.clientX - stick.ox)/STICK_RX, y = (e.clientY - stick.oy)/STICK_RY;
+  const L = Math.hypot(x, y);
+  if(L > 1){ x /= L; y /= L; }
+  stick.dx = x; stick.dy = y; paintStick();
+}
+function bindStick(cv){
+  cv.addEventListener('touchstart', e => { if(e.cancelable && document.body.getAttribute('data-screen') === 'play') e.preventDefault(); }, {passive:false});
+  cv.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' || aiming || document.body.getAttribute('data-screen') !== 'play') return;
+    markTouch();
+    if(e.clientX > window.innerWidth*0.5) return;
+    // the newest thumb takes over, in case the last one's lifting never reached us
+    const r = document.getElementById('stickBase').getBoundingClientRect();
+    stick.id = e.pointerId; stick.ox = r.left + r.width/2; stick.oy = r.top + r.height/2;
+    moveStick(e);
   });
-  pad.addEventListener('pointermove', e => {
-    if(steerPointer !== e.pointerId) return;
-    e.preventDefault();
-    read(e); showKnob();
-  });
-  const up = e => {
-    if(steerPointer !== e.pointerId) return;
-    e.preventDefault();
-    steerPointer = null; touchSteer = 0; touchFwd = 0; showKnob(); watchForward(e);
-    pad.classList.remove('pressed');
-  };
-  pad.addEventListener('pointerup', up);
-  pad.addEventListener('pointercancel', up);
-  pad.addEventListener('lostpointercapture', up);
-  pad.addEventListener('contextmenu', e => e.preventDefault());
+  window.addEventListener('pointermove', e => { if(e.pointerId === stick.id) moveStick(e); });
+  const up = e => { if(e.pointerId === stick.id) dropStick(); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+}
+/* The stick, as steering. `view`: which way the camera and the pup are heading (rad), and whether
+   pulling back means WHOA (under way on a run, with someone in tow) or turn round and come back. */
+function readStick(view){
+  const mag = Math.hypot(stick.dx, stick.dy);
+  if(stick.id === null || aiming || mag < STICK_DEAD) return null;
+  const ang = Math.atan2(-stick.dx, -stick.dy), back = Math.abs(ang) > 2.3;
+  // (decided as it's pulled back, and kept to: stopped with it still held back, you stay stopped)
+  if(!back) stick.whoa = null; else if(stick.whoa == null) stick.whoa = view.brake;
+  if(back && stick.whoa) return { steer: 0, run: false, whoa: true, back: false };
+  let err = view.cam + ang - view.dog; err -= Math.round(err/(Math.PI*2))*Math.PI*2;
+  const t = Math.max(0, Math.min(1, (mag - STICK_DEAD)/0.72)), cap = 0.3 + 0.7*t*t*(3 - 2*t);
+  return { steer: Math.max(-cap, Math.min(cap, err*2.2)), run: true, whoa: false, back };
 }
 
 const DOUBLE_TAP_MS = 350;
@@ -11390,19 +11454,20 @@ function noteForward(on, now){
   if(on && !fwdTap.on){ fwdTap.sprint = now - fwdTap.at < TAP_HOLD_MS; fwdTap.at = now; }
   if(!on) fwdTap.sprint = false;
   fwdTap.on = on;
-  if(typeof document !== 'undefined' && mushBtn) mushBtn.classList.toggle('sprint', fwdTap.sprint);
   return fwdTap;
 }
 /* looked at on every press and release, not once a frame, and by when it happened, or a slow frame would swallow the tap */
 function watchForward(e){
-  noteForward(!aiming && (skiKeys.has('w') || skiTouch.run || skiKeys.has('ArrowUp') || steerPointer !== null && touchFwd > (fwdTap.on ? 0.18 : 0.3)), e && e.timeStamp || performance.now());
+  noteForward(!aiming && (skiKeys.has('w') || skiKeys.has('ArrowUp')), e && e.timeStamp || performance.now());
 }
-function readSkiInput(dt){
+const LEVEL = { cam: 0, dog: 0, brake: false };
+function readSkiInput(dt, view){
   const K = k => skiKeys.has(k);
   const left = K('a') || K('ArrowLeft'), right = K('d') || K('ArrowRight');
   const want = (left ? 1 : 0) - (right ? 1 : 0);
-  if(steerPointer !== null){
-    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*17);
+  const st = readStick(view || LEVEL);
+  if(st){
+    steerSmooth += (st.steer - steerSmooth)*Math.min(1, dt*20);
   }else{
     // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/5 s
     const rate = want === 0 || want*steerSmooth < 0 ? (aiming ? 18 : 11) : aiming ? 7 : 5;
@@ -11412,14 +11477,16 @@ function readSkiInput(dt){
   watchForward();
   const out = {
     steer: steerSmooth,
-    // forward only while held: up / W / MUSH / the pad pushed up
-    run: fwdTap.on,
-    // sprint: forward tapped, then held (Shift does it too, for anyone who's used to it)
-    sprint: fwdTap.sprint || K('Shift') && (K('w') || K('ArrowUp')),
-    whoa: !aiming && (K('s') || K('ArrowDown') || steerPointer !== null && touchFwd < -0.6),
+    // forward only while held: up / W / the stick / SPRINT
+    run: fwdTap.on || !!st && st.run || !aiming && !st && skiTouch.sprint,
+    lean: st ? -stick.dx : steerSmooth,          // which way you're leaning, whatever the pup's doing about it
+    back: !!st && st.back,
+    // sprint: the button held; or forward tapped, then held; or Shift
+    sprint: !aiming && skiTouch.sprint || fwdTap.sprint || K('Shift') && (K('w') || K('ArrowUp')),
+    whoa: !aiming && (K('s') || K('ArrowDown') || !!st && st.whoa),
     // only the train looks at these two: the sight up and down, and throw (for as long as it's held)
     tilt: aiming ? tiltSmooth : 0,
-    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire || skiTouch.run,
+    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire || skiTouch.sprint,
     bark: barkQueued,
     jump: jumpQueued,
     go: goQueued,
@@ -11427,10 +11494,8 @@ function readSkiInput(dt){
   barkQueued = false; goQueued = false; jumpQueued = false;
   return out;
 }
-function setAiming(on){ if(on !== aiming){ aiming = on; steerPointer = null; touchSteer = touchFwd = 0;       // (a thumb still on the pad when it's put away lets go)
-  { const pad = document.getElementById('tSteer'); if(pad){ pad.classList.remove('pressed', 'fwd'); pad.querySelector('.knob').style.transform = ''; } }
-  tiltSmooth = 0; fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9; if(mushBtn) mushBtn.classList.remove('sprint'); } }
-function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
+function setAiming(on){ if(on !== aiming){ aiming = on; dropStick(); tiltSmooth = 0; fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9; } }       // (a thumb still on the stick when it's put away lets go)
+function resetSkiInput(){ steerSmooth = tiltSmooth = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
 
 /* ==== src/ski/main.js ==== */
 /* Pup Slopes -- skijoring with your pup. Entry point: menu, game loop, camera, HUD.
@@ -11438,6 +11503,7 @@ function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll()
    Data flow, one way: terrain.js plans the mountain -> sim.js moves pup, skier and leash
    -> this file reads the sim to pose figures.js and ski-scene.js, drains S.events into
    sounds, toasts and particles, and draws the HUD. Nothing here changes physics. */
+
 
 
 
@@ -11851,7 +11917,7 @@ function handleEvents(S){
         else toast('Slurp! 🐶💕', 'licked back to life', 1.8);
         break;
       case 'getup': clipSound(); break;
-      case 'clip': clipSound(); toast('Clipped in!', 'mush!', 1.2); break;
+      case 'clip': clipSound(); toast('Clipped in!', 'off you go!', 1.2); break;
       case 'bark':
         barkSound(sz); G.pup.barkT = 0.7;
         if(e.plow) floatSprite('snowplow!', G.S.skier.x, G.S.skier.y + 2.3, G.S.skier.z, { fg: '#ffffff', size: 0.8, life: 0.9 });
@@ -11901,12 +11967,11 @@ function handleEvents(S){
       case 'exit': G.resultsAt = performance.now() + 1; break;
       case 'endless':
         howlSound(); flash('#8a3fd0');
-        toast('∞ THE ENDLESS', 'it starts gentle. It doesn\'t stay gentle. The first Bigfoot only throws you further down. The second throws you out.', 3.4);
+        toast('∞ THE ENDLESS', 'it starts gentle. It doesn\'t stay gentle. Get caught and a Bigfoot might throw you further down... or all the way back to the lift.', 3.4);
         break;
       case 'milestone': cheerSound(); toast(`${e.m} m!`, G.endBest && e.m > G.endBest.dist ? 'further than ever' : 'keep going', 1.4); break;
       case 'endOver':
-        thudSound();
-        if(e.run){ recordEndless(e.run); G.resultsAt = performance.now() + 1; }
+        if(e.run){ recordEndless(e.run); toast(`🚡 Back at the lift! ${Math.round(e.run.dist)} m`, 'ski in to ride up and see how you did, or go round again', 3.4); }
         break;
       case 'air': if(e.pts) floatSprite(`AIR +${e.pts}`, e.x, y + 3.6, e.z, { fg: '#2f9be8', size: 0.95 }); break;
       case 'pop': whooshSound(); floatSprite('POP!', e.x, y + 2.4, e.z, { fg: '#ff8f2d', size: 1.5 }); G.fovKick = 4; break;
@@ -11957,7 +12022,7 @@ function handleEvents(S){
         break;
       case 'bigquit': toast(e.barked ? 'That told him! 🐶' : 'Bigfoot gave up 😤', e.barked ? 'Bigfoot\'s off' : 'nice running!', 1.5); break;
       case 'bigtaunt': roarSound(); floatSprite('HA HA!', e.x, y + 4.4, e.z, { fg: '#ff8f2d', size: 1.6, life: 1.2 }); break;
-      case 'bigagain': roarSound(); toast('🦶 He\'s after you again!', 'mush!', 1.6); break;
+      case 'bigagain': roarSound(); toast('🦶 He\'s after you again!', 'off you go!', 1.6); break;
       case 'bigthrow': throwSound(); floatSprite('❄', e.x, y + 4, e.z, { fg: '#ffffff', size: 1.2, life: 0.7 }); break;
       case 'ballPop': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 24, 4); floatSprite('POP!', e.x, e.y + 1, e.z, { fg: '#7fd4ff', size: 1.3, life: 0.8 }); break;
       case 'ballLand':
@@ -11984,7 +12049,6 @@ function handleEvents(S){
         thudSound(); G.shake = 0.6;
         emitSpray(e.x, y, e.z, 0, 0, 50, 7);
         emitSparks(e.x, y + 0.5, e.z, 'rainbow', 30, 6, 3);
-        if(S.zone === END) toast('🦶 That was your warning', 'next time he throws you back to the lift', 2.4);
         break;
       case 'teeter': if(S.mode !== 'sled') whoaSound(true); break;
       case 'hail':
@@ -12058,7 +12122,7 @@ function handleEvents(S){
         break;
       case 'boardhit': bonkSound(1); break;
       case 'boarded':
-        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'hold MUSH to go · steer to lean' : 'hold ↑ to go · ←/→ lean · ↓ brake', 2.4); }
+        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'push the stick up to go · sideways to lean · back to brake' : 'hold ↑ to go · ←/→ lean · ↓ brake', 2.4); }
         else clipSound();
         break;
       case 'thrown': yipHigh(); break;
@@ -12173,7 +12237,7 @@ function fillResults(){
   if(!run) return;
   const load = run.mult > 1 ? [[`${HOW[run.how]} Pulling a ${run.how === 'sled' ? 'sled' : 'skier'}`, '×' + run.mult]] : [];
   if(run.endless){
-    const b = S.banked;
+    const b = S.banked !== run && S.banked;
     $('resTitle').textContent = '🦶 Thrown back to the lift!';
     $('resSub').textContent = 'Bigfoot has had enough of you.';
     $('resStars').innerHTML = `<div class="dist">${Math.round(run.dist)}<small>metres down the Endless</small></div>`;
@@ -12393,19 +12457,19 @@ function updateHud(S){
   else if(S.toss) setStatus(S.toss.phase === 'swing' ? '🌀 Round and round…' : '🚀 Wheee!', 'warn');
   else if(bigfoot && bigfoot.state === 'taunt') setStatus((S.mode === 'sled' ? 'Get back to your sled!' : 'Get back to your skier!') + (touch ? ' BARK and he\'ll clear off' : ' B to bark, and he\'ll clear off'), 'danger');
   else if(bigfoot && S.wild.balls.length && bigfoot.state === 'chase') setStatus('❄️ Incoming! Steer clear of the ring' + (touch ? ', or BARK' : ', or bark'), 'danger');
-  else if(bigfoot) setStatus(bigfoot.state === 'stun' ? '🦶 He flinched — get away!' : (S.endGrabs ? '🦶 LAST CHANCE! ' : '🦶 Bigfoot! ') + (touch ? 'Outrun him — BARK makes him flinch' : 'Outrun him — B to bark, he hates it'), 'danger');
+  else if(bigfoot) setStatus(bigfoot.state === 'stun' ? '🦶 He flinched — get away!' : '🦶 Bigfoot! ' + (touch ? 'Outrun him — BARK makes him flinch' : 'Outrun him — B to bark, he hates it'), 'danger');
   else if(wolf && wolf.state === 'grab') setStatus(touch ? '🐺 The wolf has your leash — BARK!' : '🐺 The wolf has your leash — press B to BARK!', 'danger');
   else if(wolf && Math.hypot(wolf.x - d.x, wolf.z - d.z) < 45) setStatus(touch ? '🐺 Wolf incoming — BARK to scare it off' : '🐺 Wolf incoming — B to bark it off', 'warn');
   else if(k.state === 'down' || k.state === 'tumble') setStatus(S.mode === 'sled' ? 'Present overboard! Run back and nose it onto the sled 🐶' : 'Your skier fell! Run back and lick them up 🐶', 'danger');
   else if(k.state === 'lick' || k.state === 'getup') setStatus(S.mode === 'sled' ? 'Heave-ho! 🎁' : 'Good pup! 💕', '');
   else if(k.state === 'loose') setStatus(S.mode === 'sled' ? 'Runaway sled! Catch it!' : 'Unclipped! Get back to your skier!', 'danger');
   else if(k.state === 'wait') setStatus(S.mode === 'sled' ? 'Sled unclipped — run back to it to clip on' : 'Leash unclipped — run back to your skier to clip on', 'warn');
-  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! Sprint (tap, then hold MUSH) or cut across the slope' : '⚠ Skier is overtaking! Sprint (tap ↑, then hold it) or cut across the slope', 'danger');
+  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! Hold SPRINT or cut across the slope' : '⚠ Skier is overtaking! Sprint (tap ↑, then hold it) or cut across the slope', 'danger');
   else if(S.banked && zone !== END && S.cargo) setStatus('🚂 Pull the sled up beside the train\'s wagon to load the present', '');
   else if(S.banked && zone !== END && !S.finished) setStatus('🚡 Ski to the lift on the left to ride back up · ∞ on the right to keep going, for as long as you last', '');
-  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Hold MUSH or push the paw pad up to run · tap, then hold, to SPRINT · drag the pad sideways to steer' : 'Hold ↑ to run · ←/→ to steer · tap ↑ then hold it to sprint', '');
+  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Push the stick the way you want to go · hold SPRINT to go faster' : 'Hold ↑ to run · ←/→ to steer · tap ↑ then hold it to sprint', '');
   else if(S.zone >= 0 && k.air && k.airT > 0.12 && S.mode !== 'sled' && (S.mode !== 'solo' || k.offRamp) && !S.trick && k.vy > -2) setStatus(touch ? '🤘 JUMP for a trick!' : '🤘 Space for a trick!', '');
-  else if(S.riding && S.skier.speed < 9) setStatus(touch ? '🛷 Hold MUSH to go: the pup pushes off, then jumps on · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to go: the pup pushes off, then jumps on · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
+  else if(S.riding && S.skier.speed < 9) setStatus(touch ? '🛷 Push the stick up to go: the pup pushes off, then jumps on · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to go: the pup pushes off, then jumps on · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
   else if(S.mode === 'sled' && !S.cargo && k.state === 'ski' && S.leash.attached && Math.hypot(k.x - d.x, k.z - d.z) < SKI.boardReach && d.speed < 3 && zone >= 0)
     setStatus(touch ? '🛷 JUMP to hop on the sled and ride it' : '🛷 Space to hop on the sled and ride it', '');
   else if(S.mode === 'sled' && S.cargo && (k.tipT || 0) > 0.12) setStatus('⚠ Easy! The present is tipping — straighten out', 'danger');
@@ -12534,7 +12598,8 @@ function updateCamera(S, dt){
   }else{
     if(sp > 1.2) _dir.set(d.vx/sp, 0, d.vz/sp);
     else _dir.set(Math.sin(d.yaw), 0, Math.cos(d.yaw));
-    G.camDir.lerp(_dir, 1 - Math.exp(-dt*(sp > 1.2 ? (T ? 4 : 2.2) : 3))).normalize();
+    // (coming back towards you, the camera stays put, or the two would chase each other round)
+    G.camDir.lerp(_dir, 1 - Math.exp(-dt*(sp > 1.2 ? (T ? 4 : 2.2) : 3)*(G.back ? 0.12 : 1))).normalize();
   }
   const speedPull = clamp(Math.max(T ? 0 : sp, T ? 0 : k.speed)/20, 0, 1);
   const tossMul = T ? (T.phase === 'swing' ? 1.6 : 1.2) : 1;
@@ -12601,6 +12666,14 @@ function pawSteps(S){
   for(const q of n) if(!(S.riding && q.front)) stepSound({ surface: on, size: S.size, speed: clamp(d.speed/top, 0, 1), weight: (q.front ? 0.78 : 1.12)*(S.offTrail && !S.ride ? 1.3 : 1) });
 }
 
+/* what the stick needs to know: up is the way the camera's looking */
+const _stickV = { cam: 0, dog: 0, brake: false };
+function stickView(S){
+  _stickV.cam = Math.atan2(G.camDir.x, G.camDir.z); _stickV.dog = S.riding ? S.skier.yaw : S.dog.yaw;
+  _stickV.brake = (S.riding ? S.skier.speed : S.dog.speed) > 2.5 && (S.riding || S.mode !== 'solo' && S.leash.attached && S.zone >= 0 && !S.banked);
+  return _stickV;
+}
+
 /* ================================================================== the loop */
 const LIFT_INP = { steer: 0 };
 const _da = new THREE.Vector3(), _ka = new THREE.Vector3(), _dp = new THREE.Vector3();
@@ -12612,7 +12685,8 @@ function frame(now){
   watchFrame(dt);
   const S = G.S;
   if(G.screen === 'play' && S){
-    const inp = readSkiInput(dt);
+    const inp = readSkiInput(dt, stickView(S));
+    G.back = inp.back;
     if(S.ride) missionInput(S, inp, dt);
     stepSim(S, inp, dt);
     handleEvents(S);
@@ -12700,6 +12774,7 @@ function frame(now){
     if(S){ updateScene(S, dt, camera.position, G.camDir, _dp); stepFolk(S, dt); updateSummit(S, dt, now/1000, true); updateLift(S, dt); updateTrain(S, dt, now/1000); updateMission(S, dt, now/1000); }
   }
   if(G.toastT > 0){ G.toastT -= dt; if(G.toastT <= 0) $('toast').classList.remove('on'); }
+  cullFar();
   renderer.render(scene, camera);
 }
 
@@ -12746,6 +12821,9 @@ function boot(){
   }, 30);
 }
 window.addEventListener('pageshow', () => resize());
+/* Too slow for a second or two (quality.js watches): fewer pixels and shorter views.
+   The shadows stay as they are: switching them off rebuilds every material, which is its own hiccup. */
+onQualityChange(() => { QUALITY.shadows = renderer.shadowMap.enabled; QUALITY.dpr = Math.max(1, Math.min(QUALITY.dpr, 1.25)); resize(); });
 boot();
 </script>
 </body>

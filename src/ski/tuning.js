@@ -252,6 +252,7 @@ const WILD = {
   // ...and in the endless valley: the nth one waits this much further on, down to a floor
   endFirst: 170, endGap0: 270, endShrink: 0.86, endGapMin: 50, endMaxAtOnce: 5,
   bigReach: 1.7, bigChase: 10, bigStun: 1.4,
+  homeChance: 0.35, home: { x: 84, z: 927 },      // how likely each toss in the endless valley is to be the one all the way back, and where that lands: in front of the lift
   bigSwingT: 2.4, bigSpin: 11, bigTossPeak: 16,
   /* ...and he throws snowballs. He slows down to do it and raises an arm first, and a ring on the
      snow shows where it's coming down, so it can be dodged; or a bark spoils his aim. */

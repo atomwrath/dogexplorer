@@ -55,7 +55,7 @@
         <details id="howTo">
           <summary>How to play</summary>
           <ul>
-            <li>Hold <b>MUSH</b> (or ↑, or push the pad up) to run. <b>Tap it, then hold it, to sprint</b>.</li>
+            <li>Push the <b>stick</b> the way you want to go, and hold <b>SPRINT</b> to go faster. On a keyboard: ↑ to run, ←/→ to steer, Shift (or tap ↑, then hold it) to sprint.</li>
             <li>You start as just the <b>pup</b>. The skiers at the summit are off doing their own thing: <b>bark</b> near one and they stop, then run up to clip them on. The empty <b>sled</b> is out front, and each trail's <b>presents</b> are on pallets by its start gate. Or leave by any gate on your own. Pulling something scores <b>×1.5</b>. Change your mind as often as you like until you pass under a gate: run up to a different one to <b>swap</b>, or <b>Go solo</b> (U). Come back up through a gate and that run is cancelled, so you can choose again.</li>
             <li><b>🎁 Presents</b>: there are fifteen, three for each trail. Strap <b>up to four</b> on one sled by running from pallet to pallet: the weights add up, so a big stack is hard to turn and tips over sooner. Pull up beside the <b>🚂 train's wagon</b> in the village to hand them over. Each is worth <b>×1.5</b> down its own trail. Your count is saved.</li>
             <li>With at least <b>8 presents</b> aboard, and <b>a skier</b> brought down too, the train is ready. Pull the skier up beside the <b>❄️ snowball wagon</b> and they climb in. Bring a <b>second skier</b> and they throw twice as fast. Then <b>jump</b> on the back to set off. It won't leave without you.</li>
@@ -63,7 +63,7 @@
             <li><b>⏱ Times</b>: stay on the trail you set off down, all the way to the village, and it counts for that trail's best time. Take a short cut or change trails and it's a <b>freestyle</b> time instead. Signs show each trail's mark, and where trails meet, an arrow for each.</li>
             <li>What's on the leash follows only while the leash is <b>tight</b>. Slack, it droops. Tight, it snaps straight and <b>vibrates like a string</b>, harder the harder you pull. If it shakes wildly and turns <b style="color:#e2343b">red</b>, they're towing <i>you</i>, and the clip is about to go.</li>
             <li>Every trail ends in the village. <b class="k">◆ Black</b> goes straight down; the <b class="b">■ Blues</b> and <b class="g">● Green</b> wrap round the mountain and cross on the way. Look out for <b>narrow chutes</b>, <b>uphills</b> your pup has to haul over, and <b>islands of trees</b> to go round. <b style="color:#c2571a">▲ Backcountry</b> has no gates, and Bigfoots.</li>
-            <li>Past the finish: ski to the <b>🚡 lift</b> to ride back up, or on into <b style="color:#8a3fd0">∞ The Endless</b>, a valley that never stops. It starts out gentle and ends up as steep as the black, with more and more <b>Bigfoots</b> the further you go. The first to catch you throws you further down. The second throws you all the way back to the lift.</li>
+            <li>Past the finish: ski to the <b>🚡 lift</b> to ride back up, or on into <b style="color:#8a3fd0">∞ The Endless</b>, a valley that never stops. It starts out gentle and ends up as steep as the black, with more and more <b>Bigfoots</b> the further you go. If one catches you he might throw you further down, or all the way back to the lift: you never know.</li>
             <li><b>Bigfoot</b>: sprint, hit a boost pad, or bark to make him flinch. He throws <b>snowballs</b> too: steer clear of the red ring on the snow, or bark to burst one. Lose your skier or sled and he'll stand and gloat; bark, and he goes.</li>
             <li><b>Jumps</b>: press jump as your pup takes the ramp to go higher. Press it again <b>in the air</b> for a trick. Don't start one too low.</li>
             <li><b>Animals</b> bolt down the trail through the next few gates. At first they're faster than you; hang on, and they tire. Tag one before it darts into the trees and your <b>sprint</b> is fully charged. <b>🦴 Bones</b> top it up a little, golden ones all the way.</li>
@@ -114,15 +114,13 @@
 <div id="flash"></div>
 <div id="toast"></div>
 
-<!-- TOUCH: steer pad left, pup commands right -->
+<!-- TOUCH: Pup Trails' stick on the left, its buttons on the right -->
 <div id="touchCtl">
-  <div id="tSteer"><span>◀</span><b class="up">▲ run</b><div class="knob">🐾</div><span>▶</span></div>
+  <div id="stickBase"><div id="stickKnob">🐾</div></div>
   <div id="tBtns">
-    <div class="tcol">
-      <button class="tbtn" id="tBark">BARK</button>
-      <button class="tbtn" id="tJump">JUMP</button>
-    </div>
-    <button class="tbtn big" id="tMush"><span class="go">MUSH<small>tap + hold: sprint</small></span><span class="th">THROW</span></button>
+    <button class="tbtn" id="tBark"><span class="ic">🐕</span><span class="lb">BARK</span></button>
+    <button class="tbtn" id="tJump"><span class="ic">🦘</span><span class="lb">JUMP</span></button>
+    <button class="tbtn" id="tMush"><span class="go"><span class="ic">💨</span><span class="lb">SPRINT</span></span><span class="th">THROW</span></button>
   </div>
 </div>
 

@@ -96,7 +96,7 @@ Two cartoon 3D dog games that run in any browser — no install, no build step r
   Infinity. Crossing a finish line only banks the run (`S.banked`); then it's the exit gate, or the
   other one and on down. `endless.js` plans it in 96 m chunks (`M.end`), dropping them behind you, and
   `ski-endless.js` draws and disposes them. Its Bigfoots are spawned by distance (`WILD.end*`): the
-  first grab throws you further down, the second back to the lift.
+  each time one catches you there's a chance (`WILD.homeChance`) it's all the way back to the village.
   The valley steepens from green to black over its first 1.9 km (`endMean`).
   SPRINT is forward tapped and then held (`noteForward` in `ski-input.js`); there's no button for it.
   Verify with `node tools/smoke-ski.mjs`

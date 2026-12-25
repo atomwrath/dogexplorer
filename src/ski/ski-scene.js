@@ -171,19 +171,23 @@ function buildTerrain(Mtn){
     snowColour(Mtn, x, z, G.H[k], tmp);
     col[k*3] = tmp[0]; col[k*3 + 1] = tmp[1]; col[k*3 + 2] = tmp[2];
   }
-  // the SAME diagonal terrain.js interpolates on: (00,01,10) and (01,11,10)
-  const idx = new Uint32Array((N - 1)*(N - 1)*6);
-  let n = 0;
-  for(let j = 0; j < N - 1; j++) for(let i = 0; i < N - 1; i++){
-    const a = j*N + i, b = a + 1, c = a + N, d = c + 1;
-    idx[n++] = a; idx[n++] = c; idx[n++] = b;
-    idx[n++] = c; idx[n++] = d; idx[n++] = b;
-  }
+  // the SAME diagonal terrain.js interpolates on: (00,01,10) and (01,11,10). In TILES x TILES pieces
+  // that share one set of vertices, so the ground behind you isn't drawn
+  const quads = (i0, i1, j0, j1) => {
+    const idx = new Uint32Array((i1 - i0)*(j1 - j0)*6);
+    let n = 0;
+    for(let j = j0; j < j1; j++) for(let i = i0; i < i1; i++){
+      const a = j*N + i, b = a + 1, c = a + N, d = c + 1;
+      idx[n++] = a; idx[n++] = c; idx[n++] = b;
+      idx[n++] = c; idx[n++] = d; idx[n++] = b;
+    }
+    return new THREE.BufferAttribute(idx, 1);
+  };
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setIndex(new THREE.BufferAttribute(idx, 1));
+  geo.setIndex(quads(0, N - 1, 0, N - 1));
   geo.computeVertexNormals();
   /* Snow is the one surface where a 4-step toon ramp loses the plot: white-on-white with
      only four shades leaves every slope the same flat white and the player can't read the
@@ -192,10 +196,19 @@ function buildTerrain(Mtn){
   const ramp = new THREE.DataTexture(shades, shades.length, 1, THREE.LuminanceFormat);
   ramp.minFilter = THREE.NearestFilter; ramp.magFilter = THREE.NearestFilter; ramp.needsUpdate = true;
   const mat = new THREE.MeshToonMaterial({ color: new THREE.Color('#b8c8de'), vertexColors: true, gradientMap: ramp, map: snowTexture() });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.receiveShadow = true;
-  SCN.root.add(mesh);
-  SCN.terrain = mesh;
+  const TILES = 8;
+  for(let tj = 0; tj < TILES; tj++) for(let ti = 0; ti < TILES; ti++){
+    const cut = q => Math.round(q*(N - 1)/TILES), i0 = cut(ti), i1 = cut(ti + 1), j0 = cut(tj), j1 = cut(tj + 1), tile = new THREE.BufferGeometry();
+    for(const k of ['position', 'color', 'uv', 'normal']) tile.setAttribute(k, geo.attributes[k]);
+    tile.setIndex(quads(i0, i1, j0, j1));
+    const box = new THREE.Box3();
+    for(let j = j0; j <= j1; j++) for(let i = i0; i <= i1; i++){ const k = j*N + i; box.expandByPoint(_p.set(pos[k*3], pos[k*3 + 1], pos[k*3 + 2])); }
+    tile.boundingBox = box; tile.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(tile, mat);
+    mesh.receiveShadow = true;
+    SCN.root.add(mesh);
+    SCN.terrain = mesh;                                   // (the endless valley borrows its material)
+  }
   // a skirt of valley snow out to the horizon; the slice of it over the endless valley is its
   // own mesh, switched off once you're near enough to see what's really down there, so the mountain never ends in a visible rim
   const NA = 160, sp = [], si = [], sf = [];
@@ -225,7 +238,7 @@ function buildTerrain(Mtn){
 }
 
 /* ------------------------------------------------------------------ chunked instancing */
-const CHUNK = 160;
+const CHUNK = 160, _fr = new THREE.Frustum(), _sph = new THREE.Sphere();
 function buildChunked(items, parts){
   const byChunk = new Map();
   for(const it of items){
@@ -243,7 +256,7 @@ function buildChunked(items, parts){
       if(!use.length) continue;
       const im = new THREE.InstancedMesh(part.geo, part.mat, use.length);
       im.frustumCulled = false;
-      im.castShadow = !!part.cast; im.receiveShadow = false;
+      im.castShadow = im.userData.cast = !!part.cast; im.receiveShadow = false;
       use.forEach((it, i) => {
         part.place(it, _m4);
         im.setMatrixAt(i, _m4);
@@ -253,13 +266,16 @@ function buildChunked(items, parts){
       if(im.instanceColor) im.instanceColor.needsUpdate = true;
       grp.add(im);
     }
+    let lo = 1e9, hi = -1e9;
+    for(const it of list){ const y = terrainAt(SCN.G, it.x, it.z); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    grp.userData.cy = (lo + hi)/2; grp.userData.r = Math.hypot(CHUNK*0.72, (hi - lo)/2 + 12);
     SCN.root.add(grp);
     SCN.chunks.push(grp);
   }
 }
 
 function buildScatter(Mtn){
-  const G = Mtn.G;
+  const G = SCN.G = Mtn.G;
   const gy = (x, z) => terrainAt(G, x, z);
   // trees
   const trunk = new THREE.CylinderGeometry(0.16, 0.24, 1.6, 6); trunk.translate(0, 0.8, 0);
@@ -879,26 +895,32 @@ function flyBone(x, y, z){
 }
 
 /* ------------------------------------------------------------------ per-frame */
+/* where the sun stands from the pup, and the shadow map's own across and up */
+const SUN_AT = new THREE.Vector3(-50, 30, 34), SUN_X = new THREE.Vector3(0, 1, 0).cross(SUN_AT).normalize(), SUN_Y = SUN_AT.clone().normalize().cross(SUN_X);
 function updateScene(S, dt, camPos, camDir, dogPos){
   SCN.time += dt;
   const t = SCN.time;
   // chunk visibility: near enough and not behind the camera
   const far = (QUALITY.tier === 'low' ? 330 : 470) + CHUNK*0.72;
+  camera.updateMatrixWorld();
+  _fr.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for(const c of SCN.chunks){
     const dx = c.userData.cx - camPos.x, dz = c.userData.cz - camPos.z;
-    const d = Math.hypot(dx, dz);
-    c.visible = d < far && (dx*camDir.x + dz*camDir.z > -CHUNK*0.9 || d < CHUNK*1.2);
+    const d = Math.hypot(dx, dz), near = d < CHUNK*1.2;
+    _sph.center.set(c.userData.cx, c.userData.cy, c.userData.cz); _sph.radius = c.userData.r;
+    c.visible = d < far && (near || _fr.intersectsSphere(_sph));
+    if(c.visible) for(const im of c.children) if(im.userData.cast) im.castShadow = near;     // (the sun's shadow only covers what's round the pup)
   }
   // treats
   const tm = SCN.treatMesh, Mtn = S.M;
+  let nt = 0;
   for(const tr of Mtn.treats){
-    const gone = S.taken.has(tr.id);
-    if(gone) _s.set(0, 0, 0);
-    else _s.set(1.6, 1.6, 1.6);
+    if(S.taken.has(tr.id) || Math.abs(tr.x - camPos.x) > 260 || Math.abs(tr.z - camPos.z) > 260) continue;
     _q.setFromEuler(_e.set(0, t*2 + tr.id, 0.4));
-    _m4.compose(_p.set(tr.x, SCN.treatY[tr.id] + Math.sin(t*3 + tr.id)*0.15, tr.z), _q, _s);
-    tm.setMatrixAt(tr.id, _m4);
+    _m4.compose(_p.set(tr.x, SCN.treatY[tr.id] + Math.sin(t*3 + tr.id)*0.15, tr.z), _q, _s.set(1.6, 1.6, 1.6));
+    tm.setMatrixAt(nt++, _m4);
   }
+  tm.count = nt;
   tm.instanceMatrix.needsUpdate = true;
   for(const m of Mtn.mods){
     const o = SCN.mods[m.id];
@@ -997,8 +1019,11 @@ function updateScene(S, dt, camPos, camDir, dogPos){
     }
   }
   // the sun (and its shadow camera) follow the action
-  sunTarget.position.set(dogPos.x, dogPos.y, dogPos.z);
-  sun.position.set(dogPos.x - 50, dogPos.y + 30, dogPos.z + 34);
+  // -- in whole shadow-map pixels, as the sun sees them, or every shadow's edge crawls as the pup runs
+  const px = (sun.shadow.camera.right - sun.shadow.camera.left)/sun.shadow.mapSize.x;
+  sunTarget.position.copy(dogPos);
+  for(const ax of [SUN_X, SUN_Y]){ const q = sunTarget.position.dot(ax); sunTarget.position.addScaledVector(ax, Math.round(q/px)*px - q); }
+  sun.position.copy(sunTarget.position).add(SUN_AT);
   SCN.dome.position.copy(camPos);
   // the far peaks sink with you as the endless valley goes down past where they stood
   SCN.far.position.set(camPos.x, Math.min(0, camPos.y + HILL.drop - 20 - 190*clamp((-camPos.y - HILL.drop)/150, 0, 1)), camPos.z);

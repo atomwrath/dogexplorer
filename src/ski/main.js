@@ -5,7 +5,8 @@
    sounds, toasts and particles, and draws the HUD. Nothing here changes physics. */
 import { clamp, lerp } from '../core/math.js';
 import { renderer, scene, camera, resize, warmUp } from '../core/render.js';
-import { QUALITY, watchFrame } from '../core/quality.js';
+import { QUALITY, watchFrame, onQualityChange } from '../core/quality.js';
+import { cullFar } from './ski-perf.js';
 import { stepSound, initAudio, setAudioMuted, isAudioMuted, barkSound, thudSound, bonkSound, cheerSound, goTone, yipHigh, jumpSound, catchSound, warnGrowl } from '../core/audio.js';
 import { kennelPups, loadKennel, addPups, parsePupFile, onKennelChange } from '../data/kennel.js';
 import { PRESETS } from '../creator/presets.js';
@@ -416,7 +417,7 @@ function handleEvents(S){
         else toast('Slurp! 🐶💕', 'licked back to life', 1.8);
         break;
       case 'getup': clipSound(); break;
-      case 'clip': clipSound(); toast('Clipped in!', 'mush!', 1.2); break;
+      case 'clip': clipSound(); toast('Clipped in!', 'off you go!', 1.2); break;
       case 'bark':
         barkSound(sz); G.pup.barkT = 0.7;
         if(e.plow) floatSprite('snowplow!', G.S.skier.x, G.S.skier.y + 2.3, G.S.skier.z, { fg: '#ffffff', size: 0.8, life: 0.9 });
@@ -466,12 +467,11 @@ function handleEvents(S){
       case 'exit': G.resultsAt = performance.now() + 1; break;
       case 'endless':
         howlSound(); flash('#8a3fd0');
-        toast('∞ THE ENDLESS', 'it starts gentle. It doesn\'t stay gentle. The first Bigfoot only throws you further down. The second throws you out.', 3.4);
+        toast('∞ THE ENDLESS', 'it starts gentle. It doesn\'t stay gentle. Get caught and a Bigfoot might throw you further down... or all the way back to the lift.', 3.4);
         break;
       case 'milestone': cheerSound(); toast(`${e.m} m!`, G.endBest && e.m > G.endBest.dist ? 'further than ever' : 'keep going', 1.4); break;
       case 'endOver':
-        thudSound();
-        if(e.run){ recordEndless(e.run); G.resultsAt = performance.now() + 1; }
+        if(e.run){ recordEndless(e.run); toast(`🚡 Back at the lift! ${Math.round(e.run.dist)} m`, 'ski in to ride up and see how you did, or go round again', 3.4); }
         break;
       case 'air': if(e.pts) floatSprite(`AIR +${e.pts}`, e.x, y + 3.6, e.z, { fg: '#2f9be8', size: 0.95 }); break;
       case 'pop': whooshSound(); floatSprite('POP!', e.x, y + 2.4, e.z, { fg: '#ff8f2d', size: 1.5 }); G.fovKick = 4; break;
@@ -522,7 +522,7 @@ function handleEvents(S){
         break;
       case 'bigquit': toast(e.barked ? 'That told him! 🐶' : 'Bigfoot gave up 😤', e.barked ? 'Bigfoot\'s off' : 'nice running!', 1.5); break;
       case 'bigtaunt': roarSound(); floatSprite('HA HA!', e.x, y + 4.4, e.z, { fg: '#ff8f2d', size: 1.6, life: 1.2 }); break;
-      case 'bigagain': roarSound(); toast('🦶 He\'s after you again!', 'mush!', 1.6); break;
+      case 'bigagain': roarSound(); toast('🦶 He\'s after you again!', 'off you go!', 1.6); break;
       case 'bigthrow': throwSound(); floatSprite('❄', e.x, y + 4, e.z, { fg: '#ffffff', size: 1.2, life: 0.7 }); break;
       case 'ballPop': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 24, 4); floatSprite('POP!', e.x, e.y + 1, e.z, { fg: '#7fd4ff', size: 1.3, life: 0.8 }); break;
       case 'ballLand':
@@ -549,7 +549,6 @@ function handleEvents(S){
         thudSound(); G.shake = 0.6;
         emitSpray(e.x, y, e.z, 0, 0, 50, 7);
         emitSparks(e.x, y + 0.5, e.z, 'rainbow', 30, 6, 3);
-        if(S.zone === END) toast('🦶 That was your warning', 'next time he throws you back to the lift', 2.4);
         break;
       case 'teeter': if(S.mode !== 'sled') whoaSound(true); break;
       case 'hail':
@@ -623,7 +622,7 @@ function handleEvents(S){
         break;
       case 'boardhit': bonkSound(1); break;
       case 'boarded':
-        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'hold MUSH to go · steer to lean' : 'hold ↑ to go · ←/→ lean · ↓ brake', 2.4); }
+        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'push the stick up to go · sideways to lean · back to brake' : 'hold ↑ to go · ←/→ lean · ↓ brake', 2.4); }
         else clipSound();
         break;
       case 'thrown': yipHigh(); break;
@@ -738,7 +737,7 @@ function fillResults(){
   if(!run) return;
   const load = run.mult > 1 ? [[`${HOW[run.how]} Pulling a ${run.how === 'sled' ? 'sled' : 'skier'}`, '×' + run.mult]] : [];
   if(run.endless){
-    const b = S.banked;
+    const b = S.banked !== run && S.banked;
     $('resTitle').textContent = '🦶 Thrown back to the lift!';
     $('resSub').textContent = 'Bigfoot has had enough of you.';
     $('resStars').innerHTML = `<div class="dist">${Math.round(run.dist)}<small>metres down the Endless</small></div>`;
@@ -958,19 +957,19 @@ function updateHud(S){
   else if(S.toss) setStatus(S.toss.phase === 'swing' ? '🌀 Round and round…' : '🚀 Wheee!', 'warn');
   else if(bigfoot && bigfoot.state === 'taunt') setStatus((S.mode === 'sled' ? 'Get back to your sled!' : 'Get back to your skier!') + (touch ? ' BARK and he\'ll clear off' : ' B to bark, and he\'ll clear off'), 'danger');
   else if(bigfoot && S.wild.balls.length && bigfoot.state === 'chase') setStatus('❄️ Incoming! Steer clear of the ring' + (touch ? ', or BARK' : ', or bark'), 'danger');
-  else if(bigfoot) setStatus(bigfoot.state === 'stun' ? '🦶 He flinched — get away!' : (S.endGrabs ? '🦶 LAST CHANCE! ' : '🦶 Bigfoot! ') + (touch ? 'Outrun him — BARK makes him flinch' : 'Outrun him — B to bark, he hates it'), 'danger');
+  else if(bigfoot) setStatus(bigfoot.state === 'stun' ? '🦶 He flinched — get away!' : '🦶 Bigfoot! ' + (touch ? 'Outrun him — BARK makes him flinch' : 'Outrun him — B to bark, he hates it'), 'danger');
   else if(wolf && wolf.state === 'grab') setStatus(touch ? '🐺 The wolf has your leash — BARK!' : '🐺 The wolf has your leash — press B to BARK!', 'danger');
   else if(wolf && Math.hypot(wolf.x - d.x, wolf.z - d.z) < 45) setStatus(touch ? '🐺 Wolf incoming — BARK to scare it off' : '🐺 Wolf incoming — B to bark it off', 'warn');
   else if(k.state === 'down' || k.state === 'tumble') setStatus(S.mode === 'sled' ? 'Present overboard! Run back and nose it onto the sled 🐶' : 'Your skier fell! Run back and lick them up 🐶', 'danger');
   else if(k.state === 'lick' || k.state === 'getup') setStatus(S.mode === 'sled' ? 'Heave-ho! 🎁' : 'Good pup! 💕', '');
   else if(k.state === 'loose') setStatus(S.mode === 'sled' ? 'Runaway sled! Catch it!' : 'Unclipped! Get back to your skier!', 'danger');
   else if(k.state === 'wait') setStatus(S.mode === 'sled' ? 'Sled unclipped — run back to it to clip on' : 'Leash unclipped — run back to your skier to clip on', 'warn');
-  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! Sprint (tap, then hold MUSH) or cut across the slope' : '⚠ Skier is overtaking! Sprint (tap ↑, then hold it) or cut across the slope', 'danger');
+  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! Hold SPRINT or cut across the slope' : '⚠ Skier is overtaking! Sprint (tap ↑, then hold it) or cut across the slope', 'danger');
   else if(S.banked && zone !== END && S.cargo) setStatus('🚂 Pull the sled up beside the train\'s wagon to load the present', '');
   else if(S.banked && zone !== END && !S.finished) setStatus('🚡 Ski to the lift on the left to ride back up · ∞ on the right to keep going, for as long as you last', '');
-  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Hold MUSH or push the paw pad up to run · tap, then hold, to SPRINT · drag the pad sideways to steer' : 'Hold ↑ to run · ←/→ to steer · tap ↑ then hold it to sprint', '');
+  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Push the stick the way you want to go · hold SPRINT to go faster' : 'Hold ↑ to run · ←/→ to steer · tap ↑ then hold it to sprint', '');
   else if(S.zone >= 0 && k.air && k.airT > 0.12 && S.mode !== 'sled' && (S.mode !== 'solo' || k.offRamp) && !S.trick && k.vy > -2) setStatus(touch ? '🤘 JUMP for a trick!' : '🤘 Space for a trick!', '');
-  else if(S.riding && S.skier.speed < 9) setStatus(touch ? '🛷 Hold MUSH to go: the pup pushes off, then jumps on · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to go: the pup pushes off, then jumps on · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
+  else if(S.riding && S.skier.speed < 9) setStatus(touch ? '🛷 Push the stick up to go: the pup pushes off, then jumps on · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to go: the pup pushes off, then jumps on · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
   else if(S.mode === 'sled' && !S.cargo && k.state === 'ski' && S.leash.attached && Math.hypot(k.x - d.x, k.z - d.z) < SKI.boardReach && d.speed < 3 && zone >= 0)
     setStatus(touch ? '🛷 JUMP to hop on the sled and ride it' : '🛷 Space to hop on the sled and ride it', '');
   else if(S.mode === 'sled' && S.cargo && (k.tipT || 0) > 0.12) setStatus('⚠ Easy! The present is tipping — straighten out', 'danger');
@@ -1099,7 +1098,8 @@ function updateCamera(S, dt){
   }else{
     if(sp > 1.2) _dir.set(d.vx/sp, 0, d.vz/sp);
     else _dir.set(Math.sin(d.yaw), 0, Math.cos(d.yaw));
-    G.camDir.lerp(_dir, 1 - Math.exp(-dt*(sp > 1.2 ? (T ? 4 : 2.2) : 3))).normalize();
+    // (coming back towards you, the camera stays put, or the two would chase each other round)
+    G.camDir.lerp(_dir, 1 - Math.exp(-dt*(sp > 1.2 ? (T ? 4 : 2.2) : 3)*(G.back ? 0.12 : 1))).normalize();
   }
   const speedPull = clamp(Math.max(T ? 0 : sp, T ? 0 : k.speed)/20, 0, 1);
   const tossMul = T ? (T.phase === 'swing' ? 1.6 : 1.2) : 1;
@@ -1166,6 +1166,14 @@ function pawSteps(S){
   for(const q of n) if(!(S.riding && q.front)) stepSound({ surface: on, size: S.size, speed: clamp(d.speed/top, 0, 1), weight: (q.front ? 0.78 : 1.12)*(S.offTrail && !S.ride ? 1.3 : 1) });
 }
 
+/* what the stick needs to know: up is the way the camera's looking */
+const _stickV = { cam: 0, dog: 0, brake: false };
+function stickView(S){
+  _stickV.cam = Math.atan2(G.camDir.x, G.camDir.z); _stickV.dog = S.riding ? S.skier.yaw : S.dog.yaw;
+  _stickV.brake = (S.riding ? S.skier.speed : S.dog.speed) > 2.5 && (S.riding || S.mode !== 'solo' && S.leash.attached && S.zone >= 0 && !S.banked);
+  return _stickV;
+}
+
 /* ================================================================== the loop */
 const LIFT_INP = { steer: 0 };
 const _da = new THREE.Vector3(), _ka = new THREE.Vector3(), _dp = new THREE.Vector3();
@@ -1177,7 +1185,8 @@ function frame(now){
   watchFrame(dt);
   const S = G.S;
   if(G.screen === 'play' && S){
-    const inp = readSkiInput(dt);
+    const inp = readSkiInput(dt, stickView(S));
+    G.back = inp.back;
     if(S.ride) missionInput(S, inp, dt);
     stepSim(S, inp, dt);
     handleEvents(S);
@@ -1265,6 +1274,7 @@ function frame(now){
     if(S){ updateScene(S, dt, camera.position, G.camDir, _dp); stepFolk(S, dt); updateSummit(S, dt, now/1000, true); updateLift(S, dt); updateTrain(S, dt, now/1000); updateMission(S, dt, now/1000); }
   }
   if(G.toastT > 0){ G.toastT -= dt; if(G.toastT <= 0) $('toast').classList.remove('on'); }
+  cullFar();
   renderer.render(scene, camera);
 }
 
@@ -1311,6 +1321,9 @@ function boot(){
   }, 30);
 }
 window.addEventListener('pageshow', () => resize());
+/* Too slow for a second or two (quality.js watches): fewer pixels and shorter views.
+   The shadows stay as they are: switching them off rebuilds every material, which is its own hiccup. */
+onQualityChange(() => { QUALITY.shadows = renderer.shadowMap.enabled; QUALITY.dpr = Math.max(1, Math.min(QUALITY.dpr, 1.25)); resize(); });
 boot();
 
 export { G };

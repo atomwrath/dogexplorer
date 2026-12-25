@@ -1257,10 +1257,15 @@ function stepSim(S, inp, dt){
     k.px0 = k.x; k.pz0 = k.z;
     stepToss(S, dt);
     if(S.tossLift){
-      // that one went all the way back to the village
-      S.tossLift = false; S.toss = null; S.finished = true;
-      emit(S, 'endOver', { run: endRun(S, 'bigfoot') });
-      return;
+      // that one went all the way back to the village: the run's over, but you're on your feet (nearly)
+      // and free to take the lift, or have another go
+      S.tossLift = false;
+      const run = endRun(S, 'bigfoot');
+      if(!S.banked) S.banked = run;
+      S.zone = S.banked && S.banked.side !== END ? S.banked.side : 0; S.trailS = 0; S.offTrail = false; S.nextGate = null;
+      S.wild.list.length = 0; S.wild.balls.length = 0;
+      if(S.tossCrash){ S.tossCrash = false; crash(S, 'bigfoot'); if(S.mode === 'solo') glueSolo(S); }
+      emit(S, 'endOver', { run });
     }
     if(S.tossCrash){ S.tossCrash = false; crash(S, 'bigfoot'); if(S.mode === 'solo') glueSolo(S); }
     checkRun(S, dt, 0);
@@ -1303,7 +1308,7 @@ function stepSim(S, inp, dt){
     // hopping off: hands off the steering and the sled stays under you; steer and you're clear
     if(S.hop){
       S.hop.t += h;
-      const side = Math.abs(inp.steer || 0) > 0.3, ahead = !!(inp.run || inp.sprint);
+      const lean = inp.lean != null ? inp.lean : inp.steer || 0, side = Math.abs(lean) > 0.3, ahead = !!(inp.run || inp.sprint);
       if(!S.hop.steered && !side && (ahead || inp.whoa)){
         // forward: a leap out in front, already running; back: let the sled go on without you
         S.hop.steered = true;
@@ -1314,7 +1319,7 @@ function stepSim(S, inp, dt){
       if(!S.hop.steered && side){
         S.hop.steered = true;
         const px = Math.cos(d.yaw), pz = -Math.sin(d.yaw);    // the pup's left (+ steer is left)
-        const sgn = Math.sign(inp.steer);
+        const sgn = Math.sign(lean);
         d.vx += px*sgn*SKI.hopSide; d.vz += pz*sgn*SKI.hopSide;
         d.yaw += sgn*0.5;
         emit(S, 'hopClear', { x: d.x, z: d.z });
