@@ -160,28 +160,40 @@ TRAIN.stopZ = TRAIN.home - TRAIN.wagonAt;
    Gaps (s) between Bigfoots and how many at once run from the first number to the second over
    the journey, about two and three quarter minutes. */
 const MISSION = { need: 8, crew: 2,
-  // aiming: rad/s with the pad or the keys (slower when the sight is on somebody), and how far up and down
-  turn: 2.3, tip: 1.25, tipMin: -0.95, tipMax: 0.3, steady: 0.5,
-  eye: { back: 4.3, up: 2.6, side: 0.95 },                       // m: where you look from, over the pup's shoulder
-  // throwing: s between one skier's snowballs, m/s, and the little pile they've got ready
-  reload: 0.5, gap: 0.16, ballV: 31, g: 13, range: 62, ammo: 5, restack: 0.38, restackWait: 0.8, jam: 3,
-  spread: 0.006, heat: 0.013,    // rad: how true they throw, and how much worse for hurrying
-  walk: 5.6, trot: 8.6,          // m/s along the cars, and with MUSH double-tapped
-  barkCd: 0.5,
-  shake: 4.2, shakeCd: 5,        // a bark this close (m) makes him let go; then the pup needs its breath back (s)
-  wary: 2.5,                     // s after getting up that a skier's ready for the next one, and ducks it
-  down: 4, dig: 2.6, digR: 2.4,  // s a skier's out for when hit, and how much quicker with the pup digging them out
+  // aiming: rad/s with the pad or the keys (a shade slower right on somebody), and how far up and down
+  turn: 3.3, tip: 1.9, tipMin: -0.95, tipMax: 0.35, steady: 0.72,
+  eye: { back: 3.5, up: 2.9, side: 0.95 },                       // m: where you look from, over the skiers' shoulders
+  // throwing: s between one skier's snowballs, m/s; there's a wagon full of them, so no running out
+  reload: 0.45, gap: 0.16, ballV: 35, g: 13, range: 66, fat: 1.15, // (fat: how wide a Bigfoot counts as, of his shoulders)
+  spread: 0.005, heat: 0.003,    // rad: how true they throw, and how much worse for hurrying
+  // the pup on guard: m/s strolling and running, how close it has to get (m), and s between barks that count
+  stroll: 2.4, trot: 7.6, shake: 3.4, shakeCd: 6.5, yap: 0.45,
+  wary: 3,                       // s after getting up that a skier's ready for the next one, and ducks it
+  down: 3, dig: 2.6, digR: 2.4,  // s a skier's out for when hit, and how much quicker with the pup digging them out
   drag: 0.15, crawl: 0.4,        // of the train's speed, for each one hanging on; and it never quite stops
-  hang: 7, shimmy: 2.2,          // s he hangs there before he starts along the side to the presents, and m/s
-  rummage: 2.4, away: 27, windup: 1.1, pitchGap: [2.6, 4.4],
-  first: 6, gap0: 5.4, gap1: 2.6, max0: 2, max1: 7, calm: 150,
-  rushes: [[0.3, 3], [0.55, 4], [0.8, 6]],      // [how far along, how many]: a gang all at once
+  hang: 8, shimmy: 2.2,          // s he hangs there before he starts along the side to the presents, and m/s
+  rummage: 2.2, windup: 1.2, pitchGap: [3, 5],
+  away: 42, loot: 4.4,           // m he has to get away with a present, and m/s with his arms full
+  first: 6, gap0: 4.4, gap1: 1.7, max0: 3, max1: 10, calm: 150,
+  rushes: [[0.25, 4], [0.5, 6], [0.78, 8]],      // [how far along, how many]: a gang all at once
+  /* Having a hard time? `ease` (0..1) goes up with every present stolen, lost, and every skier
+     knocked down, and eases off again while things go well: fewer of them, further apart, slower. */
+  easeStolen: 0.12, easeLost: 0.24, easeDown: 0.05, easeSaved: -0.06, easeOff: 0.004, easeFewer: 5, easeGap: 1.5, easeSlow: 0.22,
   par: 190, onTime: 500,
   perGift: 250, perHit: 40, perSave: 80, perfect: 1000, ally: 500 };
 
 /* For trying the train out: a little control box, hidden in a clump of trees beside the line. Nose
-   up to it and the wagon is full, with two skiers in the snowballs. */
+   up to it and every empty place in the wagon gets a box of something the orphanage could really
+   do with, and there are two skiers in the snowballs. The presents stay up on the mountain. */
 const SECRET = { x: 37, z: 951, r: 1.9, trees: 15, ring: [3.2, 9.5] };
+
+const SUPPLIES = [
+  { n: 'SOCKS', e: '🧦', k: 'sock', c: '#e2453f' }, { n: 'RAMEN', e: '🍜', k: 'cup', c: '#ff8f2d' }, { n: 'TOOTHPASTE', e: '🪥', k: 'tube', c: '#2f9be8' },
+  { n: 'TOILET PAPER', e: '🧻', k: 'roll', c: '#ffffff' }, { n: 'UNDERWEAR', e: '🩲', k: 'fold', c: '#7fb4ff' }, { n: 'CANNED BEANS', e: '🥫', k: 'can', c: '#c8322f' },
+  { n: 'ODD SOCKS', e: '🧦', k: 'sock', c: '#7a5af0' }, { n: 'SOAP', e: '🧼', k: 'bar', c: '#ff9be0' }, { n: 'DUCT TAPE', e: '🩹', k: 'tape', c: '#8d98a8' },
+  { n: 'MORE RAMEN', e: '🍜', k: 'cup', c: '#e2453f' }, { n: 'DEODORANT', e: '🌸', k: 'can', c: '#35b36a' }, { n: 'BATTERIES', e: '🔋', k: 'can', c: '#e0a030' },
+  { n: 'SPORKS', e: '🍴', k: 'stick', c: '#dfe6ee' }, { n: 'BROCCOLI', e: '🥦', k: 'broc', c: '#2f8a4a' }, { n: 'EAR PLUGS', e: '👂', k: 'plug', c: '#ffb020' },
+];
 
 /* The mountain itself. Every bearing loses `drop` metres from the summit to the valley; the
    front face does it in steps (grade breakpoints by distance from the plateau, scaled to fit),
@@ -348,4 +360,4 @@ function loadFor(mode, cargo){
 }
 const DAMAGE = { tip: 15, obstacle: 25, landing: 30, loose: 20, wolf: 15, bigfoot: 30, solo: 0, boarder: 15, bail: 15, pup: 10, fence: 5 };
 
-export { SECRET, LIFT, SLED_MAX, packSled, FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };
+export { SUPPLIES, SECRET, LIFT, SLED_MAX, packSled, FOLK, TRAIN, MISSION, LOAD_MULT, comboOf, TRICKS, SKI, SIDES, TRAILS, END, VILLAGE, HILL, MODS, MOD_KEYS, POINTS, WILD, PRESENTS, SIZE_NAME, DAMAGE, pupHandling, loadFor };

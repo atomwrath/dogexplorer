@@ -18,9 +18,9 @@ import { takeLift, makeSim, stepSim, resetToSummit, setPupSize, setMode, unhitch
 import { makePup, posePup, pupAnchorWorld, makeSkier, poseSkier, makeSled, poseSled, skierAnchorWorld, makeLeash, updateLeash, disposeLeash, disposeFigure } from './figures.js';
 import { buildScene, updateScene, emitSpray, emitSparks, floatSprite, flyBone } from './ski-scene.js';
 import { updateEndless } from './ski-endless.js';
-import { trainReady, dropOff, canBoardTrain } from './train.js';
+import { trainLoad, trainReady, dropOff, canBoardTrain } from './train.js';
 import { missionAt, gunnerSpot, sightOf, eyeSpot } from './mission.js';
-import { buildHome, updateMission, gunnerThrew, unloadGift, cheerKids } from './ski-mission.js';
+import { buildHome, updateMission, gunnerThrew, unloadGift, supplyOf, cheerKids } from './ski-mission.js';
 import { stepFolk } from './summit.js';
 import { seatPoint, liftPath, leaveLift } from './lift.js';
 import { buildLift, updateLift } from './ski-lift.js';
@@ -47,7 +47,7 @@ const G = {
   screen: 'loading', pick: null, jacket: '#e2453f', cam: 0,
   camPos: new THREE.Vector3(0, 40, -60), camLook: new THREE.Vector3(), camDir: new THREE.Vector3(0, 0, 1),
   shake: 0, toastT: 0, sprayAcc: 0, last: 0, menuT: 0, hint: 0, best: {}, runShown: false,
-  firstRun: true, resultsAt: 0, depot: [], gunners: [], times: {}, given: 0, trains: 0, ptr: null, ptrX: 0, ptrY: 0, tipBy: 0, fresh: false, mate: null, turn: 0, snap: 0, chuff: 0, endBest: null, bestNote: '', golden: [], party: 0, iceTold: false,
+  firstRun: true, resultsAt: 0, depot: [], gunners: [], times: {}, given: 0, trains: 0, tipBy: 0, supplies: [], fresh: false, mate: null, turn: 0, snap: 0, chuff: 0, endBest: null, bestNote: '', golden: [], party: 0, iceTold: false,
 };
 
 /* ================================================================== persistence */
@@ -59,6 +59,7 @@ function loadPrefs(){
     if(p.cam != null) G.cam = p.cam%CAMS.length;
     if(p.best) G.best = p.best;
     if(Array.isArray(p.depot)) G.depot = p.depot;
+    if(Array.isArray(p.supplies)) G.supplies = p.supplies;
     if(p.trains) G.trains = p.trains;
     if(p.given) G.given = p.given;
     G.gunners = (Array.isArray(p.gunners) ? p.gunners : p.gunner ? [p.gunner] : []).filter(q => q && q.jacket).slice(0, MISSION.crew).map(q => ({ jacket: String(q.jacket) }));
@@ -70,7 +71,7 @@ function loadPrefs(){
 }
 function savePrefs(){
   try{
-    localStorage.setItem(STORE, JSON.stringify({ cam: G.cam, best: G.best, endBest: G.endBest, pick: G.pick, muted: isAudioMuted(), golden: G.golden, depot: G.depot, gunners: G.gunners, times: G.times, given: G.given, trains: G.trains }));
+    localStorage.setItem(STORE, JSON.stringify({ cam: G.cam, best: G.best, endBest: G.endBest, pick: G.pick, muted: isAudioMuted(), golden: G.golden, depot: G.depot, supplies: G.supplies, gunners: G.gunners, times: G.times, given: G.given, trains: G.trains }));
   }catch(e){}
 }
 
@@ -156,7 +157,7 @@ function renderBest(){
         `<i class="stars">${starText(b && b.stars)}</i> ${b ? `${HOW[b.how] || ''} ${b.score}` : '—'} · ⏱ ${G.times[sd.key] ? fmtTime(G.times[sd.key].t) : '—'} <small>🦴${got}/${of}</small>`);
   });
   row('∿ Freestyle, any way down', G.times.free ? `${HOW[G.times.free.how] || ''} ⏱ ${fmtTime(G.times.free.t)}` : '—');
-  row('🎁 Presents on the train', `${G.depot.length} / ${MISSION.need}${G.gunners.length ? ' ' + '⛷️'.repeat(G.gunners.length) : ''}`);
+  row('🎁 On the train', `${G.depot.length + G.supplies.length} / ${MISSION.need}${G.gunners.length ? ' ' + '⛷️'.repeat(G.gunners.length) : ''}`);
   row('🏠 Delivered to the orphanage', G.given ? `${G.given} <small>🚂 ×${G.trains}</small>` : '—');
   row(`<b style="color:${SIDES[END].color}">${SIDES[END].sym}</b> ${SIDES[END].name}`, G.endBest ? `${HOW[G.endBest.how] || ''} ${G.endBest.dist} m` : '—');
 }
@@ -209,7 +210,7 @@ function setScreen(s){
   G.screen = s;
   document.body.setAttribute('data-screen', s);
   if(s !== 'play') setSkiSound(0, 0, false, false);
-  G.ptr = null; G.turn = G.tipBy = 0;
+  G.turn = G.tipBy = 0;
 }
 function toMenu(){
   setScreen('menu');
@@ -241,7 +242,7 @@ function bankEndless(how){
   const run = G.S && endRun(G.S, how);
   if(run) recordEndless(run);
 }
-function syncDepot(){ G.depot = [...G.S.depot]; G.gunners = G.S.gunners; savePrefs(); }
+function syncDepot(){ G.depot = [...G.S.depot]; G.supplies = [...G.S.supplies]; G.gunners = G.S.gunners; savePrefs(); }
 /* Everything back to how it was at the top, with the pup in a chair at the bottom of the lift. */
 function toLift(mate){
   bankEndless('lift');
@@ -308,7 +309,7 @@ function startGame(){
   scene.add(G.pup.root, G.leash.mesh);
   if(!G.S) G.S = makeSim(G.M, p.params.size || 1);
   G.S.golden = new Set(G.golden);
-  if(!G.S.rode){ G.S.depot = new Set(G.depot); G.S.gunners = G.gunners; }
+  if(!G.S.rode){ G.S.depot = new Set(G.depot); G.S.supplies = new Set(G.supplies); G.S.gunners = G.gunners; }
   setPupSize(G.S, p.params.size || 1);
   setMode(G.S, 'solo');
   resetToSummit(G.S);
@@ -453,7 +454,7 @@ function handleEvents(S){
         else{
           syncDepot(); goldenSound(); flash('#fff6c8');
           emitSparks(e.x, y + 1.4, e.z, 'rainbow', 60, 6, 4);
-          toast('🎛 You found the control box!', `${e.n} presents and two skiers aboard`, 3);
+          toast('🎛 You found the control box!', `${e.n} boxes of socks, ramen, toothpaste and other useful things, and two skiers`, 3.6);
         }
         break;
       case 'finish':
@@ -584,12 +585,11 @@ function handleEvents(S){
       case 'ride':
         if(e.run) recordEndless(e.run);
         swapLoad(); clipSound(); cheerSound();
-        G.yardT = 0; G.ptr = null; G.turn = 0; G.snap = 0;
-        toast('🏠 To the orphanage!', 'aim, and bark: your skiers throw where you\'re looking', 4);
+        G.yardT = 0; G.turn = G.tipBy = 0; G.snap = 0;
+        toast('🏠 To the orphanage!', 'you\'re throwing the snowballs. The pup\'s on guard', 4);
         break;
       case 'throw': throwSound(); gunnerThrew(e.who); break;
       case 'puff': splatSound(false); emitSpray(e.x, e.y + 0.1, e.z, 0, 0, 16, 2.6); break;
-      case 'empty': sadSound(); break;
       case 'hung': alarmSound(); G.shake = Math.max(G.shake, 0.2); floatSprite('🐌 GOTCHA!', e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.4, life: 1 }); break;
       case 'upAgain': clipSound(); if(e.dig) cheerSound(); floatSprite(e.dig ? 'Good dog! ❄️' : '❄️ Back up!', e.x, e.y + 3, e.z, { fg: '#2fae5a', size: 1.2, life: 1 }); break;
       case 'splat': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 16, 3); break;
@@ -597,15 +597,15 @@ function handleEvents(S){
         splatSound(true); emitSpray(e.x, e.y + 1.6, e.z, 0, 0, 24, 4); if(e.how === 'ball') hitMark();
         if(e.down){ yipHigh(); floatSprite(e.how === 'bark' ? 'WOOF!' : ['SPLAT!', 'BOP!', 'GOT HIM!', 'POW!'][Math.floor(Math.random()*4)], e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.5, life: 0.9 }); }
         break;
-      case 'rush': roarSound(); toast('🦶 Here they come!', `${e.n} at once`, 1.8); break;
+      case 'rush': roarSound(); toast('🦶 Here they come!', 'a whole gang at once', 1.8); break;
       case 'foe': if(e.kind === 'alpha'){ roarSound(); toast('🦶 BIG ONE!', 'three snowballs for him', 1.6); } break;
       case 'aboard': alarmSound(); G.shake = Math.max(G.shake, 0.25); break;
-      case 'grabbed': alarmSound(); floatSprite('🎁 HEY!', e.x, e.y + 4, e.z, { fg: '#ff3b3b', size: 1.7, life: 1.2 }); break;
+      case 'grabbed': alarmSound(); floatSprite(isSupply(e.key) ? `${supplyOf(e.key).e} MY ${supplyOf(e.key).n}!` : '🎁 HEY!', e.x, e.y + 4, e.z, { fg: '#ff3b3b', size: 1.7, life: 1.2 }); break;
       case 'saved': goldenSound(); floatSprite('🎁 SAVED!', e.x, e.y + 5, e.z, { fg: '#2fae5a', size: 1.8, life: 1.3 }); break;
-      case 'lost': sadSound(); toast('He got away with one! 🎁💨', `${e.left} left`, 1.8); break;
+      case 'lost': sadSound(); toast(isSupply(e.key) ? `He got away with the ${supplyOf(e.key).n.toLowerCase()}! ${supplyOf(e.key).e}💨` : 'He got away with one! 🎁💨', `${e.left} left`, 1.8); break;
       case 'dazed': splatSound(true); thudSound(); emitSpray(e.x, e.y, e.z, 0, 0, 34, 4); G.shake = 0.4; if(e.all) splatScreen(); floatSprite('💫 OOF!', e.x, e.y + 2.2, e.z, { fg: '#ff3b3b', size: 1.6, life: 1.2 }); break;
-      case 'arrived': whistleSound(true); cheerKids(99); toast('🏠 We made it!', e.n ? `${e.n} presents for Snowdrop Orphanage` : 'but the wagon\'s empty...', 3); break;
-      case 'unload': treatSound(); unloadGift(S, e.key, e.n); break;
+      case 'arrived': whistleSound(true); cheerKids(99); toast('🏠 We made it!', e.n ? `${e.n} ${loadWord(G.S.ride.m, e.n)} for Snowdrop Orphanage` : 'but the wagon\'s empty...', 3); break;
+      case 'unload': treatSound(); { const p = unloadGift(S, e.key, e.n); if(p && isSupply(e.key)) floatSprite(`${supplyOf(e.key).e} ${supplyOf(e.key).n}!`, p.x1, p.y1 + 2.6 + (e.n%3)*0.9, p.z1, { fg: '#ffffff', size: 1.1, life: 1 }); } break;
       case 'orphanage':
         recordMission(e.m);
         G.party = 6; cheerSound(); goldenSound();
@@ -702,18 +702,18 @@ function fillTable(rows, total){
   }
 }
 function recordMission(m){
-  const n = m.left.length;
-  G.given += n; G.trains++; G.depot = []; G.gunners = [];
-  G.bestNote = `${G.given} present${G.given === 1 ? '' : 's'} delivered to Snowdrop Orphanage so far`;
+  const odds = m.left.filter(isSupply).length;
+  G.given += m.left.length - odds; G.trains++; G.depot = []; G.supplies = []; G.gunners = [];
+  G.bestNote = `${G.given} present${G.given === 1 ? '' : 's'} delivered to Snowdrop Orphanage so far` + (odds ? `, and today ${odds} box${odds === 1 ? '' : 'es'} of things they really needed` : '');
   savePrefs();
 }
 function showMission(m){
-  const n = m.left.length;
+  const n = m.left.length, odds = m.left.filter(isSupply), what = odds.length > n/2;
   $('resTitle').textContent = n === m.total ? '🏠 Every single one!' : n ? '🏠 Special delivery!' : '🏠 An empty wagon';
-  $('resSub').textContent = n === m.total ? 'Not one present lost. The children are over the moon.' : n ? 'Happy faces at Snowdrop Orphanage' : 'The Bigfoots had the lot. The children gave you cocoa anyway.';
-  $('resStars').innerHTML = `<div class="dist">${n}<small>of ${m.total} presents delivered</small></div><div class="stars">${starText(m.stars)}</div>`;
+  $('resSub').textContent = n && what ? `${odds.slice(0, 3).map(k => supplyOf(k).n.toLowerCase()).join(', ').replace(/^./, c => c.toUpperCase())}! Not very exciting, but very, very useful.` : n === m.total ? 'Not one present lost. The children are over the moon.' : n ? 'Happy faces at Snowdrop Orphanage' : 'The Bigfoots had the lot. The children gave you cocoa anyway.';
+  $('resStars').innerHTML = `<div class="dist">${n}<small>of ${m.total} ${what ? 'boxes' : odds.length ? 'parcels' : 'presents'} delivered</small></div><div class="stars">${starText(m.stars)}</div>`;
   fillTable([
-    ['Presents delivered', `${n} × ${MISSION.perGift}`], ['Bigfoots seen off', `${m.hits} × ${MISSION.perHit}`], ['Snatched back', `${m.saves} × ${MISSION.perSave}`],
+    [what ? 'Boxes delivered' : 'Presents delivered', `${n} × ${MISSION.perGift}`], ['Bigfoots seen off', `${m.hits} × ${MISSION.perHit}`], ['Snatched back', `${m.saves} × ${MISSION.perSave}`],
     ['Snowballs on target', `${m.landed} of ${m.thrown}`], ['Time', fmtTime(m.time) + (n && m.time < MISSION.par ? ` · on time +${MISSION.onTime}` : ` · on time is ${fmtTime(MISSION.par)}`)], ...(n && n === m.total ? [['Nothing lost!', '+' + MISSION.perfect]] : []),
   ], m.score);
   $('resBest').textContent = G.bestNote;
@@ -750,7 +750,7 @@ function fillResults(){
   }else{
     const sd = SIDES[run.side], ps = run.delivered;
     $('resTitle').textContent = run.pure ? `${sd.sym} ${sd.name}` : '∿ Freestyle run';
-    $('resSub').textContent = (run.pure ? 'on the trail all the way' : `set off down ${sd.name}, then went your own way`) + (ps ? ` · 🎁 ${S.depot.size} on the train` + (S.depot.size < MISSION.need ? `, ${MISSION.need} needed` : '') : '');
+    $('resSub').textContent = (run.pure ? 'on the trail all the way' : `set off down ${sd.name}, then went your own way`) + (ps ? ` · 🎁 ${trainLoad(S)} on the train` + (trainLoad(S) < MISSION.need ? `, ${MISSION.need} needed` : '') : '');
     showStars(run);
     fillTable([
       [`⏱ ${run.timeNote || 'Time'}`, (run.record ? '⭐ ' : '') + fmtTime(run.t)],
@@ -772,25 +772,28 @@ function fillResults(){
 }
 
 /* ================================================================== HUD */
+/* what's on the train: presents, or (thanks to the control box) other things */
+const isSupply = key => key.startsWith('x:');
+function loadWord(m, n){
+  const all = m.left.concat(m.foes.filter(f => f.gift).map(f => f.gift)), some = all.some(isSupply);
+  return (some ? all.every(isSupply) ? 'box' : 'parcel' : 'present') + (n === 1 ? '' : some && all.every(isSupply) ? 'es' : 's');
+}
 /* Defending the train: the sight, what's going wrong, and which way to turn. */
 function missionHud(S, touch){
   const m = S.ride.m, L = $('foeL'), R = $('foeR'), A = $('aim');
   A.style.display = m.state === 'run' && S.ride.t > 1 ? 'block' : 'none';
   if(m.state !== 'run'){ setStatus('', ''); L.style.display = R.style.display = 'none'; return; }
   const live = m.foes.filter(f => f.state !== 'tumble'), on = live.filter(f => f.state === 'wagon').length, run = live.some(f => f.gift);
-  const n = S.gunners.length, out = S.gunners.filter((g, i) => m.down[i] > 0).length;
-  // the sight goes red on a Bigfoot, and grey with nobody to throw; the pile of snowballs is under it
-  A.className = out === n || m.jam ? 'off' : m.sight.on ? 'on' : '';
-  const pile = m.jam ? 'rolling more…' : '<b>' + '●'.repeat(m.ammo) + '</b>' + '●'.repeat(Math.max(0, m.full - m.ammo));
-  if(G.pile !== pile){ G.pile = pile; $('ammo').innerHTML = pile; }
-  $('tBark').classList.toggle('fire', m.cools[0] > 0.25);
-  if(out && out === n) setStatus(n > 1 ? '💫 Both skiers are down! Run to the snowball wagon and dig them out' : '💫 Your skier\'s down! Run to the snowball wagon and dig them out', 'danger');
-  else if(run) setStatus('🎁 One\'s got a present! Hit him before he reaches the trees', 'danger');
-  else if(on) setStatus(on > 1 ? `🦶 ${on} on the present wagon!` : '🦶 There\'s one on the present wagon!', 'danger');
+  const n = S.gunners.length, out = S.gunners.filter((g, i) => m.down[i] > 0).length, box = loadWord(m, 1);
+  // the sight goes red on a Bigfoot, and grey with nobody on their feet to throw
+  A.className = out === n ? 'off' : m.sight.on ? 'on' : '';
+  $('tMush').classList.toggle('fire', m.cools[0] > 0.2);
+  if(out && out === n) setStatus(n > 1 ? '💫 Both down! The pup\'s on its way to dig them out' : '💫 Knocked down! The pup\'s on its way to dig you out', 'danger');
+  else if(run) setStatus(`🎁 One's got a ${box}! Hit him before he reaches the trees`, 'danger');
+  else if(on) setStatus(on > 1 ? `🦶 ${on} on the wagon!` : '🦶 There\'s one on the wagon!', 'danger');
   else if(m.hang){ const b = live.filter(f => f.state === 'hang' && !f.spot.s).length; setStatus(`🐌 ${m.hang} hanging on${b === m.hang ? ' at the back' : b ? ', sides and back' : ' to the side'}: the train's slowing down!`, 'warn'); }
-  else if(out) setStatus('💫 One skier\'s down. Stand by them to dig them out quicker', 'warn');
-  else if(S.ride.t > 1.5 && S.ride.t < 9) setStatus(touch ? '🎯 Aim with the pad, or drag the screen · hold BARK to throw (and slide it to aim) · WALK along the train' : '🎯 Aim with the mouse or the arrow keys · click, Space or B to throw · W/S walk along the train', '');
-  else if(S.ride.t > 9 && S.ride.t < 16) setStatus('❄️ Snowballs take a moment to get there: aim ahead of anyone running', '');
+  else if(S.ride.t > 1.5 && S.ride.t < 9) setStatus(touch ? '🎯 Drag the screen to aim (or use the pad) · hold THROW, and slide it to aim too' : '🎯 Aim with the mouse or the arrow keys · click or Space to throw', '');
+  else if(S.ride.t > 9 && S.ride.t < 16) setStatus('🐶 The pup\'s on guard: it barks off anyone who climbs on. Aim a little ahead of the ones running', '');
   else setStatus('', '');
   // anyone out of sight, and how worried to be
   const side = { L: [0, 0], R: [0, 0] };
@@ -812,7 +815,7 @@ function hitMark(){ const e = $('aim').firstElementChild; e.classList.remove('hi
 function splatScreen(){ const e = $('splat'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 /* the foe most worth turning to: whoever has a present, then whoever's nearly got one */
 function worstFoe(S, side){
-  const m = S.ride.m, d = S.dog;
+  const m = S.ride.m, d = gunnerSpot(S, {});
   let best = null, bs = 1e9;
   for(const f of m.foes){
     if(f.state === 'tumble') continue;
@@ -823,27 +826,30 @@ function worstFoe(S, side){
   }
   return best;
 }
-/* Aiming on the train. A finger dragged across the view moves the sight with it, and so does one
-   slid about on the BARK button while it's held down to throw. A mouse just points: move it to aim,
-   button to throw (the first click takes hold of the pointer, Esc lets go). A press on a 🦶 arrow
-   turns to face that one. */
+/* Aiming on the train. Any finger dragged across the view moves the sight with it, and so does one
+   slid about on the THROW button while it's held down; both at once is fine. A slow drag is for
+   fine aim, a quick one goes further. A mouse just points: move it to aim, button to throw (the
+   first click takes hold of the pointer, Esc lets go). A press on a 🦶 arrow turns to face that one. */
 function wireLook(){
-  const riding = () => G.screen === 'play' && G.S && G.S.ride && G.S.ride.m.state === 'run', cv = $('c');
-  const start = e => { if(riding() && G.ptr == null){ G.ptr = e.pointerId; G.ptrX = e.clientX; G.ptrY = e.clientY; } };
+  const riding = () => G.screen === 'play' && G.S && G.S.ride && G.S.ride.m.state === 'run', cv = $('c'), at = new Map();
+  const start = e => { if(riding()) at.set(e.pointerId, [e.clientX, e.clientY, e.timeStamp]); };
   cv.addEventListener('pointerdown', e => {
     if(e.pointerType !== 'mouse'){ start(e); return; }
     if(!riding()) return;
     skiTouch.fire = true;
     if(cv.requestPointerLock && document.pointerLockElement !== cv) try{ const p = cv.requestPointerLock(); if(p && p.catch) p.catch(() => {}); }catch(err){}
   });
-  $('tBark').addEventListener('pointerdown', e => { start(e); if(riding()) try{ $('tBark').setPointerCapture(e.pointerId); }catch(err){} });
+  $('tMush').addEventListener('pointerdown', e => { if(riding()){ start(e); try{ $('tMush').setPointerCapture(e.pointerId); }catch(err){} } });
   window.addEventListener('pointermove', e => {
-    if(e.pointerType === 'mouse' && riding() && (e.target === cv || document.pointerLockElement === cv)){ G.turn -= e.movementX*0.0026; G.tipBy -= e.movementY*0.0022; return; }
-    if(G.ptr !== e.pointerId) return;
-    G.turn += (G.ptrX - e.clientX)/innerWidth*2.5; G.tipBy += (G.ptrY - e.clientY)/innerHeight*1.5;
-    G.ptrX = e.clientX; G.ptrY = e.clientY;
+    if(e.pointerType === 'mouse' && riding() && (e.target === cv || document.pointerLockElement === cv)){ G.turn -= e.movementX*0.0028; G.tipBy -= e.movementY*0.0024; return; }
+    const p = at.get(e.pointerId);
+    if(!p || !riding()) return;
+    const dx = p[0] - e.clientX, dy = p[1] - e.clientY, v = Math.hypot(dx, dy)/Math.max(4, e.timeStamp - p[2]);      // px/ms
+    const k = 4.4/Math.max(700, innerWidth)*(1 + clamp((v - 0.35)*0.8, 0, 1.4));
+    G.turn += dx*k; G.tipBy += dy*k*0.85;
+    p[0] = e.clientX; p[1] = e.clientY; p[2] = e.timeStamp;
   });
-  const up = e => { if(e.pointerType === 'mouse') skiTouch.fire = false; if(G.ptr === e.pointerId) G.ptr = null; };
+  const up = e => { if(e.pointerType === 'mouse') skiTouch.fire = false; at.delete(e.pointerId); };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   for(const [id, s] of [['foeL', 1], ['foeR', -1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); if(riding()){ G.snap = 0.7; G.snapSide = s; } });
 }
@@ -863,7 +869,7 @@ function updateHud(S){
   const zone = S.zone;
   const zEl = $('zone');
   const RM = S.ride && S.ride.m;
-  $('depotVal').textContent = RM ? `${RM.left.length}/${RM.total}` : `${S.depot.size}/${MISSION.need}${'⛷️'.repeat(S.gunners.length)}`;
+  $('depotVal').textContent = RM ? `${RM.left.length}/${RM.total}` : `${trainLoad(S)}/${MISSION.need}${'⛷️'.repeat(S.gunners.length)}`;
   document.body.classList.toggle('riding', !!S.ride);
   document.body.classList.toggle('arrived', !!RM && RM.state !== 'run');
   setAiming(!!RM && RM.state === 'run');
@@ -1032,7 +1038,7 @@ function rideCamera(S, dt){
     eyeSpot(S, _rc);
     _want.set(_rc.x, _rc.y, _rc.z);
     _look.set(_rc.x + _rc.dx*10, _rc.y + _rc.dy*10, _rc.z + _rc.dz*10);
-    // it rides along with the train, and only the pup's own moves are eased
+    // it rides along with the train, with no lag at all once you're aboard
     if(S.ride.t < 1.6) e = 1 - Math.exp(-dt*5);
     // rolling into the station by itself
     if(S.train.z > TRAIN.stopZ - 60 && !m.foes.length) m.aim = lerp(m.aim, 0.55, Math.min(1, dt*1.5));

@@ -27,7 +27,7 @@ import { terrainAt, groundAt, groundGrad, surfaceAt, pipeHeight, PIPE, obstacles
 import { makeEndless, growEndless, resetEndless } from './endless.js';
 import { boardLift, stepLift } from './lift.js';
 import { makeFolk, stepFolk, hailFolk } from './summit.js';
-import { presentKey, trainReady, trainPoint, makeTrain, dropOff, stepTrain, collideTrain, canBoardTrain, boardTrain, stepRide } from './train.js';
+import { supplyKey, trainLoad, presentKey, trainReady, trainPoint, makeTrain, dropOff, stepTrain, collideTrain, canBoardTrain, boardTrain, stepRide } from './train.js';
 import { makeWild, stepWild, resetWild, stepToss } from './wildlife.js';
 import { makeBoarders, stepBoarders, resetBoarders } from './boarders.js';
 
@@ -50,7 +50,7 @@ function makeSim(M, pupSize){
       wobble: 0, spinA: 0, spinB: 0, speed: 0, why: '' }),
     wild: null, chaseMul: 1, chasing: null,
     mode: 'ski', cargo: null, hitched: -1, hitchLock: false, banked: null, endGrabs: 0, powderM: 0, load: loadFor('ski'), palletLock: false,
-    depot: new Set(), folk: [], gunners: [], lift: null, push: 0, train: makeTrain(), ride: null, rode: false, riding: false, mount: null, hop: null,
+    depot: new Set(), supplies: new Set(), folk: [], gunners: [], lift: null, push: 0, train: makeTrain(), ride: null, rode: false, riding: false, mount: null, hop: null,
     leash: { attached: true, T: 0, dist: 0, len: SKI.leashLen, taut: false, strain: 0, pullT: 0 },
     mods: {},
     barkCd: 0,
@@ -90,7 +90,7 @@ function resetToSummit(S){
   S.folk = makeFolk(S);
   S.train = makeTrain(); S.ride = null;
   // that trainload has been delivered: fifteen new presents on the pallets
-  if(S.rode){ S.rode = false; S.depot.clear(); S.gunners = []; S.events.push({ type: 'restock' }); }
+  if(S.rode){ S.rode = false; S.depot.clear(); S.supplies.clear(); S.gunners = []; S.events.push({ type: 'restock' }); }
   S.mods = {}; S.barkCd = 0;
   S.taken.clear(); S.modTaken.clear(); S.gateDone.clear(); S.gateMissed.clear();
   S.run = null; S.finished = false; S.zone = -1; S.zoneIn = 0; S.offTrail = false; S.nextGate = null;
@@ -545,9 +545,9 @@ function checkDelivery(S){
   run.delivered = S.cargo.items.map(c => { const own = run.side === c.dest; return Object.assign({}, c, { own, pts: Math.round(c.value*c.cond/100*(own ? POINTS.ownTrail : 1)) }); });
   run.deliveryPts = run.delivered.reduce((t, c) => t + c.pts, 0);
   run.total += run.deliveryPts;
-  for(const c of run.delivered) S.depot.add(presentKey(c.dest, c.id));
+  for(const c of run.delivered){ const key = presentKey(c.dest, c.id); S.depot.add(key); S.supplies.delete(supplyKey(key)); }
   S.cargo = null; S.load = loadFor('sled', null);
-  emit(S, 'delivered', { x: p.x, z: p.z, run, presents: run.delivered, n: S.depot.size, ready: trainReady(S) });
+  emit(S, 'delivered', { x: p.x, z: p.z, run, presents: run.delivered, n: trainLoad(S), ready: trainReady(S) });
 }
 /* ...or with a skier: they climb into the snowball wagon and wait for the off. There's room for
    two, and two throw twice as fast. */
@@ -562,7 +562,7 @@ function checkGunner(S){
   setMode(S, 'solo');
   S.hitched = -1; S.leash.attached = false; S.leash.T = 0; S.leash.taut = false; S.leash.strain = 0;
   glueSolo(S);
-  emit(S, 'gunner', { x: p.x, z: p.z, run, ready: trainReady(S), n: S.depot.size, crew: S.gunners.length });
+  emit(S, 'gunner', { x: p.x, z: p.z, run, ready: trainReady(S), n: trainLoad(S), crew: S.gunners.length });
 }
 /* all aboard: let go of whatever's on the leash and jump on the back of the train */
 function takeTrain(S){
@@ -685,19 +685,19 @@ function snowballed(S, who){
   const b = who === 'dog' ? d : k;
   emit(S, 'snowballed', { who, x: b.x, y: b.y, z: b.z });
 }
-/* The control box in the trees by the line: every present aboard, and a full crew. */
+/* The control box in the trees by the line: a box of necessities in every empty place, and a full crew. */
 function checkSecret(S){
   const d = S.dog, near = Math.hypot(d.x - SECRET.x, d.z - SECRET.z);
   if(near > SECRET.r + 2) S.boxLock = false;
   if(near > SECRET.r || S.boxLock || S.train.state !== 'station' && S.train.state !== 'boarding') return;
   S.boxLock = true;
   d.vx *= 0.25; d.vz *= 0.25;                          // a nose on the lever, not a head-on crash
-  const was = S.depot.size === S.M.pallets.length && S.gunners.length >= MISSION.crew;
+  const was = trainLoad(S) === S.M.pallets.length && S.gunners.length >= MISSION.crew;
   if(!was){
-    for(const p of S.M.pallets) if(!(S.cargo && S.cargo.items.some(q => q.dest === p.side && q.id === p.id))) S.depot.add(presentKey(p.side, p.id));
+    for(const p of S.M.pallets){ const key = presentKey(p.side, p.id); if(!S.depot.has(key)) S.supplies.add(supplyKey(key)); }
     S.gunners = S.gunners.concat(FOLK.jackets.map(jacket => ({ jacket })).filter(g => !S.gunners.some(q => q.jacket === g.jacket))).slice(0, MISSION.crew);
   }
-  emit(S, 'secret', { x: SECRET.x, z: SECRET.z, was, n: S.depot.size });
+  emit(S, 'secret', { x: SECRET.x, z: SECRET.z, was, n: S.supplies.size });
 }
 /* back on the snow in one piece: points for the time off it */
 function landAir(S, b, airT){
@@ -1217,9 +1217,8 @@ function stepSim(S, inp, dt){
     if(S.mods[key] <= 0){ delete S.mods[key]; emit(S, 'modEnd', { kind: key }); }
   }
   S.barkCd = Math.max(0, S.barkCd - dt);
-  if(inp.bark && S.barkCd <= 0){
-    S.barkCd = S.ride ? MISSION.barkCd : SKI.barkCooldown;
-    if(S.ride) S.ride.barked = true;
+  if(inp.bark && S.barkCd <= 0 && !S.ride){                    // (on the train it barks when it sees fit)
+    S.barkCd = SKI.barkCooldown;
     const plow = k.state === 'ski' && S.mode === 'ski';
     if(plow || S.mode === 'sled') k.plowT = SKI.plowTime;
     if(S.zone < 0 && !S.run && !S.riding){ const f = hailFolk(S); if(f) emit(S, 'hail', { i: f.i, x: f.x, z: f.z }); }

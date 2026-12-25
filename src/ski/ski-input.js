@@ -9,6 +9,7 @@
    Steering sign: + is LEFT, as everywhere else in the suite. */
 const skiKeys = new Set();
 const skiTouch = { run: false, fire: false };
+const STICK_R = 52;               // px of thumb travel to full speed, when the pad's aiming
 const TAP_HOLD_MS = 340;          // from one press of forward to the next
 const fwdTap = { at: -1e9, on: false, sprint: false };
 let skiIsTouch = false;
@@ -53,8 +54,8 @@ function initSkiInput(handlers){
     el.addEventListener('contextmenu', e => e.preventDefault());
   };
   mushBtn = document.getElementById('tMush');
-  hold('tMush', 'run');
-  hold('tBark', 'fire', () => { barkQueued = true; });
+  hold('tMush', 'run', () => { if(aiming) jumpQueued = true; });              // (on the train it's THROW)
+  hold('tBark', null, () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
   bindSteerPad(document.getElementById('tSteer'));
   blockZoomGestures();
@@ -75,13 +76,21 @@ function bindSteerPad(pad){
   const knob = pad.querySelector('.knob');
   /* A 2-D pad now: left/right steers, pushing UP runs (flick it up twice to sprint).
      Steering has a small dead zone and a curve, so small thumb movements make small turns
-     and only a full push gives the full turn rate. */
+     and only a full push gives the full turn rate.
+     Aiming (on the train) it's a thumbstick instead: centred wherever the thumb comes down, a
+     short way to full speed, and a straighter curve, so it answers at once. */
+  let ox = 0, oy = 0;
   const read = e => {
     const r = pad.getBoundingClientRect();
     const hx = r.width/2, hy = r.height/2;
     if(!hx) return;
     const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + hx))/hx));
     const y = Math.max(-1, Math.min(1, ((r.top + hy) - e.clientY)/hy));
+    if(aiming){
+      const q = v => { const a = Math.max(0, Math.min(1, Math.abs(v)/STICK_R) - 0.06)/0.94; return Math.sign(v)*Math.pow(a, 1.25); };
+      touchSteer = -q(e.clientX - ox); touchFwd = q(oy - e.clientY); watchForward(e);
+      return;
+    }
     const ax = Math.max(0, Math.abs(x) - 0.08)/0.92;
     touchSteer = -Math.sign(x)*Math.pow(ax, 1.6);
     touchFwd = y; watchForward(e);
@@ -99,6 +108,9 @@ function bindSteerPad(pad){
     steerPointer = e.pointerId;
     pad.classList.add('pressed');
     if(pad.setPointerCapture) try{ pad.setPointerCapture(e.pointerId); }catch(err){}
+    // (coming down on one of its arrows counts as a half push that way)
+    { const r = pad.getBoundingClientRect(), lean = (v, half) => Math.abs(v) < half*0.45 ? 0 : Math.sign(v)*STICK_R*0.6;
+      ox = e.clientX - lean(e.clientX - r.left - r.width/2, r.width/2); oy = e.clientY - lean(e.clientY - r.top - r.height/2, r.height/2); }
     read(e); showKnob();
   });
   pad.addEventListener('pointermove', e => {
@@ -157,21 +169,21 @@ function noteForward(on, now){
 }
 /* looked at on every press and release, not once a frame, and by when it happened, or a slow frame would swallow the tap */
 function watchForward(e){
-  noteForward(skiKeys.has('w') || skiTouch.run || !aiming && (skiKeys.has('ArrowUp') || steerPointer !== null && touchFwd > (fwdTap.on ? 0.18 : 0.3)), e && e.timeStamp || performance.now());
+  noteForward(!aiming && (skiKeys.has('w') || skiTouch.run || skiKeys.has('ArrowUp') || steerPointer !== null && touchFwd > (fwdTap.on ? 0.18 : 0.3)), e && e.timeStamp || performance.now());
 }
 function readSkiInput(dt){
   const K = k => skiKeys.has(k);
   const left = K('a') || K('ArrowLeft'), right = K('d') || K('ArrowRight');
   const want = (left ? 1 : 0) - (right ? 1 : 0);
   if(steerPointer !== null){
-    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*17);
+    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*(aiming ? 40 : 17));
   }else{
     // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/5 s
-    const rate = want === 0 || want*steerSmooth < 0 ? 11 : 5;
+    const rate = want === 0 || want*steerSmooth < 0 ? (aiming ? 18 : 11) : aiming ? 7 : 5;
     steerSmooth += Math.max(-rate*dt, Math.min(rate*dt, want - steerSmooth));
   }
-  const y = Math.max(0, Math.abs(touchFwd) - 0.12)/0.88, up = steerPointer !== null ? Math.sign(touchFwd)*Math.pow(y, 1.5) : (K('ArrowUp') ? 1 : 0) - (K('ArrowDown') ? 1 : 0);
-  tiltSmooth += (steerPointer !== null ? (up - tiltSmooth)*Math.min(1, dt*17) : Math.max(-6*dt, Math.min(6*dt, up - tiltSmooth)));
+  if(steerPointer !== null) tiltSmooth += (touchFwd - tiltSmooth)*Math.min(1, dt*40);
+  else{ const up = (K('ArrowUp') || K('w') ? 1 : 0) - (K('ArrowDown') || K('s') ? 1 : 0); tiltSmooth += Math.max(-9*dt, Math.min(9*dt, up - tiltSmooth)); }
   watchForward();
   const out = {
     steer: steerSmooth,
@@ -179,10 +191,10 @@ function readSkiInput(dt){
     run: fwdTap.on,
     // sprint: forward tapped, then held (Shift does it too, for anyone who's used to it)
     sprint: fwdTap.sprint || K('Shift') && (K('w') || K('ArrowUp')),
-    whoa: K('s') || !aiming && (K('ArrowDown') || steerPointer !== null && touchFwd < -0.6),
+    whoa: !aiming && (K('s') || K('ArrowDown') || steerPointer !== null && touchFwd < -0.6),
     // only the train looks at these two: the sight up and down, and throw (for as long as it's held)
     tilt: aiming ? tiltSmooth : 0,
-    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire,
+    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire || skiTouch.run,
     bark: barkQueued,
     jump: jumpQueued,
     go: goQueued,
@@ -190,7 +202,7 @@ function readSkiInput(dt){
   barkQueued = false; goQueued = false; jumpQueued = false;
   return out;
 }
-function setAiming(on){ if(on !== aiming){ aiming = on; tiltSmooth = 0; fwdTap.at = -1e9; } }
+function setAiming(on){ if(on !== aiming){ aiming = on; tiltSmooth = 0; fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9; if(mushBtn) mushBtn.classList.remove('sprint'); } }
 function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
 
 export { initSkiInput, readSkiInput, resetSkiInput, setAiming, noteForward, skiKeys, skiTouch };

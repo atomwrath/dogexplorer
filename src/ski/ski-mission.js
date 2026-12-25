@@ -3,7 +3,7 @@
    with its children out in the snow to meet you. What happens is decided in mission.js. */
 import { clamp, lerp } from '../core/math.js';
 import { M, toon } from '../core/materials.js';
-import { TRAIN } from './tuning.js';
+import { SUPPLIES, TRAIN } from './tuning.js';
 import { trackAt, terrainAt, angDiff } from './terrain.js';
 import { gunnerSpot } from './mission.js';
 import { SCN, mt, textTexture } from './ski-scene.js';
@@ -138,6 +138,8 @@ function updateGunner(S, dt, t){
 function gunnerThrew(i){ const o = CREW[i || 0]; if(o){ o.swing = 0; o.idle = 0; } }
 
 /* ------------------------------------------------------------------ Bigfoots and snowballs */
+/* which box of useful things is this? */
+function supplyOf(key){ return SUPPLIES[TR.gifts.findIndex(o => o.key === key)%SUPPLIES.length] || SUPPLIES[0]; }
 function giftFor(key){ return TR.gifts.find(o => o.key === key); }
 /* a present goes back to its own place in the wagon */
 function stowGift(o){
@@ -209,7 +211,9 @@ function unloadGift(S, key, n){
   SCN.root.add(o.g); o.g.position.copy(p);
   // a heap in front of the door
   const i = n - 1, row = Math.floor(i/5), x = MS.home.x - 7.6 - row*1.3, z = MS.home.z + (i%5 - 2)*1.35 + (row%2)*0.5;
-  MS.unloads.push({ o, t: 0, x0: p.x, y0: p.y, z0: p.z, x1: x, z1: z, y1: terrainAt(S.M.G, x, z) + 0.02 });
+  const u = { o, t: 0, x0: p.x, y0: p.y, z0: p.z, x1: x, z1: z, y1: terrainAt(S.M.G, x, z) + 0.02 };
+  MS.unloads.push(u);
+  return u;
 }
 function updateHome(S, dt, t){
   const H = MS.home;
@@ -239,4 +243,4 @@ function updateMission(S, dt, t){
 }
 function cheerKids(secs){ MS.cheer = secs; }
 
-export { buildHome, updateMission, gunnerThrew, unloadGift, cheerKids };
+export { buildHome, updateMission, gunnerThrew, unloadGift, supplyOf, cheerKids };

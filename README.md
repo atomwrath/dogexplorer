@@ -68,15 +68,16 @@ Two cartoon 3D dog games that run in any browser — no install, no build step r
   PRESENTS: fifteen, three per trail, on `M.pallets` by the start gates. `S.depot` holds the ones
   already in the train's wagon (saved in localStorage). With
   `MISSION.need` (8) aboard plus a skier brought down to the snowball wagon (`S.gunner`), THE TRAIN (`train.js`) has
-  steam up and waits. Jump on the back (`S.ride`) and `mission.js` runs: you walk the pup
-  up and down the cars (`stepRide`, `deckAt` is the floor) and aim: `eyeSpot` is where the camera
-  stands, `takeSight` what's under the middle of the screen, and `inp.fire` has the skiers throw
-  there (`throwBall`; unguided, so lead them). Bigfoots try to carry the presents off, hang on to
+  steam up and waits. Jump on the back (`S.ride`) and `mission.js` runs: you throw
+  snowballs from its second wagon: `eyeSpot` is where the camera stands, `takeSight` what's under the
+  middle of the screen, `throwBall` throws there (unguided, so lead them). The pup guards the cars by
+  itself (`guardThink`, `stepRide`). `m.ease` thins the Bigfoots out when presents are being lost. Bigfoots try to carry the presents off, hang on to
   slow the train (`hang`), and knock the skiers down (`m.down`), and it ends at the orphanage
   (`TRAIN.home`, on a level shelf cut by `shelfAt` in terrain.js). Only arriving restocks the
   presents. Foes live in train space (`u` along, `l` across). Tune it all in `MISSION`.
   For trying it out, a control box hidden in the trees beside the station (`SECRET`, `checkSecret`)
-  fills the wagon and puts two skiers aboard.
+  puts a box of socks, ramen or the like (`SUPPLIES`, `S.supplies`) in every empty place, and two skiers
+  aboard; the presents stay up on the mountain.
   The line is a formula (`trackAt`), clear of the snow by construction. `ski-train.js` draws the
   line, the train and the day-to-night mood; `ski-mission.js` the skier, foes, snowballs and
   orphanage; `ski-summit.js` the summit's people, pallets, birds and smoke.

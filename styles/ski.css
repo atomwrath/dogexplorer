@@ -244,10 +244,11 @@ body.riding #tSteer .lk{display:block;}
 body.riding #tSteer .lk{top:1px;}
 body.riding #status{left:56%;}
 /* on the train the bark is the trigger: big, and lit up when there's someone to set them on */
-body.riding #tBark{width:112px; height:112px; font-size:20px; background:rgba(255,255,255,.8);}
-body.riding #tMush{width:84px; height:84px; font-size:15px;}
-body.riding #tBark.fire{background:#ff3b30; color:#fff;}
-@media (max-height:520px){ body.riding #tBark{width:88px; height:88px; font-size:16px;} body.riding #tMush{width:66px; height:66px; font-size:12px;} }
+/* on the train there's one button, and it's a big one */
+body.riding .tcol{display:none;}
+body.riding #tMush{width:132px; height:132px; font-size:21px; background:rgba(47,155,232,.88);}
+body.riding #tMush.pressed, body.riding #tMush.fire{background:#ff3b30;}
+@media (max-height:520px){ body.riding #tMush{width:98px; height:98px; font-size:16px;} }
 /* the sight: dead centre, because that's where the snowball goes */
 #aim{position:fixed; left:50%; top:50%; width:0; height:0; pointer-events:none; display:none; z-index:5; color:#fff;}
 #aim i{position:absolute; left:-23px; top:-23px; width:46px; height:46px; box-sizing:border-box; border:3px solid currentColor; border-radius:50%; filter:drop-shadow(0 0 2px rgba(10,20,45,.9));
@@ -255,6 +256,3 @@ body.riding #tBark.fire{background:#ff3b30; color:#fff;}
 #aim.on{color:#ff3b30;} #aim.off{color:#aab4c4; opacity:.7;}
 #aim i.hit{animation:aimHit .28s ease-out;}
 @keyframes aimHit{0%{transform:scale(1.7) rotate(45deg); color:#ffd23f;} 100%{transform:none;}}
-#ammo{position:absolute; top:32px; left:0; transform:translateX(-50%); white-space:nowrap; font:800 13px system-ui,sans-serif; letter-spacing:1px; color:rgba(255,255,255,.28); background:rgba(20,32,62,.62); border-radius:10px; padding:1px 8px 2px;}
-#ammo b{color:#fff;}
-#aim.off #ammo{color:#ffd23f;}

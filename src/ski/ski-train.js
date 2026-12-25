@@ -5,9 +5,9 @@
 import { clamp, lerp, mulberry32 } from '../core/math.js';
 import { scene, sun, hemi } from '../core/render.js';
 import { M, toon } from '../core/materials.js';
-import { SECRET, TRAIN, MISSION } from './tuning.js';
+import { SUPPLIES, SECRET, TRAIN, MISSION } from './tuning.js';
 import { trackAt, terrainAt } from './terrain.js';
-import { trainPoint, presentKey } from './train.js';
+import { trainPoint, trainLoad, supplyKey, presentKey } from './train.js';
 import { SCN, mergeGeos, mt, privateToon, textTexture } from './ski-scene.js';
 import { giftMesh } from './figures.js';
 import { missionAt } from './mission.js';
@@ -248,6 +248,30 @@ function wagonBody(P, L, H, wood, dark, trim){
     for(const e of [-1, 1]) P.push([IRON, bx(0.07, 0.46, 0.07), mt(sx*0.95, 0.66, e*L*0.12)]);
   }
 }
+/* An open cardboard box with its name on the side, and what's in it sticking out of the top. */
+function supplyMesh(q, k){
+  const P = [], W = 0.76, H = 0.5, D = 0.84, card = '#c99a62', dark = '#a87c48', rnd = mulberry32(k*7 + 3);
+  P.push([card, bx(W, H, D), mt(0, H/2, 0)], ['#8a6236', bx(W - 0.07, 0.02, D - 0.07), mt(0, H + 0.002, 0)], ['#e8d6a8', bx(0.1, H + 0.004, D + 0.006), mt(0, H/2, 0)]);
+  for(const s of [-1, 1]) P.push([dark, bx(0.3, 0.02, D - 0.02), mt(s*(W/2 + 0.1), H - 0.05, 0, 0, 0, -s*0.75)], [card, bx(W - 0.04, 0.02, 0.26), mt(0, H + 0.08, s*(D/2 + 0.05), s*0.95)]);
+  for(let i = 0; i < 7; i++){
+    const x = (i%3 - 1)*0.21 + (rnd() - 0.5)*0.05, z = (Math.floor(i/3) - 1)*0.24 + (rnd() - 0.5)*0.06 + (i === 6 ? 0.1 : 0), a = rnd()*6.3, l = (rnd() - 0.5)*0.5, y = H, alt = i%2 ? q.c : '#ffffff';
+    if(q.k === 'sock'){ const c = ['#e2453f', '#2f9be8', '#ffd23f', '#35b36a', '#a259ff'][Math.floor(rnd()*5)]; const S = [0.75, 1, 1.35], c1 = Math.cos(a), s1 = Math.sin(a);      // (toes up, so you can see what they are)
+      P.push([c, cyl(0.075, 0.075, 0.3, 9), mt(x, y + 0.1, z, 0, a, 0, S[0], S[1], S[2])], [c, ballGeo(0.085, 8), mt(x, y + 0.25, z, 0, a, 0)], [c, ballGeo(0.085, 8), mt(x + s1*0.1, y + 0.27, z + c1*0.1, 0, a, 0, 0.85, 0.85, 1.35)], ['#ffffff', ballGeo(0.066, 8), mt(x + s1*0.17, y + 0.275, z + c1*0.17)], ['#ffffff', cyl(0.082, 0.082, 0.04, 9), mt(x, y + 0.12, z, 0, a, 0, S[0], 1, S[2])]); }
+    else if(q.k === 'cup') P.push(['#fff6e6', cyl(0.12, 0.09, 0.24, 12), mt(x, y + 0.08, z, 0, 0, l*0.4)], [q.c, cyl(0.117, 0.105, 0.1, 12), mt(x, y + 0.09, z, 0, 0, l*0.4)], ['#ffd23f', cyl(0.125, 0.125, 0.02, 12), mt(x - l*0.05, y + 0.2, z, 0, 0, l*0.4)]);
+    else if(q.k === 'tube') P.push(['#ffffff', new THREE.CylinderGeometry(0.03, 0.09, 0.34, 8), mt(x, y + 0.12, z, l, a, l)], [q.c, cyl(0.045, 0.045, 0.07, 8), mt(x - Math.sin(l)*0.2, y + 0.31, z + Math.sin(l)*0.2, l, a, l)]);
+    else if(q.k === 'roll') P.push(['#ffffff', cyl(0.14, 0.14, 0.2, 14), mt(x, y + 0.08, z, i%2 ? Math.PI/2 : 0, 0, l*0.3)], ['#b98a5a', cyl(0.05, 0.05, 0.205, 10), mt(x, y + 0.08, z, i%2 ? Math.PI/2 : 0, 0, l*0.3)]);
+    else if(q.k === 'can') P.push([q.c, cyl(0.1, 0.1, 0.24, 12), mt(x, y + 0.09, z, 0, 0, l*0.3)], ['#d8dee6', cyl(0.095, 0.1, 0.04, 12), mt(x - l*0.03, y + 0.225, z, 0, 0, l*0.3)]);
+    else if(q.k === 'bar') P.push([i%2 ? q.c : '#bfe6ff', bx(0.24, 0.1, 0.16), mt(x, y + 0.05 + i*0.012, z, 0, a, 0)]);
+    else if(q.k === 'tape') P.push([STEEL, new THREE.TorusGeometry(0.1, 0.045, 7, 14), mt(x, y + 0.08, z, l + 1.2, a, 0)]);
+    else if(q.k === 'fold') P.push([['#7fb4ff', '#ffffff', '#ff9be0'][i%3], bx(0.32, 0.07, 0.26), mt(x*0.8, y + 0.03 + (i%3)*0.07, z*0.8, 0, l, 0)]);
+    else if(q.k === 'stick') P.push([STEEL, bx(0.03, 0.4, 0.02), mt(x, y + 0.1, z, l*0.6, a, l*0.6)], [STEEL, new THREE.SphereGeometry(0.055, 8, 6), mt(x - Math.sin(l*0.6)*0.2, y + 0.31, z, l, a, l, 1, 1.4, 0.4)]);
+    else if(q.k === 'broc') P.push(['#8cc06a', cyl(0.035, 0.05, 0.2, 7), mt(x, y + 0.05, z)], [q.c, ballGeo(0.11, 7), mt(x, y + 0.2, z)], ['#3a9c55', ballGeo(0.08, 7), mt(x + 0.07, y + 0.17, z + 0.04)]);
+    else P.push([alt, ballGeo(0.085, 7), mt(x, y + 0.05, z)], [q.c, cyl(0.03, 0.05, 0.14, 7), mt(x, y + 0.14, z, l, 0, l)]);
+  }
+  const g = carOf(P), map = textTexture(`${q.e} ${q.n}`, { w: 512, h: 150, bg: '#fff6e0', fg: '#4a2f1c', border: '#a87c48', font: `bold ${q.n.length > 9 ? 50 : 66}px system-ui, sans-serif` }), mat = new THREE.MeshBasicMaterial({ map });
+  for(const s of [-1, 1]){ const b = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.25), mat); b.position.set(s*(W/2 + 0.004), 0.25, 0); b.rotation.y = s*Math.PI/2; g.add(b); const c = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.23), mat); c.position.set(0, 0.25, s*(D/2 + 0.006)); c.rotation.y = s > 0 ? 0 : Math.PI; g.add(c); }
+  return g;
+}
 function buildWagon(){
   const P = [], L = 9.2, H = 0.85;
   wagonBody(P, L, H, '#a8713f', '#6d4526', PINE);
@@ -357,15 +381,17 @@ function buildTrain(Mtn){
   TR.engine = engine;
   for(const [c] of TR.cars) SCN.root.add(c);
   // every present has its own place in the wagon, down either side, with room for the pup between
-  TR.gifts = Mtn.pallets.map((p, k) => {
-    const g = giftMesh(p.present), sc = Math.min(1, 0.76/p.present.size);
+  // ...and so has the box of something useful that the control box puts there instead
+  const place = (g, sc, k, key) => {
     g.scale.setScalar(sc);
     g.position.set(k%2 ? 0.82 : -0.82, 1.14, 3.95 - Math.floor(k/2)*1.12);
     g.rotation.y = ((k*37)%7 - 3)*0.06;
     g.visible = false;
     wagon.add(g);
-    return { g, sc, pos: g.position.clone(), yaw: g.rotation.y, key: presentKey(p.side, p.id) };
-  });
+    return { g, sc, pos: g.position.clone(), yaw: g.rotation.y, key };
+  };
+  TR.gifts = Mtn.pallets.map((p, k) => place(giftMesh(p.present), Math.min(1, 0.76/p.present.size), k, presentKey(p.side, p.id)))
+    .concat(Mtn.pallets.map((p, k) => place(supplyMesh(SUPPLIES[k%SUPPLIES.length], k), 1, k, supplyKey(presentKey(p.side, p.id)))));
   const map = SCN.spray.pts.material.map;
   for(let i = 0; i < 34; i++){
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, color: '#ffffff' }));
@@ -504,12 +530,12 @@ function updateTrain(S, dt, t){
     }
   }
   if(TR.box){
-    const on = S.depot.size >= S.M.pallets.length && S.gunners.length > 1;
+    const on = trainLoad(S) >= S.M.pallets.length && S.gunners.length > 1;
     TR.box.lev.rotation.x = lerp(TR.box.lev.rotation.x, on ? 1.1 : -0.7, Math.min(1, dt*9));
     TR.box.lamp.material.color.set(on ? '#4fe07a' : Math.sin(t*3) > 0 ? '#ff4a3b' : '#5a1f1a');
   }
-  if(!S.ride) for(const o of TR.gifts) o.g.visible = S.depot.has(o.key);          // (once it's rolling, ski-mission.js knows who has what)
-  const n = S.ride ? S.ride.m.left.length : S.depot.size;
+  if(!S.ride) for(const o of TR.gifts) o.g.visible = S.depot.has(o.key) || S.supplies.has(o.key);          // (once it's rolling, ski-mission.js knows who has what)
+  const n = S.ride ? S.ride.m.left.length : trainLoad(S);
   if(TR.count !== n){
     TR.count = n;
     const full = n >= MISSION.need;

@@ -13,7 +13,10 @@ import { makeMission, stepMission, deckAt } from './mission.js';
 
 const ALL_PRESENTS = TRAILS.reduce((n, sd) => n + PRESENTS[sd.key].length, 0);
 function presentKey(side, id){ return TRAILS[side].key + ':' + id; }
-function trainReady(S){ return S.depot.size >= MISSION.need && S.gunners.length > 0; }
+/* what's aboard: presents, and whatever the control box put in the empty places */
+function trainLoad(S){ return S.depot.size + S.supplies.size; }
+function supplyKey(key){ return 'x:' + key; }
+function trainReady(S){ return trainLoad(S) >= MISSION.need && S.gunners.length > 0; }
 
 function makeTrain(){ return { state: 'station', z: TRAIN.rear, v: 0, t: 0 }; }
 /* a point `ahead` metres along the line from the back of the train */
@@ -75,22 +78,42 @@ function canBoardTrain(S){
 /* on the back. Whatever was on the leash stays behind (sim.js lets go of it first). */
 function boardTrain(S){
   const d = S.dog;
-  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, u: TRAIN.perch, v: 0, way: 1, m: makeMission(S) };
+  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, u: TRAIN.perch, v: 0, goal: 5, wait: 0, mate: 0, yap: 0, m: makeMission(S) };
   S.wild.list.length = 0; S.trick = null; S.airTricks = [];
 }
-/* Up and down the cars. Forward goes towards whichever end of the train the pup's more or less
-   facing (and, looking straight out to the side, whichever way it was going already); back is back. */
+/* The pup's in charge of the pup. Somebody climbing about on the presents, or hanging on: run to him
+   and bark. A skier flat on their back: go and dig. Nobody: stroll about, stop, have a look.
+   Returns where it wants to be, how fast, and whoever it has its eye on. */
+const _task = {};
+function guardThink(S, dt){
+  const R = S.ride, m = R.m;
+  let best = null, bs = 1e9;
+  if(m.state === 'run') for(const f of m.foes){
+    if(f.state !== 'wagon' && f.state !== 'hang' && f.state !== 'leap') continue;
+    const q = (f.state === 'wagon' ? 0 : 5) + Math.abs(f.u - R.u)*0.6 - (f.id === R.mate ? 3 : 0);
+    if(q < bs){ bs = q; best = f; }
+  }
+  R.mate = best ? best.id : 0;
+  _task.foe = best; _task.sp = MISSION.trot;
+  if(best){
+    _task.u = best.u;
+    const near = Math.abs(best.u - R.u) < MISSION.shake*0.6 && best.state !== 'leap';
+    R.yap = near && m.shakeCd <= 0 ? R.yap + dt : 0;
+    if(R.yap > MISSION.yap){ R.yap = 0; R.barked = true; tEmit(S, 'bark', { x: S.dog.x, z: S.dog.z }); }
+    return _task;
+  }
+  R.yap = 0;
+  if(m.state === 'run' && S.gunners.some((g, i) => m.down[i] > 0)){ _task.u = TRAIN.snowAt; return _task; }
+  if(Math.abs(R.goal - R.u) < 0.3 && (R.wait -= dt) <= 0){ R.goal = lerp(1.2, 25.5, Math.random()); R.wait = 1.5 + Math.random()*2.5; }
+  _task.u = R.goal; _task.sp = MISSION.stroll;
+  return _task;
+}
 function stepRide(S, inp, dt){
   const R = S.ride, d = S.dog, T = S.train, m = R.m;
   R.t += dt;
-  const aboard = R.t >= 0.55, c = Math.cos(m.aim);
-  if(Math.abs(c) > 0.3) R.way = c > 0 ? 1 : -1;
-  // looking out to the side at the end of the train, the next press goes back the other way
-  else if(inp.run && !R.held && (R.u <= TRAIN.walk[0] && R.way < 0 || R.u >= TRAIN.walk[1] && R.way > 0)) R.way *= -1;
-  R.held = !!inp.run;
-  const go = !aboard ? 0 : inp.whoa ? -R.way : inp.run || inp.sprint ? R.way : 0;
-  const want = go*(inp.sprint ? MISSION.trot : MISSION.walk);
-  R.v += clamp(want - R.v, -34*dt, 34*dt);
+  const aboard = R.t >= 0.55, w = guardThink(S, dt), gap = w.u - R.u;
+  const want = !aboard ? 0 : Math.abs(gap) < 0.15 ? 0 : clamp(gap*5, -w.sp, w.sp);
+  R.v += clamp(want - R.v, -30*dt, 30*dt);
   R.u = clamp(R.u + R.v*dt, TRAIN.walk[0], TRAIN.walk[1]);
   if(R.u === TRAIN.walk[0] && R.v < 0 || R.u === TRAIN.walk[1] && R.v > 0) R.v = 0;
   const p = trainPoint(S.M, T, R.u), yaw = Math.atan2(p.dx, 1), D = deckAt(R.u, _deck), y = p.y + D.y, x = p.x + D.l;
@@ -103,12 +126,12 @@ function stepRide(S, inp, dt){
     d.air = true; d.vy = 3*(1 - 2*u); d.speed = 0;
   }else{
     d.x = x; d.z = p.z; d.y = y; d.air = false; d.speed = Math.abs(R.v); d.vy = 0;
-    // nose the way it's walking; standing still, the way it's looking
-    const face = d.speed > 0.6 ? yaw + (R.v > 0 ? 0 : Math.PI) : m.state === 'run' ? yaw + m.aim : yaw + 1.3;
+    // nose the way it's going; standing still, at whoever it's barking at, or out over the side
+    const face = d.speed > 0.6 ? yaw + (R.v > 0 ? 0 : Math.PI) : w.foe ? Math.atan2(w.foe.x - d.x, w.foe.z - d.z) : m.state === 'run' ? yaw + Math.sin(R.goal*9)*1.8 : yaw + 1.3;
     d.yaw += clamp(angDiff(face, d.yaw), -11*dt, 11*dt);
   }
   d.vx = p.dx*T.v; d.vz = T.v;
   stepMission(S, inp, dt);
 }
 
-export { ALL_PRESENTS, presentKey, trainReady, makeTrain, trainPoint, dropOff, stepTrain, collideTrain, canBoardTrain, boardTrain, stepRide };
+export { ALL_PRESENTS, presentKey, supplyKey, trainLoad, trainReady, makeTrain, trainPoint, dropOff, stepTrain, collideTrain, canBoardTrain, boardTrain, stepRide };
