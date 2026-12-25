@@ -189,10 +189,9 @@ body[data-screen="play"] #speedFx, body[data-screen="play"] #flash{display:block
   text-shadow:0 2px 6px rgba(20,40,70,.6); pointer-events:none; display:none;}
 #destArrow small{display:block; font-size:11px; font-weight:800; color:#fff;}
 
-#tSteer .up{position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:11px; font-weight:900;
+#tSteer .up{position:absolute; left:50%; top:1px; transform:translateX(-50%); font-size:11px; font-weight:900;
   letter-spacing:.06em; color:var(--dim); pointer-events:none;}
 #tSteer.fwd{background:rgba(255,190,120,.7);}
-#tSprint{background:rgba(255,210,63,.75);}
 
 /* ---------------- combo, stars ---------------- */
 #combo{left:50%; transform:translateX(-50%); top:calc(66px + var(--safe-t)); width:118px; text-align:center; display:none; pointer-events:none;
@@ -232,7 +231,7 @@ body.touch #unclipBtn{bottom:calc(136px + var(--safe-b));}
 #splat.on{animation:splat 1.4s ease-in;}
 @keyframes splat{0%{opacity:.95; transform:none;} 60%{opacity:.8;} 100%{opacity:0; transform:translateY(12%);}}
 #tMush .th{display:none; line-height:1.15;}
-body.riding #tMush .go, body.riding #tSprint, body.riding #tJump{display:none;}
+body.riding #tMush .go, body.riding #tJump{display:none;}
 body.riding #tMush .th{display:block;}
 body.riding .noRide, body.riding #mStam, body.riding #tSteer .up{display:none;}
 @media (max-width:1100px){ body.riding #status{max-width:46vw;} }
@@ -252,15 +251,27 @@ body[data-screen="lift"] #results{background:none; justify-content:flex-start; p
 #runTag:empty{display:none;} #runTag.free{background:rgba(138,63,208,.75);}
 #mStam.charge i{animation:charge .6s ease-out;}
 @keyframes charge{0%{box-shadow:0 0 0 0 rgba(255,210,63,1); transform:scaleY(1.9);} 100%{box-shadow:0 0 0 14px rgba(255,210,63,0); transform:none;}}
-/* where the snowballs are going */
-#aim{position:fixed; width:0; height:0; display:none; pointer-events:none; z-index:6;}
-#aim i{position:absolute; left:-46px; top:-46px; width:92px; height:92px; border-radius:50%; border:4px solid rgba(255,255,255,.9); box-shadow:0 0 0 2px rgba(29,43,69,.45), inset 0 0 0 2px rgba(29,43,69,.35); transition:transform .12s, border-color .1s;}
-#aim i::before, #aim i::after{content:''; position:absolute; background:rgba(255,255,255,.95); box-shadow:0 0 2px rgba(29,43,69,.8);}
-#aim i::before{left:50%; top:-14px; bottom:-14px; width:3px; margin-left:-1.5px; -webkit-mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
-#aim i::after{top:50%; left:-14px; right:-14px; height:3px; margin-top:-1.5px; -webkit-mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px)); mask:linear-gradient(90deg,#000 24px,transparent 24px calc(100% - 24px),#000 calc(100% - 24px));}
-#aim.lock i{border-color:#ff3b3b; transform:scale(1.12);}
 #tSteer .lk{display:none; position:absolute; left:50%; top:4px; transform:translateX(-50%); font-size:11px; font-weight:900; color:var(--dim); white-space:nowrap;}
 body.riding #tSteer .lk{display:block;}
+#tMush small{display:block; font-size:9.5px; font-weight:800; letter-spacing:0; opacity:.95;}
+#tMush.sprint{background:#ffd23f; color:var(--ink);}
+body.riding #tSteer .lk{top:1px;}
+body.riding #status{left:56%;}
+/* on the train the bark is the trigger: big, and lit up when there's someone to set them on */
+body.riding #tBark{width:112px; height:112px; font-size:20px; background:rgba(255,255,255,.8);}
+body.riding #tMush{width:84px; height:84px; font-size:15px;}
+body.riding #tBark.fire{background:#ff3b30; color:#fff;}
+@media (max-height:520px){ body.riding #tBark{width:88px; height:88px; font-size:16px;} body.riding #tMush{width:66px; height:66px; font-size:12px;} }
+/* the sight: dead centre, because that's where the snowball goes */
+#aim{position:fixed; left:50%; top:50%; width:0; height:0; pointer-events:none; display:none; z-index:5; color:#fff;}
+#aim i{position:absolute; left:-23px; top:-23px; width:46px; height:46px; box-sizing:border-box; border:3px solid currentColor; border-radius:50%; filter:drop-shadow(0 0 2px rgba(10,20,45,.9));
+  background:radial-gradient(circle, currentColor 0 2.5px, transparent 3px), linear-gradient(currentColor,currentColor) 50% 0/3px 10px no-repeat, linear-gradient(currentColor,currentColor) 50% 100%/3px 10px no-repeat, linear-gradient(currentColor,currentColor) 0 50%/10px 3px no-repeat, linear-gradient(currentColor,currentColor) 100% 50%/10px 3px no-repeat;}
+#aim.on{color:#ff3b30;} #aim.off{color:#aab4c4; opacity:.7;}
+#aim i.hit{animation:aimHit .28s ease-out;}
+@keyframes aimHit{0%{transform:scale(1.7) rotate(45deg); color:#ffd23f;} 100%{transform:none;}}
+#ammo{position:absolute; top:32px; left:0; transform:translateX(-50%); white-space:nowrap; font:800 13px system-ui,sans-serif; letter-spacing:1px; color:rgba(255,255,255,.28); background:rgba(20,32,62,.62); border-radius:10px; padding:1px 8px 2px;}
+#ammo b{color:#fff;}
+#aim.off #ammo{color:#ffd23f;}
 
 </style>
 </head>
@@ -305,23 +316,24 @@ body.riding #tSteer .lk{display:block;}
         <details id="howTo">
           <summary>How to play</summary>
           <ul>
-            <li>You start as just the <b>pup</b>. The skiers at the summit are off doing their own thing: <b>bark</b> near one and they stop, then run up to clip them on. The empty <b>sled</b> is out front, and each trail's <b>presents</b> are on pallets by its start gate. Or leave by any gate on your own. Pulling something scores <b>×1.5</b>. Changed your mind? <b>Let go</b> (U) while you're still up there.</li>
+            <li>Hold <b>MUSH</b> (or ↑, or push the pad up) to run. <b>Tap it, then hold it, to sprint</b>.</li>
+            <li>You start as just the <b>pup</b>. The skiers at the summit are off doing their own thing: <b>bark</b> near one and they stop, then run up to clip them on. The empty <b>sled</b> is out front, and each trail's <b>presents</b> are on pallets by its start gate. Or leave by any gate on your own. Pulling something scores <b>×1.5</b>. Change your mind as often as you like until you pass under a gate: run up to a different one to <b>swap</b>, or <b>Go solo</b> (U). Come back up through a gate and that run is cancelled, so you can choose again.</li>
             <li><b>🎁 Presents</b>: there are fifteen, three for each trail. Strap <b>up to four</b> on one sled by running from pallet to pallet: the weights add up, so a big stack is hard to turn and tips over sooner. Pull up beside the <b>🚂 train's wagon</b> in the village to hand them over. Each is worth <b>×1.5</b> down its own trail. Your count is saved.</li>
             <li>With at least <b>8 presents</b> aboard, and <b>a skier</b> brought down too, the train is ready. Pull the skier up beside the <b>❄️ snowball wagon</b> and they climb in. Bring a <b>second skier</b> and they throw twice as fast. Then <b>jump</b> on the back to set off. It won't leave without you.</li>
-            <li><b>🏠 Defend the train</b> all the way to the orphanage at the bottom of the mountain. <b>Hold your finger</b> (or the mouse) where you want the snowballs to go, and slide it to change your aim. Near the left or right edge of the screen, the view turns that way; the pad (←/→) looks around too. <b>THROW</b> (Space) goes for whoever is nearest the middle. <b>Bark</b> (B) shakes them off the wagon, but the pup needs six seconds to get its breath back. If one runs off with a present, hit him before he reaches the trees and it's saved. 🎥 (C) swings round to the worst of the trouble.</li>
+            <li><b>🏠 Defend the train</b> all the way to the orphanage at the bottom of the mountain. You're the pup, and the lookout. <b>Aim</b> with the pad or by dragging the screen (mouse or arrow keys), and hold <b>BARK</b> (click, Space or B) to have your skiers throw <b>exactly where the sight is</b>. Nothing's guided: snowballs take a moment to arrive, so <b>aim ahead</b> of anyone running, and don't waste them, since a skier only has five ready and rolling more takes time. <b>WALK</b> (W/S) goes up and down the cars. Bigfoots who <b>hang on the sides or the back</b> slow the train: two snowballs each. A skier who's <b>hit</b> is out of it for a few seconds, less if the pup stands by to <b>dig them out</b>. Get <b>right up close</b> to a Bigfoot and a bark makes him let go by itself, once every five seconds. If one runs off with a present, hit him before he reaches the trees and it's saved. A 🦶 arrow points at someone out of sight: press it to turn that way. Get there in good time for a bonus.</li>
             <li><b>⏱ Times</b>: stay on the trail you set off down, all the way to the village, and it counts for that trail's best time. Take a short cut or change trails and it's a <b>freestyle</b> time instead. Signs show each trail's mark, and where trails meet, an arrow for each.</li>
             <li>What's on the leash follows only while the leash is <b>tight</b>. Slack, it droops. Tight, it snaps straight and <b>vibrates like a string</b>, harder the harder you pull. If it shakes wildly and turns <b style="color:#e2343b">red</b>, they're towing <i>you</i>, and the clip is about to go.</li>
             <li>Every trail ends in the village. <b class="k">◆ Black</b> goes straight down; the <b class="b">■ Blues</b> and <b class="g">● Green</b> wrap round the mountain and cross on the way. Look out for <b>narrow chutes</b>, <b>uphills</b> your pup has to haul over, and <b>islands of trees</b> to go round. <b style="color:#c2571a">▲ Backcountry</b> has no gates, and Bigfoots.</li>
             <li>Past the finish: ski to the <b>🚡 lift</b> to ride back up, or on into <b style="color:#8a3fd0">∞ The Endless</b>, a valley that never stops. It starts out gentle and ends up as steep as the black, with more and more <b>Bigfoots</b> the further you go. The first to catch you throws you further down. The second throws you all the way back to the lift.</li>
-            <li><b>Bigfoot</b>: sprint, hit a boost pad, or bark to make him flinch.</li>
+            <li><b>Bigfoot</b>: sprint, hit a boost pad, or bark to make him flinch. He throws <b>snowballs</b> too: steer clear of the red ring on the snow, or bark to burst one. Lose your skier or sled and he'll stand and gloat; bark, and he goes.</li>
             <li><b>Jumps</b>: press jump as your pup takes the ramp to go higher. Press it again <b>in the air</b> for a trick. Don't start one too low.</li>
             <li><b>Animals</b> bolt down the trail through the next few gates. At first they're faster than you; hang on, and they tire. Tag one before it darts into the trees and your <b>sprint</b> is fully charged. <b>🦴 Bones</b> top it up a little, golden ones all the way.</li>
             <li>Gates, tricks, tags and close calls build your <b>combo</b>, up to x5. A wipeout or a missed gate ends it. Cutting through the trees is slower, but fresh <b>powder</b> pays.</li>
             <li><b>🧊 Ice</b> has no grip: line up before it. <b>Orange chevrons</b> are boost pads. Each trail hides three <b>golden bones</b>.</li>
             <li>Fallen skier? Run back and <b>lick them up</b>. <b>Bark</b> makes the skier brake, and scares off the wolves on Wolf's Drop.</li>
-            <li>An empty sled can be <b>ridden</b>: jump on, and hold forward to <b>push</b> it. It only coasts by itself. Jump with a direction held to get off; jump with nothing held and you land back on it.</li>
+            <li>An empty sled can be <b>ridden</b>: jump on, and hold forward to <b>go</b>: the pup pushes off, hops aboard, and the hill does the rest, faster than anything else on the mountain. Let go and it only glides. Jump with a direction held to get off; jump with nothing held and you land back on it.</li>
           </ul>
-          <p class="keys"><b>Keys:</b> hold ↑ to run · Shift sprint · ←/→ steer · ↓ whoa · Space jump / trick · B bark · U let go of the leash (summit) · C camera · P pause · M mute</p>
+          <p class="keys"><b>Keys:</b> hold ↑ to run · tap ↑ then hold it to sprint · ←/→ steer · ↓ whoa · Space jump / trick · B bark · U let go of the leash (summit) · C camera · P pause · M mute</p>
         </details>
       </section>
     </div>
@@ -355,9 +367,9 @@ body.riding #tSteer .lk{display:block;}
   <div id="foeL" class="foeArrow"></div>
   <div id="foeR" class="foeArrow"></div>
   <div id="splat"></div>
-  <div id="aim"><i></i></div>
+  <div id="aim"><i></i><span id="ammo"></span></div>
   <div id="cargo"></div>
-  <button id="unclipBtn">✂ Let go of the leash</button>
+  <button id="unclipBtn">🐾 Go solo</button>
 </div>
 <div id="speedFx"></div>
 <div id="flash"></div>
@@ -365,14 +377,13 @@ body.riding #tSteer .lk{display:block;}
 
 <!-- TOUCH: steer pad left, pup commands right -->
 <div id="touchCtl">
-  <div id="tSteer"><span>◀</span><b class="up">▲ run</b><b class="lk">👀 look around</b><div class="knob">🐾</div><span>▶</span></div>
+  <div id="tSteer"><span>◀</span><b class="up">▲ run</b><b class="lk">▲▼ ◀▶ aim</b><div class="knob">🐾</div><span>▶</span></div>
   <div id="tBtns">
     <div class="tcol">
       <button class="tbtn" id="tBark">BARK</button>
       <button class="tbtn" id="tJump">JUMP</button>
     </div>
-    <button class="tbtn" id="tSprint">SPRINT</button>
-    <button class="tbtn big" id="tMush"><span class="go">MUSH</span><span class="th">❄️<br>THROW</span></button>
+    <button class="tbtn big" id="tMush"><span class="go">MUSH<small>tap + hold: sprint</small></span><span class="th">WALK</span></button>
   </div>
 </div>
 
@@ -386,7 +397,7 @@ body.riding #tSteer .lk{display:block;}
       <button class="btn" id="muteBtn">🔊 Sound: <b id="muteName">On</b></button>
       <button class="btn" id="quitBtn">Main menu</button>
     </div>
-    <p class="keys">hold ↑ to run · Shift sprint · ←/→ steer · ↓ whoa · Space jump / trick · B bark</p>
+    <p class="keys">hold ↑ to run · tap, then hold, to sprint · ←/→ steer · ↓ whoa · Space jump / trick · B bark</p>
   </div>
 </div>
 
@@ -1613,6 +1624,7 @@ const STEP_SURFACES = {
   wood:  {hz:1150, q:2.4, d:0.090, b:260, be:150, n:0.26, bg:0.18}, // hollow, resonant
   sand:  {hz:1500, q:0.4, d:0.130, b:0,   be:0,   n:0.22, bg:0.00}, // dull, no tail at all
   paved: {hz:2350, q:1.2, d:0.050, b:240, be:150, n:0.24, bg:0.13}, // tarmac: short, dry tap
+  snow:  {hz:1420, q:0.8, d:0.110, b:170, be:105, n:0.36, bg:0.10}, // packed snow: a soft, close crunch
   water: {hz:1050, q:0.5, d:0.160, b:0,   be:0,   n:0.34, bg:0.00}, // splash: low hiss, long tail
   // railway ballast: crushed stone under the sleepers -- a coarser, louder crunch than
   // trail gravel, with a little of the sleeper's wooden knock in the head
@@ -2249,9 +2261,10 @@ const SKI = {
   crashSpeed: 5.5,       // hitting a tree or rock faster than this means a tumble
   hardLanding: 19,       // m/s INTO the landing slope (along its normal) that ends in a tumble
   // ---------------------------------------------------------------- dog
-  dogTau: 0.2,           // s to close a speed gap when unconstrained
-  dogCoast: 0.45,        // s to come to a stop after forward is let go
-  dogGrip: 10,           // 1/s: how hard the paws kill sideways slide -- the pup goes where it points
+  dogTau: 0.13,          // s to close a speed gap when unconstrained
+  dogCoast: 0.24,        // s to come to a stop after forward is let go
+  dogFree: 1.5,          // quicker off the mark, and quicker to stop, with nothing tugging on the leash
+  dogGrip: 14,           // 1/s: how hard the paws kill sideways slide -- the pup goes where it points
   dogPull: 1.2,          // paws dug in: how much of its strength reaches the snow
   // ---------------------------------------------------------------- ice
   iceTau: 1.7,           // s to change speed on ice, paws scrabbling
@@ -2274,9 +2287,12 @@ const SKI = {
   boostTime: 1.7, boostRun: 1.45, boostPush: 7, boostTop: 18,
   // riding an empty sled
   boardReach: 6.6,       // m: jump within a leash-length of the empty sled and you leap onto it
-  rideSteer: 1.6,        // rad/s of lean-steering at a standstill (less at speed)
-  push: 5.2, pushTop: 12,    // m/s2 the pup shoves the sled along with while you hold forward, fading out by this speed
-  rideBrake: 0.35,       // extra friction while the pup drags its paws (down)
+  /* Holding forward: a shove to get going, then the pup's aboard with its head down and the hill
+     does the rest, on waxed runners. Let go and it glides, but gets no faster. */
+  rideMu: 0.3, rideDrag: 0.42, rideGlide: 1.5, rideGrip: 7.5, rideTurnCap: 19,
+  rideSteer: 2.2,        // rad/s of lean-steering at a standstill (less at speed)
+  push: 8, pushTop: 13,    // m/s2 the pup shoves the sled along with while you hold forward, fading out by this speed
+  rideBrake: 0.55,       // extra friction while the pup drags its paws (down)
   hopSide: 4.5,          // m/s sideways when you steer during a hop off
   hopFwd: 4,             // m/s ahead when you hold forward instead (back: the sled goes on without you)
   dogJumpV: 5.6,         // m/s takeoff: ~1.6 m apex, clears rocks, snowmen and the skier
@@ -2347,9 +2363,12 @@ const LIFT = { bottom: { x: 92, z: 966 }, top: { x: 22, z: 60 }, gauge: 1.8, sta
 const FOLK = { jackets: ['#e2453f', '#2f7fd8', '#ffb020', '#2fae5a', '#a259ff'], r0: 17, r1: 60, hear: 17, patience: 11 };
 /* The railway (train.js). The line comes out of the village between the finish arches and runs
    down the endless valley `off` metres to one side of its middle. Car lengths are along the
-   train from the BACK: the open platform you ride on, the present wagon, the engine. */
+   train from the BACK: the open platform you ride on, the snowballs, the presents, the coal, the
+   engine. */
 const TRAIN = { x: 17, start: 920, rear: 931, off: 38,
-  len: 33, perch: 4.4, snowAt: 10.3, wagonAt: 19.2, engineAt: 28.6, deck: 1.25,
+  len: 37, perch: 3.4, snowAt: 10.3, wagonAt: 19.2, tenderAt: 26.3, engineAt: 32.4, deck: 1.25,
+  walk: [0.7, 27.2],             // how far along it the pup can go: the back rail to the top of the coal
+  tank: { x: 24.2, z: 964 },     // the water tower
   reach: 7,                      // m from the back at which a jump gets you aboard
   load: 6.5,                     // m from its wagon at which a present, or a skier, is taken aboard
   accel: 1.6, top: 14, brake: 1.5,
@@ -2359,11 +2378,29 @@ TRAIN.stopZ = TRAIN.home - TRAIN.wagonAt;
 /* Defending the train (mission.js). It leaves once `need` presents and a skier are aboard.
    Gaps (s) between Bigfoots and how many at once run from the first number to the second over
    the journey, about two and three quarter minutes. */
-const MISSION = { need: 8, crew: 2, turn: 1.9, reload: 0.45, ballV: 34, g: 13, cone: 0.3, range: 60,
-  bark: 21, barkCd: 6, rummage: 1.9, away: 27, daze: 1.3, windup: 1.1,
-  first: 6, gap0: 5, gap1: 1.4, max0: 2, max1: 9, calm: 150,
-  rushes: [[0.3, 4], [0.55, 5], [0.8, 7]],      // [how far along, how many]: a gang all at once
+const MISSION = { need: 8, crew: 2,
+  // aiming: rad/s with the pad or the keys (slower when the sight is on somebody), and how far up and down
+  turn: 2.3, tip: 1.25, tipMin: -0.95, tipMax: 0.3, steady: 0.5,
+  eye: { back: 4.3, up: 2.6, side: 0.95 },                       // m: where you look from, over the pup's shoulder
+  // throwing: s between one skier's snowballs, m/s, and the little pile they've got ready
+  reload: 0.5, gap: 0.16, ballV: 31, g: 13, range: 62, ammo: 5, restack: 0.38, restackWait: 0.8, jam: 3,
+  spread: 0.006, heat: 0.013,    // rad: how true they throw, and how much worse for hurrying
+  walk: 5.6, trot: 8.6,          // m/s along the cars, and with MUSH double-tapped
+  barkCd: 0.5,
+  shake: 4.2, shakeCd: 5,        // a bark this close (m) makes him let go; then the pup needs its breath back (s)
+  wary: 2.5,                     // s after getting up that a skier's ready for the next one, and ducks it
+  down: 4, dig: 2.6, digR: 2.4,  // s a skier's out for when hit, and how much quicker with the pup digging them out
+  drag: 0.15, crawl: 0.4,        // of the train's speed, for each one hanging on; and it never quite stops
+  hang: 7, shimmy: 2.2,          // s he hangs there before he starts along the side to the presents, and m/s
+  rummage: 2.4, away: 27, windup: 1.1, pitchGap: [2.6, 4.4],
+  first: 6, gap0: 5.4, gap1: 2.6, max0: 2, max1: 7, calm: 150,
+  rushes: [[0.3, 3], [0.55, 4], [0.8, 6]],      // [how far along, how many]: a gang all at once
+  par: 190, onTime: 500,
   perGift: 250, perHit: 40, perSave: 80, perfect: 1000, ally: 500 };
+
+/* For trying the train out: a little control box, hidden in a clump of trees beside the line. Nose
+   up to it and the wagon is full, with two skiers in the snowballs. */
+const SECRET = { x: 37, z: 951, r: 1.9, trees: 15, ring: [3.2, 9.5] };
 
 /* The mountain itself. Every bearing loses `drop` metres from the summit to the valley; the
    front face does it in steps (grade breakpoints by distance from the plateau, scaled to fit),
@@ -2400,7 +2437,7 @@ const WILD = {
   rabbit:   { label:'Rabbit',   icon:'🐇', speed:8.5, top:13, flee:15, pts:150, turbo:1.25, catchR:1.5, scale:0.8 },
   squirrel: { label:'Squirrel', icon:'🐿️', speed:8, top:12.5, flee:13, pts:120, turbo:1.2,  catchR:1.4, scale:0.95, treeRun:true },
   deer:     { label:'Deer',     icon:'🦌', speed:10.5, top:16.5, flee:24, pts:300, turbo:1.45, catchR:2.0, scale:0.5 },
-  wolf:     { label:'Wolf',     icon:'🐺', speed:13.5, scale:0.62 },
+  wolf:     { label:'Wolf',     icon:'🐺', speed:13.5, scale:0.806 },
   bigfoot:  { label:'Bigfoot',  icon:'🦶', scale:1 },
   summit:   ['rabbit'],
   maxNear: 1,                  // critters (not wolves) about at once: one chase at a time
@@ -2409,7 +2446,7 @@ const WILD = {
   lead: [3.6, 5], leadGap: 13, tire: 0.72,
   spawnEvery: 7,               // s between attempts to add one
   wolfGrab: 1.1,               // s a wolf hangs on the leash before the skier goes down
-  wolfReach: 1.3,              // m from the leash line that counts as grabbing it
+  wolfReach: 1.5,              // m from the leash line that counts as grabbing it
   scarePts: 200,
   teaseNear: 9, teaseFar: 18,  // m: fleeing critters go flat out inside near, wait for you past far
   // Bigfoot: the backcountry only, SIDES[].bigfoots at most per descent, placed by distance
@@ -2420,6 +2457,11 @@ const WILD = {
   endFirst: 170, endGap0: 270, endShrink: 0.86, endGapMin: 50, endMaxAtOnce: 5,
   bigReach: 1.7, bigChase: 10, bigStun: 1.4,
   bigSwingT: 2.4, bigSpin: 11, bigTossPeak: 16,
+  /* ...and he throws snowballs. He slows down to do it and raises an arm first, and a ring on the
+     snow shows where it's coming down, so it can be dodged; or a bark spoils his aim. */
+  ballGap: [2.8, 4.8], ballWind: 0.7, ballNear: 9, ballFar: 42, ballV: 17, ballHit: 1.25,
+  // with your skier or sled off the leash he stands off and gloats instead of trampling them
+  tauntFor: 11, tauntOff: 11, tauntBack: 2.6,
 };
 
 const POINTS = { gate:100, mod:40, air:60, crash:-150, streakEvery:5, golden:250, ownTrail:1.5, comboMax:5, powder:25, powderEvery:25, endEvery:10 };
@@ -2447,7 +2489,7 @@ function pupHandling(size){
   return {
     n,
     run:   8.6 + 2.2*n,            // m/s cruising
-    turn:  2.3 - 0.6*n,            // rad/s at full lock
+    turn:  2.75 - 0.6*n,           // rad/s at full lock
     force: 380 + 420*n,            // N of pull the pup can make
     unhook: 0.8*(380 + 420*n),     // N of being-pulled the clip can stand
   };
@@ -3502,6 +3544,16 @@ function buildMountain(seed = 7){
       M.obstacles.push(ob);
     }
   }
+  /* the clump of trees with the control box in it: open at the back, away from the line */
+  {
+    const [r0, r1] = SECRET.ring;
+    M.obstacles.push({ x: SECRET.x, z: SECRET.z, r: 0.5, kind: 'box', h: 1.4 });
+    M.obstacles.push({ x: TRAIN.tank.x, z: TRAIN.tank.z, r: 1.9, kind: 'tank', h: 8 });
+    for(let i = 0; i < SECRET.trees; i++){
+      const u = (i + 0.5)/SECRET.trees, a = Math.PI/2 + 0.55 + u*(TAU - 1.1), r = lerp(r0, r1, (i*0.618)%1), sz = 0.8 + ((i*0.382)%1)*0.5;
+      M.obstacles.push({ x: SECRET.x + Math.sin(a)*r, z: SECRET.z + Math.cos(a)*r, r: 0.55 + 0.35*sz, kind: 'tree', h: 6.5*sz, sz, tint: (i*0.27)%1 });
+    }
+  }
   for(const ob of M.obstacles) hashAdd(M.obHash, ob, ob.x, ob.z, ob.r);
   return M;
 }
@@ -3855,18 +3907,22 @@ function stepFolk(S, dt){
 }
 
 /* ==== src/ski/mission.js ==== */
-/* Defend the train! The skier rides in a wagon full of snowballs and you do the throwing; the
-   pup stands guard on the back and barks. Bigfoots come out of the woods, run alongside, leap
-   onto the present wagon, rummage, and make off with one:
+/* Defend the train! You are the pup, and the lookout. Walk up and down the cars, look about, and
+   put the sight where you want a snowball to land: BARK, and the skiers in the snowball wagon
+   throw exactly there. Nothing bends in flight, and it takes a snowball most of a second to get
+   anywhere, so for somebody on the move you aim ahead of him; miss, and you've used one of the few
+   they had ready. Bigfoots come out of the woods:
 
-     runner   one snowball. Hit him on the wagon and he's off it; hit him running away and the
-              present flies back aboard
+     runner   runs alongside, jinking, leaps onto the present wagon, rummages, and makes off with
+              one. Hit him running away and the present flies back aboard
+     grabber  hangs off the side, or the back, and digs his heels in: the train slows down for
+              every one of them. Left there he works his way along to the presents. Takes two
+     thrower  stands by the line up ahead, or further on runs along beside you, and throws at the
+              skiers. One who's hit is out of it for a few seconds; the pup can dig them out
      alpha    bigger, slower, takes three
-     thrower  stands by the line up ahead and throws back: a hit leaves your skier wiping snow
-              out of their goggles
 
-   A BARK shakes off whoever is on the wagon, makes everyone near it flinch or drop what they're
-   carrying, and bursts any snowball in the air; then the pup needs a moment to get its breath.
+   Get right up close and a bark also makes him let go by itself, and it bursts any snowball
+   coming in; then the pup needs a moment to get its breath before it can do that again.
 
    Foes live in the train's own terms: `u` metres along it from the back, `l` metres out to the
    side (+ is the uphill side), so they keep pace by default. PURE: ski-mission.js draws it. */
@@ -3875,9 +3931,10 @@ function stepFolk(S, dt){
 
 
 function makeMission(S){
-  const left = [...S.depot];
-  return { state: 'run', t: 0, aim: -0.5, rush: 0, cool: 0, daze: 0, next: MISSION.first, n: 0, nextId: 1, target: 0,
-    foes: [], balls: [], left, total: left.length, who: 0, face: [-0.5, -0.5], lost: 0, hits: 0, saves: 0, thrown: 0, unloaded: 0, unT: 0, z0: S.train.z, score: 0, stars: [false, false, false] };
+  const left = [...S.depot], n = Math.max(1, S.gunners.length);
+  return { state: 'run', t: 0, aim: -0.7, tip: -0.2, sight: { x: 0, y: 0, z: 0, d: 0, on: 0, near: 9 }, rise: 0, fireWait: 0, idle: 0, stack: 0, jam: false, ammo: n*MISSION.ammo, full: n*MISSION.ammo, heat: 0,
+    cools: [0, 0], down: [0, 0], safe: [0, 0], shakeCd: 0, rush: 0, next: MISSION.first, n: 0, nextId: 1, target: 0, hang: 0,
+    foes: [], balls: [], left, total: left.length, who: 0, face: [-0.5, -0.5], lost: 0, hits: 0, saves: 0, thrown: 0, landed: 0, unloaded: 0, unT: 0, z0: S.train.z, time: 0, score: 0, stars: [false, false, false] };
 }
 function mEmit(S, type, extra){ S.events.push(Object.assign({ type }, extra || {})); }
 /* how far along the journey, 0..1 */
@@ -3889,24 +3946,47 @@ function trainSpot(S, u, l, out){
   out.x = p.x + l; out.z = z; out.rail = p.y; out.yaw = Math.atan2(p.dx, 1);
   return out;
 }
-const _ms = {}, _mg = {};
-/* the middle of the snowball wagon; with `i`, where skier i of the crew stands in it */
-function gunnerSpot(S, out, i){ trainSpot(S, TRAIN.snowAt + (i == null || S.gunners.length < 2 ? 0 : i ? 0.75 : -0.75), 0, out); out.y = out.rail + TRAIN.deck + 0.55; return out; }
+const _ms = {}, _mg = {}, _mb = {};
+/* the skiers' side of the snowball wagon; with `i`, where skier i of the crew stands in it */
+function gunnerSpot(S, out, i){ trainSpot(S, TRAIN.snowAt + (i == null || S.gunners.length < 2 ? 0 : i ? 0.75 : -0.75), -0.55, out); out.y = out.rail + TRAIN.deck + 0.55; return out; }
+
+/* Where the pup's feet go, `u` metres along the train: down the middle of the platform, over the
+   plate, along the planks beside the snowballs, between the presents, and up onto the coal.
+   `y` is above the rail, `l` out to the side, `dy` the slope of it. */
+const DECK = [[0, 1.25, 0], [5.9, 1.25, 0], [6.7, 1.3, 0.1], [7.6, 1.82, 0.62], [13, 1.82, 0.62], [13.9, 1.3, 0.1], [14.7, 1.15, 0], [23.5, 1.15, 0], [25.2, 2.62, 0], [40, 2.62, 0]];
+function deckAt(u, out){
+  let i = 0;
+  while(i < DECK.length - 2 && u > DECK[i + 1][0]) i++;
+  const [a, b] = [DECK[i], DECK[i + 1]], f = clamp((u - a[0])/(b[0] - a[0]), 0, 1), e = f*f*(3 - 2*f);
+  out.y = lerp(a[1], b[1], e); out.l = lerp(a[2], b[2], e); out.dy = (b[1] - a[1])/(b[0] - a[0])*6*f*(1 - f);
+  return out;
+}
 
 function placeFoe(S, f, dt){
   const px = f.x, py = f.y, pz = f.z;
   trainSpot(S, f.u, f.l, _ms);
   f.x = _ms.x; f.z = _ms.z;
-  const ground = groundAt(S.M, f.x, f.z), deck = _ms.rail + TRAIN.deck + 0.5;
-  f.y = f.state === 'wagon' ? deck : f.state === 'leap' ? lerp(f.y0, deck, f.k) + Math.sin(f.k*Math.PI)*2.4
+  const ground = groundAt(S.M, f.x, f.z), deck = _ms.rail + TRAIN.deck + 0.5, rung = _ms.rail + 0.35;
+  f.y = f.state === 'wagon' ? deck : f.state === 'hang' ? rung + (f.hop || 0) : f.state === 'leap' ? lerp(f.y0, f.spot ? rung : deck, f.k) + Math.sin(f.k*Math.PI)*(f.spot ? 1.2 : 2.4)
       : f.state === 'off' ? lerp(deck, ground, Math.min(1, f.k)) + Math.sin(Math.min(1, f.k)*Math.PI)*1.5 : ground + (f.hop || 0);
   if(px != null && dt > 0){ f.vx = (f.x - px)/dt; f.vy = (f.y - py)/dt; f.vz = (f.z - pz)/dt; }else f.vx = f.vy = f.vz = 0;
 }
+const GRIPS = [{ u: -0.75, l: 0.75, s: 0 }, { u: -0.75, l: -0.75, s: 0 }, ...[-1, 1].flatMap(s => [2.4, 7.6, 12.6, 17, 21.6, 26.2].map(u => ({ u, l: s*1.85, s })))];
 function spawnFoe(S, kind){
   const m = S.ride.m, side = Math.random() < 0.55 ? -1 : 1;
-  const f = { id: m.nextId++, kind, side, state: 'run', t: 0, k: 0, hp: kind === 'alpha' ? 3 : 1, sc: kind === 'alpha' ? 1.4 : 0.95 + Math.random()*0.15,
-    u: TRAIN.wagonAt + 14 + Math.random()*26, l: side*(32 + Math.random()*6), to: TRAIN.wagonAt + (Math.random() - 0.5)*6, gift: null, flinch: 0, ph: Math.random()*6 };
-  if(kind === 'thrower'){ f.state = 'wait'; f.u = 92; f.l = side*(8.5 + Math.random()*3); f.threw = false; }
+  const f = { id: m.nextId++, kind, side, state: 'run', t: 0, k: 0, hp: kind === 'alpha' ? 3 : kind === 'grabber' ? 2 : 1, sc: kind === 'alpha' ? 1.4 : 0.95 + Math.random()*0.15,
+    u: TRAIN.wagonAt + 14 + Math.random()*26, l: side*(32 + Math.random()*6), to: TRAIN.wagonAt + (Math.random() - 0.5)*6, toL: side*0.55, gift: null, spot: null, flinch: 0, jink: 0, jinkT: 0, ph: Math.random()*6 };
+  if(kind === 'thrower'){
+    if(missionAt(S) > 0.4 && Math.random() < 0.6){ f.state = 'pace'; f.to = TRAIN.snowAt + (Math.random() - 0.3)*16; f.pl = 11 + Math.random()*6; f.nextBall = 1.2; }
+    else{ f.state = 'wait'; f.u = 92; f.l = side*(8.5 + Math.random()*3); f.threw = false; }
+  }
+  if(kind === 'grabber'){
+    // somewhere nobody else is hanging: the back rail, or the side of one of the cars
+    const free = GRIPS.filter(g => !m.foes.some(q => q.spot === g && q.state !== 'tumble')), mine = free.filter(g => g.s === side || !g.s);
+    const g = mine.length ? mine[Math.floor(Math.random()*mine.length)] : null;
+    if(g){ f.spot = g; f.to = g.u; f.toL = g.l; if(!g.s) f.u = -6 - Math.random()*10; }
+    else f.kind = 'runner';
+  }
   placeFoe(S, f, 0);
   m.foes.push(f);
   mEmit(S, 'foe', { kind, x: f.x, z: f.z });
@@ -3927,62 +4007,94 @@ function hitFoe(S, f){
   f.hp--;
   if(f.hp <= 0){ knockFoe(S, f, 'ball'); return; }
   f.flinch = 0.55;
+  if(f.state === 'hang') f.t = Math.max(0, f.t - 2);
   mEmit(S, 'foeHit', { x: f.x, y: f.y, z: f.z, kind: f.kind, how: 'ball', down: false });
 }
 function guardBark(S){
-  const m = S.ride.m;
+  const m = S.ride.m, u = S.ride.u;
+  if(m.shakeCd > 0) return 0;
   let n = 0;
   for(const f of m.foes){
-    if(f.state === 'tumble' || Math.hypot(f.u - TRAIN.perch, f.l) > MISSION.bark) continue;
+    if(f.state === 'tumble' || f.state === 'wait' || f.state === 'pace' || Math.hypot(f.u - u, f.l) > MISSION.shake) continue;
     n++;
     if(f.kind === 'alpha' && f.hp > 1){
       // it takes more than that: he lets go, and comes again
       f.hp--; f.flinch = 1.2;
-      if(f.state === 'wagon' || f.state === 'leap'){ f.state = 'run'; f.l = f.side*7; }
+      if(f.state === 'wagon' || f.state === 'leap' || f.state === 'hang'){ f.state = 'run'; f.l = f.side*7; }
       mEmit(S, 'foeHit', { x: f.x, y: f.y, z: f.z, kind: f.kind, how: 'bark', down: false });
-    }else if(f.state === 'wagon' || f.gift) knockFoe(S, f, 'bark');
+    }else if(f.state === 'wagon' || f.state === 'leap' || f.state === 'hang' || f.gift) knockFoe(S, f, 'bark');
     else{ f.flinch = 1.8; if(f.state === 'run') f.back = 1.2; }
   }
-  for(const b of m.balls) if(b.foe){ b.life = 0; n++; mEmit(S, 'splat', { x: b.x, y: b.y, z: b.z }); }
+  for(const b of m.balls) if(b.foe && Math.hypot(b.x - S.dog.x, b.z - S.dog.z) < 12){ b.life = 0; n++; mEmit(S, 'splat', { x: b.x, y: b.y, z: b.z }); }
+  if(n) m.shakeCd = MISSION.shakeCd;
   return n;
 }
 
-/* whoever you're most nearly pointing at */
-function pickFoe(S, yaw, cone){
-  const g = gunnerSpot(S, _mg);
-  let best = null, bs = cone;
-  for(const f of S.ride.m.foes){
-    if(f.state === 'tumble') continue;
-    const dx = f.x - g.x, dz = f.z - g.z, D = Math.hypot(dx, dz);
-    if(D > MISSION.range) continue;
-    const off = Math.abs(angDiff(Math.atan2(dx, dz), yaw)) - Math.min(0.25, 0.9/D);
-    if(off < bs){ bs = off; best = f; }
-  }
-  return best;
+/* where someone is, seen from the pup, as an angle off the train's own heading */
+function sightOf(S, f){ return angDiff(Math.atan2(f.x - S.dog.x, f.z - S.dog.z), trainSpot(S, S.ride.u, 0, _mb).yaw); }
+/* Where you're looking FROM: over the pup's shoulder, and higher where the line's up on trestles so
+   the train isn't in the way. The camera stands exactly here (main.js), so the middle of the screen
+   is the sight. */
+const _me = {};
+function eyeSpot(S, out){
+  const m = S.ride.m, d = S.dog, E = MISSION.eye, yaw = trainSpot(S, S.ride.u, 0, _mb).yaw + m.aim, along = Math.abs(Math.cos(m.aim));
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), back = E.back + along*0.8;
+  // from beside the skiers, looking out past them: high enough to see over their heads
+  const over = clamp(1 - (Math.abs(S.ride.u - TRAIN.snowAt) - 2.6)/1.6, 0, 1)*clamp(-Math.sin(m.aim)*2, 0, 1);
+  out.x = d.x - fx*back - fz*E.side; out.z = d.z - fz*back + fx*E.side; out.y = d.y + E.up + over*1.3 + along*0.7 + m.rise*0.4;
+  out.y = Math.max(out.y, groundAt(S.M, out.x, out.z) + 1.4);
+  const tip = m.tip - m.rise*0.035, c = Math.cos(tip);
+  out.dx = fx*c; out.dy = Math.sin(tip); out.dz = fz*c;
+  return out;
 }
-/* At a Bigfoot (`foe`), at a place (`pt`), or just that way. Two skiers take turns, so the pair
-   throw twice as fast. */
-function throwBall(S, yaw, foe, pt){
-  const m = S.ride.m, crew = Math.max(1, S.gunners.length), i = m.who%crew, g = gunnerSpot(S, _mg, i), v = MISSION.ballV;
-  m.who++;
-  if(foe || pt) yaw = Math.atan2((foe || pt).x - g.x, (foe || pt).z - g.z);
+/* What's under the sight. The snow, usually; or a Bigfoot, or (if there's one nearly under it) a
+   point beside him and just as far off, so aiming ahead of him sends it ahead of him and not way
+   off into the field behind. */
+function takeSight(S){
+  const m = S.ride.m, e = eyeSpot(S, _me), s = m.sight;
+  let d = 62;
+  for(let r = 3; r < 62; r += 1.5) if(e.y + e.dy*r < groundAt(S.M, e.x + e.dx*r, e.z + e.dz*r)){ d = r - 0.75; break; }
+  s.on = 0; s.near = 9;
+  let bd = d + 9, best = 0.36;
+  const look = (x, y, z, r, h, id) => {
+    const rx = x - e.x, ry = y - e.y, rz = z - e.z, t = rx*e.dx + ry*e.dy + rz*e.dz;
+    if(t < 2 || t > MISSION.range) return;
+    const ox = rx - e.dx*t, oy = ry - e.dy*t, oz = rz - e.dz*t, side = Math.hypot(ox, oz), off = Math.hypot(side, oy)/t;
+    s.near = Math.min(s.near, off);
+    if(side < r && Math.abs(oy) < h){ if(!s.on || t < bd){ s.on = id; bd = t; best = -1; } }
+    else if(off < best){ best = off; bd = t; }
+  };
+  for(const f of m.foes) if(f.state !== 'tumble') look(f.x, f.y + 1.45*f.sc, f.z, 0.8*f.sc, 1.5*f.sc, f.id);
+  for(const b of m.balls) if(b.foe) look(b.x, b.y, b.z, 0.7, 0.7, -1);
+  if(best < 0.36) d = s.on ? bd : Math.min(bd, d + 9);
+  s.x = e.x + e.dx*d; s.y = e.y + e.dy*d; s.z = e.z + e.dz*d; s.d = d;
+  m.target = Math.max(0, s.on);
+}
+/* A snowball at the sight, from whichever skier's ready. They allow for the train's own speed (it's
+   standing on it that they throw from), but not for anybody else's. */
+function throwBall(S){
+  const m = S.ride.m, T = S.train, n = Math.max(1, S.gunners.length);
+  let i = -1;
+  for(let k = 0; k < n; k++){ const q = (m.who + k)%n; if(m.down[q] <= 0 && m.cools[q] <= 0){ i = q; break; } }
+  if(i < 0 || m.fireWait > 0) return false;
+  if(m.ammo < 1 || m.jam){ if(!m.jam){ m.jam = true; mEmit(S, 'empty', {}); } return false; }
+  m.who = i + 1;
+  const g = gunnerSpot(S, _mg, i), wild = MISSION.spread + m.heat*MISSION.heat;
+  const yaw = Math.atan2(m.sight.x - g.x, m.sight.z - g.z);
   m.face[i] = angDiff(yaw, g.yaw);
-  const x = g.x + Math.sin(yaw)*0.5, y = g.y + 1.55, z = g.z + Math.cos(yaw)*0.5;
-  let tx, ty, tz, t;
-  if(foe){
-    // lead him: aim where he'll be when the snowball gets there
-    t = Math.hypot(foe.x - x, foe.z - z)/v;
-    for(let i = 0; i < 2; i++){
-      tx = foe.x + foe.vx*t; ty = foe.y + 1.7*foe.sc + foe.vy*t*0.6; tz = foe.z + foe.vz*t;
-      t = Math.max(0.05, Math.hypot(tx - x, tz - z)/v);
-    }
-  }else if(pt){ tx = pt.x; ty = pt.y; tz = pt.z; t = Math.max(0.1, Math.hypot(tx - x, tz - z)/v); }
-  else{
-    tx = x + Math.sin(yaw)*30; tz = z + Math.cos(yaw)*30 + S.train.v*0.8; ty = groundAt(S.M, tx, tz) + 0.5; t = 30/v;
-  }
-  m.balls.push({ x, y, z, vx: (tx - x)/t, vy: (ty - y)/t + 0.5*MISSION.g*t, vz: (tz - z)/t, life: 3.2, foe: false, at: foe ? foe.id : 0, left: t });
-  m.cool = MISSION.reload/(m.daze > 0 ? 1 : crew); m.thrown++;
+  const x = g.x + Math.sin(yaw)*0.5, y = g.y + 1.55, z = g.z + Math.cos(yaw)*0.5, D = Math.hypot(m.sight.x - x, m.sight.z - z), r = () => (Math.random() + Math.random() - 1)*2*wild*D;
+  const t = Math.max(0.08, Math.hypot(D, m.sight.y - y)/MISSION.ballV), a = trackAt(S.M, T.z + S.ride.u), V = T.v/Math.sqrt(1 + a.dx*a.dx + a.dy*a.dy);
+  m.balls.push({ x, y, z, vx: (m.sight.x + r() - x)/t + a.dx*V, vy: (m.sight.y + r()*0.6 - y)/t + 0.5*MISSION.g*t + a.dy*V, vz: (m.sight.z + r() - z)/t + V, life: 3.2, foe: false });
+  m.cools[i] = MISSION.reload; m.fireWait = MISSION.gap; m.idle = 0; m.stack = 0; m.ammo--; m.heat = Math.min(3, m.heat + 1); m.thrown++;
   mEmit(S, 'throw', { x, y, z, who: i });
+  return true;
+}
+/* one of theirs, at whichever skier's still on their feet */
+function throwBack(S, f){
+  const m = S.ride.m, n = Math.max(1, S.gunners.length), up = []; for(let i = 0; i < n; i++) if(m.down[i] <= 0) up.push(i);
+  const who = up.length ? up[Math.floor(Math.random()*up.length)] : 0;
+  m.balls.push({ foe: true, who, k: 0, dur: 1.3, x0: f.x, y0: f.y + 2.6*f.sc, z0: f.z, u0: f.u, l0: f.l, x: f.x, y: f.y + 2.6, z: f.z, life: 9 });
+  mEmit(S, 'foeThrow', { x: f.x, y: f.y, z: f.z });
 }
 function stepBalls(S, dt){
   const m = S.ride.m;
@@ -3991,26 +4103,23 @@ function stepBalls(S, dt){
     if(b.foe){
       // theirs: a slow lob that always arrives, unless a bark or a snowball gets it first
       b.k += dt/b.dur;
-      const g = gunnerSpot(S, _mg), u = Math.min(1, b.k);
-      b.x = lerp(b.x0, g.x, u); b.z = lerp(b.z0, g.z, u); b.y = lerp(b.y0, g.y + 1.4, u) + Math.sin(u*Math.PI)*4;
-      if(u >= 1 && b.life > 0){ b.life = 0; m.daze = MISSION.daze; mEmit(S, 'dazed', { x: g.x, y: g.y + 1.4, z: g.z }); }
+      const g = gunnerSpot(S, _mg, b.who), u = Math.min(1, b.k);
+      b.x = lerp(b.x0, g.x, u); b.z = lerp(b.z0, g.z, u); b.y = lerp(b.y0, g.y + 1.2, u) + Math.sin(u*Math.PI)*4;
+      if(u >= 1 && b.life > 0){
+        b.life = 0;
+        if(m.safe[b.who] > 0) mEmit(S, 'splat', { x: g.x, y: g.y + 1.2, z: g.z });        // ducked that one
+        else if(m.down[b.who] <= 0){ m.down[b.who] = MISSION.down; mEmit(S, 'dazed', { x: g.x, y: g.y + 1.2, z: g.z, who: b.who, all: S.gunners.every((q, i) => m.down[i] > 0) }); }
+      }
       continue;
-    }
-    // a snowball thrown AT someone bends a little to follow him if he changes pace on the way
-    const q = b.at && b.left > 0.06 && m.foes.find(f => f.id === b.at && f.state !== 'tumble');
-    if(q){
-      const e = Math.min(1, dt*14), T = b.left;
-      b.vx = lerp(b.vx, (q.x + q.vx*T - b.x)/T, e); b.vz = lerp(b.vz, (q.z + q.vz*T - b.z)/T, e);
-      b.vy = lerp(b.vy, (q.y + 1.7*q.sc + clamp(q.vy, -6, 6)*T - b.y)/T + 0.5*MISSION.g*T, e);
-      b.left -= dt;
     }
     b.vy -= MISSION.g*dt;
     b.x += b.vx*dt; b.y += b.vy*dt; b.z += b.vz*dt;
     for(const f of m.foes){
       if(f.state === 'tumble') continue;
-      if(Math.hypot(b.x - f.x, b.y - (f.y + 1.7*f.sc), b.z - f.z) < 1.55*f.sc){ b.life = 0; hitFoe(S, f); break; }
+      const h = b.y - f.y;
+      if(Math.hypot(b.x - f.x, b.z - f.z) < 0.85*f.sc + 0.15 && h > -0.2 && h < 3.1*f.sc){ b.life = 0; m.landed++; hitFoe(S, f); break; }
     }
-    if(b.life > 0) for(const q of m.balls) if(q.foe && q.life > 0 && Math.hypot(b.x - q.x, b.y - q.y, b.z - q.z) < 1.5){ b.life = q.life = 0; mEmit(S, 'splat', { x: q.x, y: q.y, z: q.z }); }
+    if(b.life > 0) for(const q of m.balls) if(q.foe && q.life > 0 && Math.hypot(b.x - q.x, b.y - q.y, b.z - q.z) < 1.5){ b.life = q.life = 0; m.landed++; mEmit(S, 'splat', { x: q.x, y: q.y, z: q.z }); }
     if(b.life > 0 && b.y < groundAt(S.M, b.x, b.z)){ b.life = 0; mEmit(S, 'puff', { x: b.x, y: b.y, z: b.z }); }
   }
   m.balls = m.balls.filter(b => b.life > 0);
@@ -4025,25 +4134,47 @@ function stepFoe(S, f, dt){
     // his feet are planted: the train comes to him
     f.u -= v*dt;
     const near = f.u - TRAIN.snowAt;
-    if(!f.threw && near < 42 && near > -5 && f.flinch <= 0){
+    if(!f.threw && near < 46 && near > -5 && f.flinch <= 0){
       f.wind = (f.wind || 0) + dt;                         // arm back: there's time to get him first
       if(f.wind > MISSION.windup){
-        f.threw = true;
-        m.balls.push({ foe: true, k: 0, dur: 1.15, x0: f.x, y0: f.y + 2.6*f.sc, z0: f.z, x: f.x, y: f.y + 2.6, z: f.z, life: 9 });
-        mEmit(S, 'foeThrow', { x: f.x, z: f.z });
+        f.threw = true; throwBack(S, f);
       }
     }
     if(f.u < -30) f.gone = true;
+  }else if(f.state === 'pace'){
+    // running along beside the snowballs, ducking about, and throwing
+    f.u += clamp(f.to + Math.sin(f.t*1.3 + f.ph)*3.5 - f.u, -9*dt, 9*dt) - (f.flinch > 0 ? 3*dt : 0);
+    f.l += clamp(f.side*(f.pl + Math.sin(f.t*0.9 + f.ph)*2) - f.l, -8*dt, 8*dt);
+    if(Math.abs(f.l) < f.pl + 4 && f.flinch <= 0){
+      if(f.wind > 0){ f.wind += dt; if(f.wind > MISSION.windup){ f.wind = 0; f.nextBall = lerp(MISSION.pitchGap[0], MISSION.pitchGap[1], Math.random()); throwBack(S, f); } }
+      else if((f.nextBall -= dt) <= 0) f.wind = 1e-3;
+    }else f.wind = 0;
   }else if(f.state === 'run'){
-    const sp = (big ? 5.2 : lerp(6.4, 10.5, missionAt(S)))*(f.flinch > 0 ? 0 : 1);
+    const sp = (big ? 5.2 : lerp(6, 9.5, missionAt(S)))*(f.flinch > 0 ? 0 : 1)*(1 + 0.3*Math.sin(f.t*2.1 + f.ph));
+    // he doesn't come in a straight line
+    if((f.jinkT -= dt) <= 0){ f.jinkT = 0.6 + Math.random()*0.9; f.jink = big ? 0 : (Math.random()*2 - 1)*4.5; }
+    if(Math.abs(f.l) > 6 && f.flinch <= 0) f.u += f.jink*dt;
     if(f.back > 0) f.l += f.side*6*dt;
     f.l -= f.side*Math.min(sp*dt, Math.max(0, Math.abs(f.l) - 3.4));
-    f.u += clamp(f.to - f.u, -10*dt, 10*dt) - (f.flinch > 0 ? 3*dt : 0);
-    if(Math.abs(f.l) < 3.6 && Math.abs(f.u - f.to) < 1.5 && f.flinch <= 0){ f.state = 'leap'; f.t = 0; f.k = 0; f.y0 = f.y; f.l0 = f.l; }
+    f.u += clamp(f.to - f.u, -(Math.abs(f.l) > 6 ? 4 : 10)*dt, (Math.abs(f.l) > 6 ? 4 : 10)*dt) - (f.flinch > 0 ? 3*dt : 0);
+    if(Math.abs(f.l) < 3.6 && Math.abs(f.u - f.to) < 1.5 && f.flinch <= 0){ f.state = 'leap'; f.t = 0; f.k = 0; f.y0 = f.y; f.l0 = f.l; f.u0 = f.u; }
   }else if(f.state === 'leap'){
     f.k = Math.min(1, f.t/0.7);
-    f.l = lerp(f.l0, f.side*0.55, f.k);
-    if(f.k >= 1){ f.state = 'wagon'; f.t = 0; mEmit(S, 'aboard', { x: f.x, y: f.y, z: f.z }); }
+    f.l = lerp(f.l0, f.toL, f.k); f.u = lerp(f.u0, f.to, f.k);
+    if(f.k >= 1){
+      f.state = f.spot ? 'hang' : 'wagon'; f.t = 0;
+      if(f.spot) mEmit(S, 'hung', { x: f.x, y: f.y, z: f.z, back: !f.spot.s });
+      else mEmit(S, 'aboard', { x: f.x, y: f.y, z: f.z });
+    }
+  }else if(f.state === 'hang'){
+    // heels dug in, holding the whole train back; and by and by, along the side to the presents
+    if(f.flinch > 0) f.t -= dt;
+    f.hop = Math.abs(Math.sin(f.t*9 + f.ph))*0.12;
+    if(f.spot.s && f.t > MISSION.hang && f.flinch <= 0 && m.left.length){
+      const at = TRAIN.wagonAt + (f.ph - 3);
+      f.u += clamp(at - f.u, -MISSION.shimmy*dt, MISSION.shimmy*dt);
+      if(Math.abs(f.u - at) < 0.2){ f.spot = null; f.state = 'leap'; f.t = 0; f.k = 0; f.y0 = f.y; f.l0 = f.l; f.u0 = f.u; f.to = f.u; f.toL = f.side*0.55; }
+    }
   }else if(f.state === 'wagon'){
     if(f.flinch > 0) f.t -= dt;
     if(f.t > (big ? MISSION.rummage*0.8 : MISSION.rummage)){
@@ -4062,17 +4193,32 @@ function stepFoe(S, f, dt){
   }
 }
 
-/* one step of the ride. `inp`: steer looks round, fire (held) throws at whoever is
-   nearest the middle of the view, point: { foe, pt } throws at a Bigfoot or a spot without
-   turning the view at all, over: the id of whoever is under the crosshair */
+/* one step of the ride. `inp`: steer and tilt (or turn and tip, from a finger) move the sight, fire
+   has the skiers throw at it; walking is train.js's */
 function stepMission(S, inp, dt){
-  const R = S.ride, m = R.m, T = S.train;
+  const R = S.ride, m = R.m, T = S.train, n = Math.max(1, S.gunners.length);
   m.t += dt;
-  m.cool = Math.max(0, m.cool - dt); m.daze = Math.max(0, m.daze - dt);
-  trainSpot(S, TRAIN.snowAt, 0, _ms);
-  const base = _ms.yaw;
-  if(inp.turn) m.aim += inp.turn;
-  m.aim = angDiff(m.aim + (inp.steer || 0)*MISSION.turn*dt, 0);
+  m.fireWait = Math.max(0, m.fireWait - dt); m.shakeCd = Math.max(0, m.shakeCd - dt); m.heat = Math.max(0, m.heat - dt*1.6);
+  // slower when it's on or beside somebody, for a steadier hand
+  const slow = m.state === 'run' ? lerp(MISSION.steady, 1, clamp((m.sight.near - 0.05)/0.12, 0, 1)) : 1;
+  m.aim = angDiff(m.aim + (inp.steer || 0)*MISSION.turn*slow*dt + (inp.turn || 0), 0);
+  m.tip = clamp(m.tip + (inp.tilt || 0)*MISSION.tip*slow*dt + (inp.tip || 0), MISSION.tipMin, MISSION.tipMax);
+  { const d = S.dog, yaw = trainSpot(S, R.u, 0, _mb).yaw + m.aim, drop = clamp(d.y - groundAt(S.M, d.x + Math.sin(yaw)*8, d.z + Math.cos(yaw)*8) - 2, 0, 6); m.rise = lerp(m.rise, drop, Math.min(1, dt*3)); }
+  // the skiers: getting up again, and rolling some more
+  for(let i = 0; i < n; i++){
+    m.cools[i] = Math.max(0, m.cools[i] - dt); m.safe[i] = Math.max(0, m.safe[i] - dt);
+    if(m.down[i] > 0){
+      const g = gunnerSpot(S, _mg, i), dig = Math.hypot(g.x - S.dog.x, g.z - S.dog.z) < MISSION.digR;
+      m.down[i] -= dt*(dig ? MISSION.dig : 1);
+      if(m.down[i] <= 0){ m.down[i] = 0; m.safe[i] = MISSION.wary; mEmit(S, 'upAgain', { who: i, x: g.x, y: g.y, z: g.z, dig }); }
+    }
+  }
+  m.idle += dt;
+  if((m.idle > MISSION.restackWait || m.jam) && m.ammo < m.full && m.down.slice(0, n).some(v => v <= 0)){
+    m.stack += dt*(m.down.slice(0, n).filter(v => v <= 0).length);
+    if(m.stack > MISSION.restack){ m.stack = 0; m.ammo++; if(m.ammo >= MISSION.jam) m.jam = false; }
+  }
+  m.hang = m.state === 'run' ? m.foes.filter(f => f.state === 'hang').length : 0;
   const q = missionAt(S);
 
   if(m.state === 'run'){
@@ -4081,30 +4227,23 @@ function stepMission(S, inp, dt){
     if(gang && q > gang[0]){
       m.rush++;
       mEmit(S, 'rush', { n: gang[1] });
-      for(let i = 0; i < gang[1]; i++){ spawnFoe(S, i === 0 && m.rush > 1 ? 'alpha' : 'runner'); m.n++; }
+      for(let i = 0; i < gang[1]; i++){ spawnFoe(S, i === 0 && m.rush > 1 ? 'alpha' : i%2 ? 'grabber' : 'runner'); m.n++; }
       m.next = m.t + 7;
     }
-    const live = m.foes.filter(f => f.state !== 'tumble').length;
-    if(m.t > m.next && T.z < TRAIN.stopZ - MISSION.calm && live < Math.round(lerp(MISSION.max0, MISSION.max1, q))){
+    const live = m.foes.filter(f => f.state !== 'tumble').length, few = n < 2 ? 1 : 0;      // not quite so many against one skier
+    if(m.t > m.next && T.z < TRAIN.stopZ - MISSION.calm && live < Math.round(lerp(MISSION.max0, MISSION.max1 - few, q))){
       const r = Math.random();
-      spawnFoe(S, q > 0.45 && r < 0.2 ? 'alpha' : q > 0.22 && r > 0.72 ? 'thrower' : 'runner');
+      spawnFoe(S, q > 0.45 && r < 0.14 ? 'alpha' : q > 0.18 && r > 0.76 ? 'thrower' : q > 0.05 && r > 0.42 ? 'grabber' : 'runner');
       m.n++;
-      m.next = m.t + lerp(MISSION.gap0, MISSION.gap1, Math.min(1, q*1.15))*(0.75 + Math.random()*0.5);
+      m.next = m.t + lerp(MISSION.gap0, MISSION.gap1, Math.min(1, q*1.15))*(1 + few*0.28)*(0.75 + Math.random()*0.5);
     }
     if(T.z > TRAIN.stopZ - 45 && !m.foes.some(f => f.gift)) for(const f of m.foes) if(f.state !== 'tumble'){ f.state = 'tumble'; f.t = 0.6; }      // the lights of the village scare them off
     for(const f of m.foes){ stepFoe(S, f, dt); if(!f.gone) placeFoe(S, f, dt); }
     m.foes = m.foes.filter(f => !f.gone);
-    const tgt = pickFoe(S, base + m.aim, MISSION.cone);
-    m.target = inp.over && m.foes.some(f => f.id === inp.over && f.state !== 'tumble') ? inp.over : tgt ? tgt.id : 0;
-    // a face full of snow stops one skier. If there's a second, they carry on alone
-    if(R.t > 1.6 && (m.daze <= 0 || S.gunners.length > 1) && m.cool <= 0){
-      if(inp.point){
-        const foe = inp.point.foe && m.foes.find(f => f.id === inp.point.foe && f.state !== 'tumble');
-        if(foe || inp.point.pt) throwBall(S, base + m.aim, foe, inp.point.pt);
-      }else if(inp.fire) throwBall(S, base + m.aim, tgt);
-    }
+    takeSight(S);
+    if(inp.fire && R.t > 1.2) throwBall(S);
     if(T.v < 0.05 && T.z > TRAIN.stopZ - 2 && !m.foes.some(f => f.gift)){
-      m.state = 'unload'; m.foes = []; m.unT = -1.2;
+      m.state = 'unload'; m.foes = []; m.time = m.t; m.unT = -1.2;
       mEmit(S, 'arrived', { n: m.left.length, total: m.total });
     }
   }else if(m.state === 'unload'){
@@ -4115,7 +4254,7 @@ function stepMission(S, inp, dt){
       else{
         m.state = 'done'; m.unT = 0;
         const n = m.left.length;
-        m.score = n*MISSION.perGift + m.hits*MISSION.perHit + m.saves*MISSION.perSave + (n && n === m.total ? MISSION.perfect : 0);
+        m.score = n*MISSION.perGift + m.hits*MISSION.perHit + m.saves*MISSION.perSave + (n && n === m.total ? MISSION.perfect : 0) + (n && m.time < MISSION.par ? MISSION.onTime : 0);
         m.stars = [n > 0, n >= m.total*0.75, n > 0 && n === m.total];
         S.rode = true;                                     // delivered: new presents on the pallets next time up
         mEmit(S, 'orphanage', { m });
@@ -4170,7 +4309,9 @@ function stepTrain(S, dt){
   }else if(T.state === 'rolling'){
     const a = trackAt(S.M, T.z), L = Math.sqrt(1 + a.dx*a.dx + a.dy*a.dy);
     const to = (TRAIN.stopZ - T.z)*L;
-    T.v = Math.min(T.v + TRAIN.accel*dt, TRAIN.top, Math.sqrt(2*TRAIN.brake*Math.max(0, to)));
+    // every Bigfoot hanging on holds it back
+    const top = TRAIN.top*(S.ride ? Math.max(MISSION.crawl, 1 - MISSION.drag*S.ride.m.hang) : 1);
+    T.v = Math.min(T.v > top ? Math.max(top, T.v - 3*dt) : Math.min(top, T.v + TRAIN.accel*dt), Math.sqrt(2*TRAIN.brake*Math.max(0, to)));
     if(to < 0.02){ T.v = 0; T.state = 'home'; }
     T.z += T.v*dt/L;
   }
@@ -4192,6 +4333,7 @@ function collideTrain(S, b, rad){
   if(b.vx*sg < 0) b.vx = 0;
 }
 
+const _deck = {};
 function canBoardTrain(S){
   const T = S.train;
   if(S.ride || S.toss || T.state !== 'boarding') return false;
@@ -4201,27 +4343,37 @@ function canBoardTrain(S){
 /* on the back. Whatever was on the leash stays behind (sim.js lets go of it first). */
 function boardTrain(S){
   const d = S.dog;
-  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, m: makeMission(S) };
+  S.ride = { t: 0, x0: d.x, y0: d.y, z0: d.z, barked: false, u: TRAIN.perch, v: 0, way: 1, m: makeMission(S) };
   S.wild.list.length = 0; S.trick = null; S.airTricks = [];
 }
+/* Up and down the cars. Forward goes towards whichever end of the train the pup's more or less
+   facing (and, looking straight out to the side, whichever way it was going already); back is back. */
 function stepRide(S, inp, dt){
-  const R = S.ride, d = S.dog, T = S.train;
+  const R = S.ride, d = S.dog, T = S.train, m = R.m;
   R.t += dt;
-  const p = trainPoint(S.M, T, TRAIN.perch), yaw = Math.atan2(p.dx, 1), y = p.y + TRAIN.deck;
-  d.px = d.x; d.pz = d.z; R.tilt = p.dy;
+  const aboard = R.t >= 0.55, c = Math.cos(m.aim);
+  if(Math.abs(c) > 0.3) R.way = c > 0 ? 1 : -1;
+  // looking out to the side at the end of the train, the next press goes back the other way
+  else if(inp.run && !R.held && (R.u <= TRAIN.walk[0] && R.way < 0 || R.u >= TRAIN.walk[1] && R.way > 0)) R.way *= -1;
+  R.held = !!inp.run;
+  const go = !aboard ? 0 : inp.whoa ? -R.way : inp.run || inp.sprint ? R.way : 0;
+  const want = go*(inp.sprint ? MISSION.trot : MISSION.walk);
+  R.v += clamp(want - R.v, -34*dt, 34*dt);
+  R.u = clamp(R.u + R.v*dt, TRAIN.walk[0], TRAIN.walk[1]);
+  if(R.u === TRAIN.walk[0] && R.v < 0 || R.u === TRAIN.walk[1] && R.v > 0) R.v = 0;
+  const p = trainPoint(S.M, T, R.u), yaw = Math.atan2(p.dx, 1), D = deckAt(R.u, _deck), y = p.y + D.y, x = p.x + D.l;
+  d.px = d.x; d.pz = d.z; R.tilt = p.dy + D.dy; R.surface = R.u > 7.2 && R.u < 13.4 ? 'wood' : R.u > 24 ? 'ballast' : 'wood';
   d.running = false; d.sprinting = false; d.stunT = 0; d.tumbleT = 0; d.ice = 0; d.gPrev = d.tPrev = null;
-  if(R.t < 0.55){
+  if(!aboard){
     // the leap aboard
     const u = R.t/0.55;
-    d.x = lerp(R.x0, p.x, u); d.z = lerp(R.z0, p.z, u); d.y = lerp(R.y0, y, u) + Math.sin(u*Math.PI)*1.3;
+    d.x = lerp(R.x0, x, u); d.z = lerp(R.z0, p.z, u); d.y = lerp(R.y0, y, u) + Math.sin(u*Math.PI)*1.3;
     d.air = true; d.vy = 3*(1 - 2*u); d.speed = 0;
   }else{
-    d.x = p.x; d.z = p.z; d.y = y; d.air = false; d.speed = 0; d.vy = 0;
-    // on guard: facing whoever's nearest, and jumping up at anyone on the wagon
-    let near = null, nd = 40;
-    for(const f of R.m.foes) if(f.state !== 'tumble'){ const q = Math.hypot(f.x - d.x, f.z - d.z); if(q < nd){ nd = q; near = f; } }
-    const want = near ? Math.atan2(near.x - d.x, near.z - d.z) : R.m.state === 'run' ? yaw - 0.5*Math.sin(R.t*0.4) : yaw + 1.3;
-    d.yaw += clamp(angDiff(want, d.yaw), -5*dt, 5*dt);
+    d.x = x; d.z = p.z; d.y = y; d.air = false; d.speed = Math.abs(R.v); d.vy = 0;
+    // nose the way it's walking; standing still, the way it's looking
+    const face = d.speed > 0.6 ? yaw + (R.v > 0 ? 0 : Math.PI) : m.state === 'run' ? yaw + m.aim : yaw + 1.3;
+    d.yaw += clamp(angDiff(face, d.yaw), -11*dt, 11*dt);
   }
   d.vx = p.dx*T.v; d.vz = T.v;
   stepMission(S, inp, dt);
@@ -4269,10 +4421,10 @@ function bigfootPlan(){
   for(let t = 0; p.length < 2 && t < 20; t++) p = ambushPlan('bigfoots', WILD.bigGap, 200, 420);
   return p;
 }
-function makeWild(){ return { list: [], spawnT: 0.6, wolfPlan: wolfPlan(), bigPlan: bigfootPlan(), nextId: 1, endNext: WILD.endFirst, endN: 0 }; }
+function makeWild(){ return { list: [], balls: [], spawnT: 0.6, wolfPlan: wolfPlan(), bigPlan: bigfootPlan(), nextId: 1, endNext: WILD.endFirst, endN: 0 }; }
 function resetWild(S){
   const W = S.wild;
-  W.list.length = 0; W.spawnT = 0.6; W.wolfPlan = wolfPlan(); W.bigPlan = bigfootPlan();
+  W.list.length = 0; W.balls.length = 0; W.spawnT = 0.6; W.wolfPlan = wolfPlan(); W.bigPlan = bigfootPlan();
   S.chaseMul = 1; S.chasing = null; S.wolfCrash = false; S.toss = null; S.tossCrash = false; S.tossLift = false;
   W.endNext = WILD.endFirst; W.endN = 0;
 }
@@ -4549,6 +4701,7 @@ function stepWild(S, inp, dt){
     }
   }
   S.chaseMul = bestTurbo;
+  stepSnowballs(S, dt, barked);
   // tidy up
   for(let i = W.list.length - 1; i >= 0; i--){
     const a = W.list[i];
@@ -4565,6 +4718,7 @@ function stepWild(S, inp, dt){
 function stepWolf(S, a, dt, barked, dd, run){
   const d = S.dog, k = S.skier, L = S.leash;
   const mx = (d.x + k.x)/2, mz = (d.z + k.z)/2;
+  if(a.state === 'cross' && (!L.attached || k.state !== 'ski')){ a.state = 'leave'; a.t = 0; return; }     // no leash to go for
   if(a.state === 'cross'){
     // home on where the leash is going to be, until it's committed to the pass
     const dm = Math.hypot(mx - a.x, mz - a.z);
@@ -4632,19 +4786,34 @@ function spawnBigfoot(S){
   const c = centrePoint(zone, me.s + 58), side = Math.random() < 0.5 ? -1 : 1, off = side*(me.half + 9);
   const x = c.x + c.px*off, z = c.z + c.pz*off;
   W.list.push({ id: W.nextId++, kind: 'bigfoot', x, z, y: groundAt(S.M, x, z), vx: 0, vz: 0,
-    yaw: Math.atan2(mx - x, mz - z), state: 'lurk', t: 0, sp: 0, chaseT: 0 });
+    yaw: Math.atan2(mx - x, mz - z), state: 'lurk', t: 0, sp: 0, chaseT: 0, wind: 0, nextBall: 1.4 + Math.random() });
   wEmit(S, 'bigfootSeen', { x, z });
   return true;
 }
 function stepBigfoot(S, a, dt, barked, run){
   const d = S.dog, k = S.skier, L = S.leash;
   const mx = (d.x + k.x)/2, mz = (d.z + k.z)/2;
-  const dm = Math.hypot(mx - a.x, mz - a.z);
+  const dm = Math.hypot(mx - a.x, mz - a.z), apart = S.mode !== 'solo' && !(L.attached && k.state === 'ski');
   if(a.state === 'lurk'){
     a.yaw = Math.atan2(mx - a.x, mz - a.z);
     moveCritter(S, a, 0, 0, 0, 10, dt);
     if(dm < WILD.bigNotice || a.t > 5){ a.state = 'chase'; a.t = 0; wEmit(S, 'bigfoot', { x: a.x, z: a.z }); }
+  }else if(a.state === 'taunt'){
+    /* Your skier's in a heap (or off down the hill without you). No sport in that: he keeps his
+       distance, beats his chest, and pelts the pup on its way back to them. A bark sees him off.
+       Once you're clipped together again you get a moment's start, and then he's after you. */
+    a.back = apart ? 0 : (a.back || 0) + dt;
+    if(barked && dm < 34 || a.t > WILD.tauntFor){ a.state = 'leave'; a.t = 0; a.wind = 0; wEmit(S, 'bigquit', { x: a.x, z: a.z, barked }); return; }
+    if(a.back > WILD.tauntBack){ a.state = 'chase'; a.t = 0; a.chaseT = Math.max(a.chaseT, WILD.bigChase - 6); a.nextBall = 1.5; wEmit(S, 'bigagain', { x: a.x, z: a.z }); return; }
+    // too near either of them and he gives ground; too far and he comes along
+    const nk = Math.hypot(k.x - a.x, k.z - a.z), nd = Math.hypot(d.x - a.x, d.z - a.z), n = nd < nk ? d : k, q = Math.min(nd, nk);
+    const go = q < WILD.tauntOff ? -1 : nk > WILD.tauntOff + 9 ? 1 : 0, at = go > 0 ? k : n;
+    if(go){ const l = Math.hypot(at.x - a.x, at.z - a.z) || 1; moveCritter(S, a, (at.x - a.x)/l*go, (at.z - a.z)/l*go, go < 0 ? 6 : 11, 30, dt); }
+    else moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 0, 30, dt);
+    a.yaw = Math.atan2(d.x - a.x, d.z - a.z);
+    windUp(S, a, dt, !d.locked && d.stunT <= 0 && a.back <= 0, d);
   }else if(a.state === 'chase' || a.state === 'stun'){
+    if(apart && a.state === 'chase' && !S.toss){ a.state = 'taunt'; a.t = 0; a.back = 0; a.wind = 0; a.nextBall = 1.6; wEmit(S, 'bigtaunt', { x: a.x, z: a.z }); return; }
     a.chaseT += dt;
     if(a.state === 'stun'){
       moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 0, 30, dt);
@@ -4656,8 +4825,9 @@ function stepBigfoot(S, a, dt, barked, run){
       const pair = Math.hypot(d.vx + k.vx, d.vz + k.vz)/2;
       // right on top of someone who's stopped: slow down and turn, or he orbits them for ever
       const slow = pair < 4 && dm < 14 ? Math.max(0.3, Math.cos(angDiff(Math.atan2(ax - a.x, az - a.z), a.yaw))) : 1;
-      moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), slow*clamp(pair*1.12, WILD.bigSpeed, WILD.bigTop + (S.zone === END ? Math.min(3, a.z/2500) : 0)), slow < 1 ? 30 : 12, dt);
-      if(barked && dm < 30){ a.state = 'stun'; a.t = 0; wEmit(S, 'bigstun', { x: a.x, z: a.z }); return; }
+      moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), slow*(a.wind > 0 ? 0.6 : 1)*clamp(pair*1.12, WILD.bigSpeed, WILD.bigTop + (S.zone === END ? Math.min(3, a.z/2500) : 0)), slow < 1 ? 30 : 12, dt);
+      windUp(S, a, dt, k.state === 'ski' && !S.toss && pair > 2.5, Math.random() < 0.5 ? d : k);
+      if(barked && dm < 30){ a.state = 'stun'; a.t = 0; a.wind = 0; wEmit(S, 'bigstun', { x: a.x, z: a.z }); return; }
       if((L.attached || S.mode === 'solo') && k.state === 'ski' && !S.toss){
         const [dist, u] = segDist(a.x, a.z, k.x, k.z, d.x, d.z);
         if(dist < WILD.bigReach && (S.mode === 'solo' || (u > 0.1 && u < 0.9)) && d.y - a.y < 1.6){ startSwing(S, a); return; }
@@ -4670,6 +4840,48 @@ function stepBigfoot(S, a, dt, barked, run){
     moveCritter(S, a, Math.sin(a.yaw), Math.cos(a.yaw), 9, 10, dt);
   }
   // swing/toss: positioned by stepToss
+}
+
+/* Arm back, wait a beat, and let fly at where `at` is going to be. */
+function windUp(S, a, dt, ready, at){
+  a.nextBall -= dt;
+  if(a.wind > 0){
+    a.wind += dt;
+    if(a.wind < WILD.ballWind) return;
+    a.wind = 0; a.nextBall = lerp(WILD.ballGap[0], WILD.ballGap[1], Math.random());
+    if(!ready) return;
+    const D = Math.hypot(at.x - a.x, at.z - a.z), dur = clamp(D/WILD.ballV, 0.75, 1.9);
+    const x1 = at.x + at.vx*dur + (Math.random() - 0.5)*1.2, z1 = at.z + at.vz*dur + (Math.random() - 0.5)*1.2;
+    S.wild.balls.push({ x0: a.x, y0: a.y + 2.7, z0: a.z, x1, y1: groundAt(S.M, x1, z1) + 0.4, z1, x: a.x, y: a.y + 2.7, z: a.z, k: 0, dur, near: 99 });
+    wEmit(S, 'bigthrow', { x: a.x, z: a.z });
+    return;
+  }
+  const D = Math.hypot(at.x - a.x, at.z - a.z);
+  if(ready && a.nextBall <= 0 && D > WILD.ballNear && D < WILD.ballFar) a.wind = 1e-3;
+}
+/* Big, slow, high ones: they come down where the ring is, whether or not you're still there. sim.js
+   decides what being hit does (S.ballHit). */
+function stepSnowballs(S, dt, barked){
+  const W = S.wild, d = S.dog, k = S.skier;
+  S.ballHit = null;
+  for(const b of W.balls){
+    b.k += dt/b.dur;
+    const u = Math.min(1, b.k);
+    b.x = lerp(b.x0, b.x1, u); b.z = lerp(b.z0, b.z1, u); b.y = lerp(b.y0, b.y1, u) + Math.sin(u*Math.PI)*(1.5 + b.dur*2);
+    const hit = (o, r) => u > 0.6 && Math.hypot(b.x - o.x, b.z - o.z) < r && b.y - o.y < 2 && b.y - o.y > -0.8;
+    if(barked && Math.hypot(b.x - d.x, b.z - d.z) < 13){ b.k = 9; wEmit(S, 'ballPop', { x: b.x, y: b.y, z: b.z }); continue; }
+    if(!S.toss){
+      if(hit(d, WILD.ballHit)) S.ballHit = 'dog';
+      else if(S.mode !== 'solo' && k.state === 'ski' && hit(k, WILD.ballHit + 0.15)) S.ballHit = 'load';
+      if(S.ballHit){ b.k = 9; continue; }
+    }
+    if(u >= 1){
+      const near = Math.min(Math.hypot(b.x - d.x, b.z - d.z), S.mode === 'solo' ? 99 : Math.hypot(b.x - k.x, b.z - k.z));
+      wEmit(S, 'ballLand', { x: b.x, y: b.y, z: b.z, dodged: near < 5.5 && k.state === 'ski' });
+      b.k = 9;
+    }
+  }
+  W.balls = W.balls.filter(b => b.k < 5);
 }
 
 function startSwing(S, a){
@@ -5173,7 +5385,9 @@ function hitch(S, i){
   k.y = groundAt(S.M, k.x, k.z);
   emit(S, 'hitch', { kind: h.kind, i, x: h.x, z: h.z });
 }
-/* let go of whatever it is: only at the summit, and it goes back to its place in the line */
+/* let go of whatever it is: only at the summit, and it goes back to its place in the line. Skier, sled or
+   nobody: change your mind as often as you like until you pass under a gate (and coming back up
+   through one gives you the choice again, see checkRun). */
 function canUnhitch(S){ return S.mode !== 'solo' && S.zone < 0 && !S.run && S.skier.state === 'ski' && !S.toss; }
 function unhitch(S){
   if(!canUnhitch(S)) return false;
@@ -5208,8 +5422,14 @@ function checkLineup(S){
     return;
   }
   if(S.hitchLock && !S.folk.some(f => f.kind === 'sled' && near(f, 2.7))) S.hitchLock = false;
-  if(S.mode !== 'solo') return;
-  for(const f of S.folk) if(f.kind === 'sled' ? !S.hitchLock && near(f, 2) : f.state === 'hail' && near(f, 2.3)){ hitch(S, f.i); return; }
+  const had = S.mode !== 'solo';
+  if(had && !canUnhitch(S)) return;
+  for(const f of S.folk) if(f.i !== S.hitched && (f.kind === 'sled' ? !S.hitchLock && near(f, 2) : f.state === 'hail' && near(f, 2.3))){
+    // already got someone? swap: the old one's let go as the new one's clipped on
+    if(had){ unhitch(S); S.events.pop(); }
+    hitch(S, f.i);
+    return;
+  }
 }
 /* the pup on its own takes the falls itself: a roll in the snow and back on its feet */
 function soloCrash(S, why){
@@ -5583,7 +5803,7 @@ function stepDog(S, inp, h){
     // let go of forward and it trots to a stop; WHOA (down) stops it short
     const tau = lerp(target === 0 && !inp.whoa && !d.locked ? SKI.dogCoast : SKI.dogTau, SKI.iceTau, ice);
     let Fx = SKI.dogMass*(fx*target - d.vx)/tau, Fz = SKI.dogMass*(fz*target - d.vz)/tau;
-    const Fmax = H.force*(mod(S, 'zoomies') ? 1.3 : 1)*(d.locked ? 2 : 1)*(S.chaseMul > 1 ? 1.2 : 1)*(S.boostT > 0 ? 1.5 : 1)*SKI.dogPull*lerp(1, SKI.iceForce, ice)
+    const Fmax = H.force*(mod(S, 'zoomies') ? 1.3 : 1)*(d.locked ? 2 : 1)*(S.chaseMul > 1 ? 1.2 : 1)*(S.boostT > 0 ? 1.5 : 1)*SKI.dogPull*lerp(1, SKI.iceForce, ice)*(L.taut ? 1 : SKI.dogFree)
       *(S.mode === 'sled' && L.taut && !d.locked ? Math.pow(Math.max(1, S.load.mass/80), 0.65) : 1);      // a big stack: shoulders down and really haul
     const Fm = Math.hypot(Fx, Fz);
     if(Fm > Fmax){ Fx *= Fmax/Fm; Fz *= Fmax/Fm; }
@@ -5599,7 +5819,7 @@ function stepDog(S, inp, h){
   }
   d.x += d.vx*h; d.z += d.vz*h;
   const bonk = collideObstacles(S, d, 0.42, 0.2);
-  if(S.mode === 'solo' && bonk > SKI.soloBonk && !mod(S, 'helmet')) soloCrash(S, 'obstacle');
+  if(S.mode === 'solo' && bonk > SKI.soloBonk && !mod(S, 'helmet') && !S.boxLock) soloCrash(S, 'obstacle');
   else if(bonk > 3.5 && d.stunT <= 0){ d.stunT = 0.55; emit(S, 'dogbonk', { x: d.x, z: d.z }); }
   fenceConstrain(S, d);
   collideTrain(S, d, 0.4);
@@ -5615,6 +5835,30 @@ function stepDog(S, inp, h){
       else landAir(S, d, airT);
     }
   }
+}
+/* One of Bigfoot's snowballs, full in the face: it knocks the speed off you, which is just what he wants. */
+function snowballed(S, who){
+  const d = S.dog, k = S.skier;
+  if(who === 'dog'){
+    d.stunT = Math.max(d.stunT, 0.5); d.vx *= 0.55; d.vz *= 0.55;
+    if(S.riding){ k.vx *= 0.7; k.vz *= 0.7; }
+  }else{ k.vx *= 0.7; k.vz *= 0.7; k.wobble += 2.2; damageCargo(S, 6, 'snowball'); }
+  const b = who === 'dog' ? d : k;
+  emit(S, 'snowballed', { who, x: b.x, y: b.y, z: b.z });
+}
+/* The control box in the trees by the line: every present aboard, and a full crew. */
+function checkSecret(S){
+  const d = S.dog, near = Math.hypot(d.x - SECRET.x, d.z - SECRET.z);
+  if(near > SECRET.r + 2) S.boxLock = false;
+  if(near > SECRET.r || S.boxLock || S.train.state !== 'station' && S.train.state !== 'boarding') return;
+  S.boxLock = true;
+  d.vx *= 0.25; d.vz *= 0.25;                          // a nose on the lever, not a head-on crash
+  const was = S.depot.size === S.M.pallets.length && S.gunners.length >= MISSION.crew;
+  if(!was){
+    for(const p of S.M.pallets) if(!(S.cargo && S.cargo.items.some(q => q.dest === p.side && q.id === p.id))) S.depot.add(presentKey(p.side, p.id));
+    S.gunners = S.gunners.concat(FOLK.jackets.map(jacket => ({ jacket })).filter(g => !S.gunners.some(q => q.jacket === g.jacket))).slice(0, MISSION.crew);
+  }
+  emit(S, 'secret', { x: SECRET.x, z: SECRET.z, was, n: S.depot.size });
 }
 /* back on the snow in one piece: points for the time off it */
 function landAir(S, b, airT){
@@ -5661,26 +5905,27 @@ function stepSkier(S, h){
     const gk = (st === 'tumble' ? 0.6 : 1)*g/(1 + G2);
     ax -= _g[0]*gk; az -= _g[1]*gk;
   }
-  const LD = S.load;
+  const LD = S.load, turnCap = S.riding ? SKI.rideTurnCap : S.load.turnCap;
   const ice = k.ice = k.air ? 0 : iceAt(S.M, k.x, k.z);
   if(S.boostT > 0 && st === 'ski' && !k.air && speedOf(k) < SKI.boostTop && (L.dist > 3.5 || !L.attached || S.riding)){
     ax += Math.sin(k.yaw)*SKI.boostPush; az += Math.cos(k.yaw)*SKI.boostPush;
   }
   ax += L.fx/LD.mass; az += L.fz/LD.mass;
   /* A sled doesn't go anywhere by itself. Being pulled on the leash or shoved by the pup gets it
-     moving; the slope only keeps it moving. */
-  const push = S.riding && st === 'ski' && !k.air && !!(S.inp && (S.inp.run || S.inp.sprint) && !S.inp.whoa);
+     moving, and with forward held the slope takes over; let go, and the slope only keeps it moving. */
+  const go = S.riding && st === 'ski' && !k.air && !!(S.inp && (S.inp.run || S.inp.sprint) && !S.inp.whoa), sr = (S.riding || !!S.hop && !S.hop.steered) && st === 'ski';
+  const push = go && sp0 < SKI.pushTop*(S.push > 0.5 ? 1 : 0.8);        // any faster and it can't keep up: on it jumps
   S.push = S.riding ? clamp(S.push + (push ? 7 : -7)*h, 0, 1) : 0;
   let coast = Infinity;
-  if(S.mode === 'sled' && !k.air && !push && S.boostT <= 0 && (st === 'ski' || st === 'loose'))
+  if(S.mode === 'sled' && !k.air && !go && S.boostT <= 0 && (st === 'ski' || st === 'loose'))
     coast = Math.hypot(k.vx + L.fx/LD.mass*h, k.vz + L.fz/LD.mass*h)*Math.min(1, (sp0 + 1e-6)/(speedOf(k) + 1e-6));
   k.vx += ax*h; k.vz += az*h;
 
   let sp = speedOf(k);
   // drag, always; friction only on the snow
-  let dec = SKI.drag*LD.drag*sp*sp;
+  let dec = SKI.drag*LD.drag*sp*sp*(sr ? SKI.rideDrag*(go ? 1 : SKI.rideGlide) : 1);
   if(!k.air){
-    let mu = SKI.mu*LD.mu;
+    let mu = SKI.mu*LD.mu*(sr && go ? SKI.rideMu : 1);
     if(mod(S, 'wax')) mu *= 0.3;
     if(S.offTrail) mu += SKI.muPowder;                             // soft snow in the trees
     mu *= lerp(1, SKI.iceMu, ice);
@@ -5703,6 +5948,7 @@ function stepSkier(S, h){
       const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw), a = SKI.push*(d.sprinting ? 1.4 : 1)*fade*lerp(1, 0.4, ice) + (sp < 5 ? g*Math.max(0, _g[0]*fx + _g[1]*fz) : 0);
       k.vx += fx*a*h; k.vz += fz*a*h; sp = speedOf(k);
     }
+    else if(go && d.sprinting && sp < 24){ k.vx += Math.sin(k.yaw)*2.5*h; k.vz += Math.cos(k.yaw)*2.5*h; sp = speedOf(k); }      // paddling for all it's worth
     if(st === 'tumble') mu = SKI.muTumble;
     dec += mu*g/Math.sqrt(1 + G2);
   }
@@ -5742,8 +5988,8 @@ function stepSkier(S, h){
     k.yaw += clamp(angDiff(want, k.yaw), -1.3*h, 1.3*h);
   }
   // a sled can only be swung so hard at speed: past turnCap its runners just skid
-  if(isFinite(LD.turnCap) && !k.air){
-    const lim = Math.max(0.15, LD.turnCap/Math.max(1, speedOf(k)))*h;
+  if(isFinite(turnCap) && !k.air){
+    const lim = Math.max(0.15, turnCap/Math.max(1, speedOf(k)))*h;
     k.yaw = yaw0 + clamp(angDiff(k.yaw, yaw0), -lim, lim);
   }
   k.yawNow = angDiff(k.yaw, yaw0)/h;
@@ -5754,7 +6000,7 @@ function stepSkier(S, h){
     const fx = Math.sin(k.yaw), fz = Math.cos(k.yaw);
     const vf = k.vx*fx + k.vz*fz;
     const lx = k.vx - fx*vf, lz = k.vz - fz*vf;
-    const keep = Math.exp(-(st === 'loose' ? SKI.looseGrip : LD.grip)*lerp(1, SKI.iceEdge, ice)*h);
+    const keep = Math.exp(-(st === 'loose' ? SKI.looseGrip : sr ? SKI.rideGrip : LD.grip)*lerp(1, SKI.iceEdge, ice)*h);
     k.vx = fx*vf + lx*keep; k.vz = fz*vf + lz*keep;
   }
 
@@ -6020,6 +6266,14 @@ function checkRun(S, dt, moved){
     return;
   }
   if(S.banked){ checkVillage(S); return; }
+  if(run && run.active && r < SKI.plateauR - 1 && S.leash.attached === (S.mode !== 'solo') && !S.toss){
+    // back up through the gate: that run never happened, and you can choose again
+    S.run = null; S.nextGate = null; S.zone = -1;
+    S.gateDone.clear(); S.gateMissed.clear(); S.taken.clear();
+    resetWild(S);
+    emit(S, 'backUp', { side: run.side });
+    return;
+  }
   if(run && run.active){
     run.t += dt;
     keepsTrail(S, run, dt);
@@ -6129,7 +6383,7 @@ function stepSim(S, inp, dt){
     if(S.ride) S.ride.barked = true;
     const plow = k.state === 'ski' && S.mode === 'ski';
     if(plow || S.mode === 'sled') k.plowT = SKI.plowTime;
-    if(S.zone < 0 && S.mode === 'solo'){ const f = hailFolk(S); if(f) emit(S, 'hail', { i: f.i, x: f.x, z: f.z }); }
+    if(S.zone < 0 && !S.run && !S.riding){ const f = hailFolk(S); if(f) emit(S, 'hail', { i: f.i, x: f.x, z: f.z }); }
     emit(S, 'bark', { x: d.x, z: d.z, plow });
   }
   k.plowT = Math.max(0, k.plowT - dt);
@@ -6177,6 +6431,8 @@ function stepSim(S, inp, dt){
   if(inp.jump) dogJump(S, inp);
   stepWild(S, inp, dt);
   if(S.wolfCrash) crash(S, 'wolf');
+  if(S.ballHit) snowballed(S, S.ballHit);
+  checkSecret(S);
   stepBoarders(S, dt);
   if(S.boardCrash) crash(S, 'boarder');
   d.sprinting = !!inp.sprint && d.running && d.stamina > 0 && !d.locked;
@@ -6225,7 +6481,12 @@ function stepSim(S, inp, dt){
         d.yaw += sgn*0.5;
         emit(S, 'hopClear', { x: d.x, z: d.z });
       }
-      if(!S.hop.steered && d.air){ d.vx = k.vx; d.vz = k.vz; }
+      if(!S.hop.steered && d.air){
+        // straight up and down, as the sled sees it, however fast it's going
+        const e = Math.min(1, h*8);
+        d.vx = k.vx; d.vz = k.vz; d.x += (k.x - d.x)*e; d.z += (k.z - d.z)*e;
+        if(d.vy < 0 && d.y < k.y + 0.3) d.air = false;
+      }
       if(!d.air){
         const near = Math.hypot(k.x - d.x, k.z - d.z) < 1.8;
         if(!S.hop.steered && near && canBoard(S)){ S.riding = true; rideLoad(S, true); sitOnSled(S); emit(S, 'boarded', { x: k.x, z: k.z, back: true }); }
@@ -6640,9 +6901,9 @@ function posePup(pup, S, dt){
   const slip = d.air || riding ? 0 : (d.ice || 0);
   const sp = d.air || riding ? 0 : Math.max(d.speed, slip > 0.3 && d.running ? S.hand.run*1.5 : 0);
   const g = gaitStep(pup.legLen, sp, dt);
+  const was = pup.phase, gal = gallopAmount(sp, 2.2, S.hand.run);
   pup.phase += g.dPhase;
-  const runTop = S.hand.run;
-  const gal = gallopAmount(sp, 2.2, runTop);
+  pup.steps = sp > 0.3 ? footfalls(was, pup.phase, gal, 4) : null;          // the paws that came down this frame
   // being towed by the skier: brace, all four paws forward, body leaning back
   const strain = clamp(S.leash.strain || 0, 0, 1.5);
   pup.brace = lerp(pup.brace, strain > 0.45 ? Math.min(1, strain) : 0, Math.min(1, dt*8));
@@ -7756,14 +8017,18 @@ function buildLodges(Mtn){
     g.rotation.y = L.yaw;
     const walls = M(new THREE.BoxGeometry(L.w, L.h, L.d), wood);
     walls.position.y = L.h/2;
-    const roof = M(new THREE.CylinderGeometry(L.d*0.72, L.d*0.72, L.w + 1.2, 3, 1), roofM);
-    roof.rotation.z = Math.PI/2; roof.rotation.x = Math.PI/2;
-    roof.position.y = L.h + L.d*0.36 - 0.2;
-    roof.scale.set(1, 1, 0.62);
-    const snow = M(new THREE.CylinderGeometry(L.d*0.74, L.d*0.74, L.w + 1.3, 3, 1), snowM);
-    snow.rotation.copy(roof.rotation);
-    snow.position.y = roof.position.y + 0.25;
-    snow.scale.set(1, 1, 0.5);
+    // a proper gable: two pitches, snow on top, and the ends filled in
+    const A = 0.62, hd = L.d/2 + 0.7, sl = hd/Math.cos(A), rise = L.d/2*Math.tan(A);
+    const tri = new THREE.Shape(); tri.moveTo(-L.d/2, 0); tri.lineTo(L.d/2, 0); tri.lineTo(0, rise); tri.closePath();
+    const gable = M(new THREE.ExtrudeGeometry(tri, { depth: L.w - 0.1, bevelEnabled: false }), wood);
+    gable.rotation.y = Math.PI/2; gable.position.set(-(L.w - 0.1)/2, L.h - 0.02, 0);
+    const roof = new THREE.Group(), snow = new THREE.Group();
+    for(const s of [-1, 1]) for(const [q, mat, t, up, cut] of [[roof, roofM, 0.28, 0.1, 0], [snow, snowM, 0.3, 0.36, 0.5]]){
+      const b = M(new THREE.BoxGeometry(L.w + 1.3 - cut, t, sl - cut), mat);
+      b.rotation.x = s*A; b.position.set(0, L.h + rise - Math.tan(A)*(sl - cut)/2*Math.cos(A) + up, s*(sl - cut)/2*Math.cos(A));
+      q.add(b);
+    }
+    g.add(gable);
     g.add(walls, roof, snow);
     const nWin = Math.max(2, Math.floor(L.w/3));
     for(let i = 0; i < nWin; i++){
@@ -8393,82 +8658,261 @@ function carOf(parts){
   return g;
 }
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 14);
-function wheels(parts, zs, r){
-  for(const z of zs) for(const sx of [-1, 1]){
-    parts.push(['#2b2f3a', cyl(r, r, 0.14, 16), mt(sx*0.74, r, z, 0, 0, Math.PI/2)]);
-    parts.push(['#d8b04a', cyl(r*0.35, r*0.35, 0.18, 8), mt(sx*0.76, r, z, 0, 0, Math.PI/2)]);
+/* a bar from a to b */
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sq = new THREE.Quaternion(), _s1 = new THREE.Vector3(1, 1, 1), _sy = new THREE.Vector3(0, 1, 0);
+function strut(col, a, b, r, n){
+  _sa.set(...a); _sb.set(...b);
+  const L = _sa.distanceTo(_sb), d = _sb.clone().sub(_sa).normalize();
+  return [col, new THREE.CylinderGeometry(r, r, L, n || 6), new THREE.Matrix4().compose(_sa.add(_sb).multiplyScalar(0.5), _sq.setFromUnitVectors(_sy, d), _s1)];
+}
+const lathe = (pts, n) => new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), n || 18);
+const ballGeo = (r, n) => new THREE.SphereGeometry(r, n || 10, n ? n - 2 : 8);
+const IRON = '#23262f', STEEL = '#aab2bf', BRASS = '#e0b341', CRIMSON = '#a8231f', PINE = '#17553a', SNOWY = '#f6f9ff';
+/* a bogie: four wheels, the side frames, the springs and axle boxes */
+function truck(P, z, r, gap){
+  for(const sx of [-1, 1]){
+    for(const e of [-gap, gap]){
+      P.push([IRON, cyl(r, r, 0.1, 18), mt(sx*0.74, r, z + e, 0, 0, Math.PI/2)], [STEEL, new THREE.TorusGeometry(r*0.94, 0.035, 6, 20), mt(sx*0.8, r, z + e, 0, Math.PI/2)], [BRASS, cyl(r*0.24, r*0.24, 0.16, 8), mt(sx*0.79, r, z + e, 0, 0, Math.PI/2)]);
+      for(let k = 0; k < 3; k++) P.push([CRIMSON, bx(0.05, r*1.75, 0.07), mt(sx*0.79, r, z + e, k*Math.PI/3)]);
+      P.push([IRON, bx(0.16, 0.2, 0.22), mt(sx*0.93, r + 0.03, z + e)]);
+    }
+    P.push([IRON, bx(0.09, 0.1, gap*2 + 0.5), mt(sx*0.93, r + 0.2, z)], [IRON, bx(0.07, 0.07, gap*1.1), mt(sx*0.93, r - 0.1, z)]);
+    for(const q of [-0.1, 0, 0.1]) P.push([STEEL, cyl(0.05, 0.05, 0.2, 6), mt(sx*0.93, r + 0.07, z + q)]);
   }
 }
+/* a coupling hook and chain, and the plate the pup crosses by */
+function coupling(P, z, plate){
+  P.push([IRON, bx(0.2, 0.16, 0.9), mt(0, 0.82, z)], [IRON, new THREE.TorusGeometry(0.1, 0.035, 6, 12), mt(0, 0.82, z + Math.sign(z)*0.5, 0, Math.PI/2)]);
+  if(plate) P.push([STEEL, bx(1.02, 0.05, 1.15), mt(plate[0], plate[1], z, plate[2] || 0)], ...[-0.3, 0, 0.3].map(q => [IRON, bx(0.96, 0.03, 0.05), mt(plate[0], plate[1] + 0.035, z + q, plate[2] || 0)]));
+}
+function lantern(P, x, y, z, col){
+  P.push([BRASS, cyl(0.1, 0.13, 0.08, 8), mt(x, y, z)], [col || '!#ffd77a', cyl(0.085, 0.085, 0.2, 8), mt(x, y + 0.14, z)], [BRASS, new THREE.ConeGeometry(0.14, 0.13, 8), mt(x, y + 0.3, z)], [BRASS, new THREE.TorusGeometry(0.06, 0.014, 5, 10), mt(x, y + 0.4, z)]);
+}
+/* gold lines round a panel on the side of something: x is out to the side */
+function lining(P, x, y, z, h, d){
+  for(const e of [-1, 1]) P.push([BRASS, bx(0.02, 0.035, d), mt(x, y + e*h/2, z)], [BRASS, bx(0.02, h, 0.035), mt(x, y, z + e*d/2)]);
+}
+function driver(r){
+  // a big spoked driving wheel, either side of an axle, with the counterweight opposite the crank pin
+  const P = [[IRON, cyl(0.07, 0.07, 1.6, 8), mt(0, 0, 0, 0, 0, Math.PI/2)]];
+  for(const sx of [-1, 1]){
+    const q = sx > 0 ? 0 : Math.PI/2, tr = r - 0.05;
+    P.push([STEEL, new THREE.TorusGeometry(tr, 0.06, 8, 30), mt(sx*0.76, 0, 0, 0, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(tr - 0.09, 0.05, 6, 28), mt(sx*0.76, 0, 0, 0, Math.PI/2)], [CRIMSON, cyl(0.15, 0.15, 0.16, 12), mt(sx*0.78, 0, 0, 0, 0, Math.PI/2)]);
+    for(let k = 0; k < 7; k++) P.push([CRIMSON, bx(0.06, (tr - 0.06)*2, 0.06), mt(sx*0.76, 0, 0, k*Math.PI/7)]);
+    P.push([CRIMSON, new THREE.CylinderGeometry(tr - 0.05, tr - 0.05, 0.1, 10, 1, false, -0.6, 1.2), new THREE.Matrix4().makeRotationX(q + Math.PI/2).premultiply(new THREE.Matrix4().makeTranslation(sx*0.76, 0, 0)).multiply(new THREE.Matrix4().makeRotationZ(Math.PI/2)).multiply(new THREE.Matrix4().makeScale(0.6, 1, 0.6))]);
+    P.push([BRASS, cyl(0.06, 0.06, 0.24, 8), mt(sx*0.9, Math.cos(q)*CRANK, Math.sin(q)*CRANK, 0, 0, Math.PI/2)]);
+  }
+  return carOf(P);
+}
+const CRANK = 0.27, DR = 0.7, DZ = [1.05, -0.75], ROD = 1.32;
+/* An old American: a long boiler with brass bands, a balloon stack, two domes and a bell, a big
+   square lamp, a cowcatcher, and four tall driving wheels with the rods going round. */
 function buildEngine(){
-  const red = '#c8322f', green = '#1f7a4a', gold = '#d8b04a', dark = '#2b2f3a', P = [];
-  P.push([dark, bx(1.7, 0.35, 7.6), mt(0, 0.95, 0)]);
-  P.push([green, cyl(0.78, 0.78, 4.4, 20), mt(0, 1.85, 1.2, Math.PI/2)]);
-  P.push([dark, cyl(0.82, 0.82, 0.7, 20), mt(0, 1.85, 3.5, Math.PI/2)]);
-  for(const z of [-0.6, 0.8, 2.2]) P.push([gold, cyl(0.81, 0.81, 0.1, 20), mt(0, 1.85, z, Math.PI/2)]);
-  P.push([dark, cyl(0.34, 0.2, 1.1), mt(0, 3.0, 3.3)], [red, cyl(0.42, 0.34, 0.28), mt(0, 3.6, 3.3)]);
-  P.push([gold, new THREE.SphereGeometry(0.36, 12, 8), mt(0, 2.62, 1.5)], [gold, new THREE.SphereGeometry(0.26, 12, 8), mt(0, 2.6, 0.2)]);
-  P.push(['!#fff3b0', new THREE.SphereGeometry(0.24, 12, 8), mt(0, 2.35, 3.95)], [gold, cyl(0.3, 0.3, 0.3), mt(0, 2.35, 3.75, Math.PI/2)]);
-  // cab
-  P.push([red, bx(2.1, 1.2, 2.2), mt(0, 1.75, -2.1)], [red, bx(2.1, 0.25, 2.2), mt(0, 3.15, -2.1)]);
-  for(const x of [-0.97, 0.97]) for(const z of [-3.1, -1.1]) P.push([red, bx(0.16, 1, 0.16), mt(x, 2.7, z)]);
-  P.push(['!#ffd77a', bx(1.8, 0.72, 1.9), mt(0, 2.68, -2.1)]);
-  P.push([dark, bx(2.5, 0.14, 2.7), mt(0, 3.34, -2.1)], ['#f6f9ff', bx(2.3, 0.12, 2.5), mt(0, 3.46, -2.1)]);
-  // snowplough, and a wreath on the front for the season
-  P.push([red, bx(1.9, 0.7, 0.2), mt(-0.45, 0.55, 4.15, 0.25, 0.55, 0, 0.6, 1, 1)], [red, bx(1.9, 0.7, 0.2), mt(0.45, 0.55, 4.15, 0.25, -0.55, 0, 0.6, 1, 1)]);
-  P.push(['#2fae5a', new THREE.TorusGeometry(0.42, 0.13, 8, 18), mt(0, 1.72, 3.92)], ['#ff3b4b', new THREE.SphereGeometry(0.12, 8, 6), mt(0, 1.3, 4.05)]);
-  wheels(P, [2.9, 1.6, 0.3], 0.52); wheels(P, [-2.6], 0.4);
-  const g = carOf(P);
-  // the coupling rods go round with the wheels
-  const rods = new THREE.Group();
-  for(const sx of [-1, 1]){ const r = M(bx(0.08, 0.12, 3), toon('#c9ccd2')); r.position.set(sx*0.88, 0.52, 1.6); rods.add(r); }
-  g.add(rods); g.userData.rods = rods;
+  const P = [], by = 2.12;
+  // frame, running boards, steps
+  for(const sx of [-1, 1]) P.push([IRON, bx(0.16, 0.28, 7.2), mt(sx*0.52, 1.05, -0.2)], [IRON, bx(0.36, 0.07, 4.7), mt(sx*0.98, 1.62, 0.95)], [BRASS, bx(0.03, 0.1, 4.7), mt(sx*1.16, 1.62, 0.95)], [IRON, bx(0.4, 0.05, 0.34), mt(sx*1.02, 0.6, -3.5)], [IRON, bx(0.05, 0.6, 0.05), mt(sx*1.16, 0.85, -3.5)]);
+  for(const z of [3.55, 1.9, -1.7, -3.7]) P.push([IRON, bx(1.2, 0.24, 0.14), mt(0, 1.05, z)]);
+  // boiler: barrel, the taper up to the firebox, the bands
+  P.push([PINE, cyl(0.7, 0.7, 3.1, 26), mt(0, by, 1.15, Math.PI/2)], [PINE, cyl(0.7, 0.86, 0.6, 26), mt(0, by + 0.08, -0.7, Math.PI/2)], [PINE, cyl(0.86, 0.86, 0.9, 26), mt(0, by + 0.08, -1.45, Math.PI/2)], [PINE, bx(1.45, 1.1, 1.3), mt(0, 1.6, -1.3)]);
+  for(const z of [2.62, 1.9, 1.1, 0.3, -0.38]) P.push([BRASS, cyl(0.722, 0.722, 0.07, 26), mt(0, by, z, Math.PI/2)]);
+  P.push([BRASS, cyl(0.882, 0.882, 0.07, 26), mt(0, by + 0.08, -1.02, Math.PI/2)]);
+  // smokebox, rivets, its door with the hinges and the wheel, and a wreath for the season
+  P.push([IRON, cyl(0.76, 0.76, 0.95, 26), mt(0, by, 3.12, Math.PI/2)], ['#343946', cyl(0.66, 0.72, 0.1, 26), mt(0, by, 3.63, Math.PI/2)], [BRASS, new THREE.TorusGeometry(0.66, 0.03, 6, 28), mt(0, by, 3.67)]);
+  for(let k = 0; k < 18; k++){ const a = k*Math.PI/9; P.push([STEEL, ballGeo(0.028, 5), mt(Math.sin(a)*0.77, by + Math.cos(a)*0.77, 3.5)], [STEEL, ballGeo(0.028, 5), mt(Math.sin(a)*0.77, by + Math.cos(a)*0.77, 2.76)]); }
+  for(const y of [-0.22, 0.22]) P.push([STEEL, bx(0.7, 0.07, 0.04), mt(-0.3, by + y, 3.7)]);
+  P.push(['#2c8a4e', new THREE.TorusGeometry(0.4, 0.12, 8, 22), mt(0, by - 0.05, 3.74)], [BRASS, cyl(0.17, 0.17, 0.05, 16), mt(0, by - 0.05, 3.74, Math.PI/2)]);
+  for(let k = 0; k < 9; k++){ const a = k*Math.PI*2/9; P.push([k%3 ? '#ff3b4b' : '#ffd23f', ballGeo(0.05, 6), mt(Math.sin(a)*0.4, by - 0.05 + Math.cos(a)*0.4, 3.86)]); }
+  P.push(['#ff3b4b', bx(0.3, 0.14, 0.05), mt(-0.12, by - 0.5, 3.88, 0, 0, 0.35)], ['#ff3b4b', bx(0.3, 0.14, 0.05), mt(0.12, by - 0.5, 3.88, 0, 0, -0.35)]);
+  // the balloon stack
+  const top = by + 0.66;
+  P.push([IRON, lathe([[0.36, 0], [0.24, 0.14], [0.2, 0.5], [0.24, 0.72], [0.56, 1.12], [0.6, 1.24], [0.46, 1.5], [0.4, 1.54], [0.3, 1.5]], 22), mt(0, top, 3.1)], [BRASS, new THREE.TorusGeometry(0.595, 0.035, 6, 24), mt(0, top + 1.2, 3.1, Math.PI/2)], [BRASS, new THREE.TorusGeometry(0.43, 0.035, 6, 24), mt(0, top + 1.53, 3.1, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(0.25, 0.04, 6, 20), mt(0, top + 0.7, 3.1, Math.PI/2)]);
+  // domes, whistle, safety valves
+  const dome = (r, h) => lathe([[r*1.25, 0], [r, h*0.18], [r, h*0.62], [r*0.82, h*0.84], [r*0.4, h*0.98], [0.001, h]], 18);
+  P.push([PINE, dome(0.34, 0.8), mt(0, by + 0.6, 1.5)], [BRASS, cyl(0.36, 0.36, 0.07, 18), mt(0, by + 1.0, 1.5)], [BRASS, cyl(0.42, 0.44, 0.08, 18), mt(0, by + 0.68, 1.5)], [BRASS, ballGeo(0.07), mt(0, by + 1.42, 1.5)]);
+  P.push([BRASS, dome(0.38, 0.95), mt(0, by + 0.6, -0.1)], [CRIMSON, cyl(0.4, 0.4, 0.08, 18), mt(0, by + 0.95, -0.1)], [CRIMSON, cyl(0.47, 0.49, 0.08, 18), mt(0, by + 0.67, -0.1)]);
+  P.push([BRASS, cyl(0.045, 0.045, 0.34, 8), mt(0.2, by + 1.1, -1.2)], [BRASS, cyl(0.075, 0.075, 0.2, 10), mt(0.2, by + 1.34, -1.2)]);
+  for(const x of [-0.24, -0.06]) P.push([BRASS, cyl(0.05, 0.07, 0.3, 8), mt(x, by + 1.05, -1.35)]);
+  // the lamp: a box on a bracket, glass in front, a little chimney
+  P.push([IRON, bx(0.5, 0.08, 0.5), mt(0, by + 0.82, 3.72)], [CRIMSON, bx(0.52, 0.56, 0.46), mt(0, by + 1.14, 3.7)], [BRASS, new THREE.TorusGeometry(0.21, 0.045, 8, 20), mt(0, by + 1.14, 3.95)], ['!#fff3b0', cyl(0.19, 0.19, 0.05, 18), mt(0, by + 1.14, 3.94, Math.PI/2)], [BRASS, new THREE.ConeGeometry(0.34, 0.16, 4), mt(0, by + 1.5, 3.7, 0, Math.PI/4)], [BRASS, cyl(0.07, 0.07, 0.14, 8), mt(0, by + 1.6, 3.7)]);
+  for(const sx of [-1, 1]) P.push(strut(IRON, [sx*0.2, by + 0.8, 3.85], [sx*0.3, by + 0.45, 3.6], 0.03));
+  // handrails on brass posts, with fairy lights along them
+  for(const sx of [-1, 1]){
+    P.push(strut(BRASS, [sx*0.84, by + 0.38, 3.3], [sx*0.84, by + 0.38, -0.5], 0.026));
+    for(const z of [3.3, 2.2, 1.1, 0, -0.5]) P.push(strut(BRASS, [sx*0.62, by + 0.34, z], [sx*0.85, by + 0.38, z], 0.022));
+    for(let k = 0; k < 14; k++) P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], ballGeo(0.05, 6), mt(sx*0.87, by + 0.3 - Math.abs(Math.sin(k*Math.PI/3.5))*0.12, 3.2 - k*0.28)]);
+    // cylinder and steam chest, the slide bars the crosshead runs on, sand pipes
+    P.push([IRON, cyl(0.3, 0.3, 0.85, 18), mt(sx*1.02, 0.78, 2.95, Math.PI/2)], [BRASS, cyl(0.315, 0.315, 0.07, 18), mt(sx*1.02, 0.78, 3.36, Math.PI/2)], [BRASS, cyl(0.315, 0.315, 0.07, 18), mt(sx*1.02, 0.78, 2.55, Math.PI/2)], [CRIMSON, bx(0.42, 0.3, 0.62), mt(sx*1.0, 1.2, 2.95)], [BRASS, bx(0.44, 0.04, 0.64), mt(sx*1.0, 1.36, 2.95)]);
+    for(const y of [0.62, 0.94]) P.push([STEEL, bx(0.07, 0.05, 1.05), mt(sx*1.02, y, 2.02)]);
+    P.push([IRON, bx(0.1, 0.5, 0.06), mt(sx*1.02, 0.78, 1.48)], strut(STEEL, [sx*0.45, by + 0.62, 1.5], [sx*0.72, 0.95, 0.55], 0.025));
+  }
+  // cowcatcher
+  P.push([CRIMSON, bx(2.05, 0.24, 0.2), mt(0, 0.96, 3.95)], [BRASS, bx(2.07, 0.04, 0.22), mt(0, 1.09, 3.95)], [CRIMSON, bx(0.1, 0.1, 1.05), mt(0.48, 0.2, 4.4, 0, -0.86)], [CRIMSON, bx(0.1, 0.1, 1.05), mt(-0.48, 0.2, 4.4, 0, 0.86)]);
+  for(let k = -5; k <= 5; k++){ const x = k*0.19; P.push(strut(k%2 ? CRIMSON : '#c8322f', [x*0.95, 0.9, 4.04], [x*0.86, 0.2, 4.78 - Math.abs(x)*0.86], 0.036)); }
+  P.push([IRON, bx(0.16, 0.14, 0.5), mt(0, 0.82, 4.2)]);
+  // cab: panelled sides, arched windows with somebody's lamp lit inside, a curved roof
+  for(const sx of [-1, 1]){
+    P.push([CRIMSON, bx(0.09, 1.02, 2.1), mt(sx*1.12, 1.82, -2.95)], [CRIMSON, bx(0.09, 0.34, 2.1), mt(sx*1.12, 3.3, -2.95)]);
+    for(const z of [-3.95, -2.95, -1.95]) P.push([CRIMSON, bx(0.1, 0.95, 0.12), mt(sx*1.12, 2.72, z)]);
+    P.push(['!#ffd77a', bx(0.02, 0.8, 1.9), mt(sx*1.08, 2.72, -2.95)]);
+    for(const z of [-3.45, -2.45]) P.push([BRASS, bx(0.12, 0.05, 0.9), mt(sx*1.13, 2.34, z)], [BRASS, bx(0.12, 0.05, 0.9), mt(sx*1.13, 3.12, z)], [CRIMSON, bx(0.05, 0.78, 0.04), mt(sx*1.12, 2.72, z)]);
+    lining(P, sx*1.175, 1.82, -2.95, 0.78, 1.86);
+    P.push(strut(BRASS, [sx*1.2, 1.4, -4.02], [sx*1.2, 2.9, -4.02], 0.025));
+  }
+  P.push([CRIMSON, bx(2.3, 1.02, 0.09), mt(0, 1.82, -1.92)], [CRIMSON, bx(0.5, 1.5, 0.09), mt(-0.92, 2.8, -1.92)], [CRIMSON, bx(0.5, 1.5, 0.09), mt(0.92, 2.8, -1.92)], [IRON, bx(2.3, 0.12, 2.2), mt(0, 1.28, -2.95)], ['#ff8a2a', bx(0.5, 0.35, 0.05), mt(0, 1.75, -2.0)]);
+  P.push([IRON, new THREE.CylinderGeometry(1.75, 1.75, 2.75, 22, 1, false, -0.82, 1.64), mt(0, 2.28, -2.98, Math.PI/2, 0, 0, 1, 1, 0.92).multiply(new THREE.Matrix4().makeRotationY(Math.PI))]);
+  P.push([SNOWY, new THREE.CylinderGeometry(1.8, 1.8, 2.5, 22, 1, false, -0.66, 1.32), mt(0, 2.29, -2.98, Math.PI/2, 0, 0, 1, 1, 0.92).multiply(new THREE.Matrix4().makeRotationY(Math.PI))]);
+  // the leading truck
+  truck(P, 2.95, 0.34, 0.5);
+  const g = carOf(P), U = g.userData;
+  // number plates
+  const nm = textTexture('Nº 25', { w: 256, h: 128, bg: CRIMSON, fg: '#ffd97a', font: 'bold 78px Georgia, serif' });
+  for(const sx of [-1, 1]){ const p = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.55), new THREE.MeshBasicMaterial({ map: nm })); p.position.set(sx*1.185, 1.82, -2.95); p.rotation.y = sx*Math.PI/2; g.add(p); }
+  // everything that moves
+  U.axles = DZ.map(z => { const w = driver(DR); w.position.set(0, DR, z); g.add(w); return w; });
+  U.side = []; U.main = []; U.cross = [];
+  for(const sx of [-1, 1]){
+    const L = DZ[0] - DZ[1];
+    const s = carOf([[STEEL, bx(0.06, 0.13, L), mt(0, 0, 0)], ...[-1, 1].map(e => [STEEL, cyl(0.12, 0.12, 0.08, 12), mt(0, 0, e*L/2, 0, 0, Math.PI/2)]), [CRIMSON, bx(0.065, 0.05, L - 0.4), mt(0, 0, 0)]]);
+    const r = carOf([[STEEL, bx(0.06, 0.11, ROD), mt(0, 0, ROD/2)], [STEEL, cyl(0.12, 0.12, 0.09, 12), mt(0, 0, 0, 0, 0, Math.PI/2)], [STEEL, cyl(0.08, 0.08, 0.09, 10), mt(0, 0, ROD, 0, 0, Math.PI/2)]]);
+    const c = carOf([[IRON, bx(0.15, 0.27, 0.26), mt(0, 0, 0)], [BRASS, bx(0.17, 0.06, 0.12), mt(0, 0.12, 0)], [STEEL, cyl(0.035, 0.035, 0.8, 8), mt(0, 0, 0.45, Math.PI/2)]]);
+    g.add(s, r, c); U.side.push(s); U.main.push(r); U.cross.push(c);
+  }
+  U.bell = new THREE.Group(); U.bell.position.set(0, by + 1.22, 0.72);
+  U.bell.add(carOf([[BRASS, lathe([[0.001, 0.02], [0.09, 0], [0.13, -0.12], [0.16, -0.24], [0.23, -0.32], [0.2, -0.32], [0.001, -0.2]], 16), mt(0, 0, 0)], [IRON, ballGeo(0.05), mt(0, -0.33, 0)]]));
+  g.add(U.bell, carOf([strut(CRIMSON, [-0.3, by + 0.6, 0.72], [-0.27, by + 1.24, 0.72], 0.035), strut(CRIMSON, [0.3, by + 0.6, 0.72], [0.27, by + 1.24, 0.72], 0.035), strut(BRASS, [-0.3, by + 1.24, 0.72], [0.3, by + 1.24, 0.72], 0.03)]));
   return g;
 }
+/* water in the tank, coal on top, and a plank up from the present wagon for the pup */
+function buildTender(){
+  const P = [], rnd = mulberry32(17), L = 3.2;
+  P.push([IRON, bx(1.7, 0.22, L), mt(0, 0.98, 0)], [PINE, bx(2.3, 1.15, L - 0.1), mt(0, 1.66, 0)], [IRON, bx(2.4, 0.08, L), mt(0, 2.25, 0)]);
+  for(const sx of [-1, 1]){
+    lining(P, sx*1.16, 1.66, 0, 0.88, L - 0.45);
+    P.push([PINE, bx(0.07, 0.34, L - 0.1), mt(sx*1.16, 2.42, 0, 0, 0, -sx*0.22)], strut(BRASS, [sx*1.21, 2.6, -L/2 + 0.05], [sx*1.21, 2.6, L/2 - 0.05], 0.028));
+    for(let z = -1.4; z <= 1.41; z += 0.35) P.push([BRASS, ballGeo(0.022, 5), mt(sx*1.16, 1.15, z)]);
+  }
+  P.push(['#1d1f27', bx(2.05, 0.3, L - 0.35), mt(0, 2.4, 0.1)]);
+  const lump = new THREE.IcosahedronGeometry(0.16, 0);
+  for(let k = 0; k < 74; k++){ const x = (rnd() - 0.5)*1.95, z = 0.1 + (rnd() - 0.5)*(L - 0.6); P.push([k%4 ? '#262934' : '#3a3f4e', lump, mt(x, 2.52 + rnd()*0.07 + Math.max(0, Math.abs(x) - 0.45)*0.28, z, rnd()*3, rnd()*3, 0, 0.8 + rnd()*0.6)]); }
+  // the plank, with cleats
+  const a = Math.atan2(2.62 - 1.15, 1.7), mz = -1.95, my = 1.86;
+  P.push(['#a8713f', bx(0.72, 0.07, 2.35), mt(0, my, mz, -a)]);
+  for(let k = -4; k <= 4; k++) P.push(['#6b4528', bx(0.72, 0.05, 0.07), mt(0, my + k*0.25*Math.sin(a) + 0.05, mz + k*0.25*Math.cos(a), -a)]);
+  coupling(P, -1.9); coupling(P, 1.9);
+  truck(P, -0.9, 0.36, 0.42); truck(P, 0.9, 0.36, 0.42);
+  lantern(P, -1.0, 2.62, -1.5, '!#ff5a4a'); lantern(P, 1.0, 2.62, -1.5, '!#ff5a4a');
+  const g = carOf(P), map = textTexture('PRESENT EXPRESS', { w: 1024, h: 180, bg: PINE, fg: '#ffd97a', font: 'bold 100px Georgia, serif' });
+  for(const sx of [-1, 1]){ const b = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.44), new THREE.MeshBasicMaterial({ map })); b.position.set(sx*1.165, 1.68, 0); b.rotation.y = sx*Math.PI/2; g.add(b); }
+  return g;
+}
+/* the wagon ends have a doorway in the middle for the pup; `x` is where it stands */
+function endWall(P, col, cap, z, H, x){
+  const w0 = x - 0.52 + 1.25, w1 = 1.25 - x - 0.52;
+  if(w0 > 0.05) P.push([col, bx(w0, H, 0.1), mt(-1.25 + w0/2, 1.1 + H/2, z)], [cap, bx(w0 + 0.06, 0.12, 0.16), mt(-1.25 + w0/2, 1.1 + H, z)]);
+  if(w1 > 0.05) P.push([col, bx(w1, H, 0.1), mt(1.25 - w1/2, 1.1 + H/2, z)], [cap, bx(w1 + 0.06, 0.12, 0.16), mt(1.25 - w1/2, 1.1 + H, z)]);
+}
+/* planks along the side, posts with iron straps, and truss rods underneath */
+function wagonBody(P, L, H, wood, dark, trim){
+  P.push([IRON, bx(1.6, 0.22, L - 0.2), mt(0, 0.9, 0)], [dark, bx(2.56, 0.13, L), mt(0, 1.05, 0)]);
+  const n = Math.round(L/0.3);
+  for(let k = 0; k < n; k++) P.push([k%2 ? wood : dark, bx(1.96, 0.03, L/n - 0.02), mt(0, 1.125, -L/2 + (k + 0.5)*L/n)]);
+  for(const sx of [-1, 1]){
+    const rows = Math.round(H/0.21);
+    for(let k = 0; k < rows; k++) P.push([wood, bx(0.09, H/rows - 0.025, L), mt(sx*1.25, 1.1 + (k + 0.5)*H/rows, 0)]);
+    P.push([dark, bx(0.05, H, L - 0.04), mt(sx*1.24, 1.1 + H/2, 0)], [trim, bx(0.17, 0.11, L + 0.1), mt(sx*1.25, 1.12 + H, 0)], [BRASS, bx(0.03, 0.03, L + 0.1), mt(sx*1.345, 1.12 + H, 0)]);
+    for(let z = -L/2 + 0.12; z <= L/2 - 0.1; z += (L - 0.24)/Math.round(L/1.5)) P.push([dark, bx(0.12, H + 0.1, 0.13), mt(sx*1.3, 1.08 + H/2, z)], [IRON, bx(0.02, 0.07, 0.15), mt(sx*1.37, 1.2, z)], [IRON, bx(0.02, 0.07, 0.15), mt(sx*1.37, 1 + H, z)]);
+    P.push(strut(IRON, [sx*0.95, 0.88, -L/2 + 1.3], [sx*0.95, 0.42, -L*0.12], 0.028), strut(IRON, [sx*0.95, 0.42, -L*0.12], [sx*0.95, 0.42, L*0.12], 0.028), strut(IRON, [sx*0.95, 0.42, L*0.12], [sx*0.95, 0.88, L/2 - 1.3], 0.028));
+    for(const e of [-1, 1]) P.push([IRON, bx(0.07, 0.46, 0.07), mt(sx*0.95, 0.66, e*L*0.12)]);
+  }
+}
 function buildWagon(){
-  const P = [], wood = '#a8713f', dark = '#5b3a22', green = '#1f7a4a', H = 0.85;
-  P.push(['#2b2f3a', bx(1.6, 0.25, 9), mt(0, 0.88, 0)], [wood, bx(2.5, 0.14, 9.2), mt(0, 1.08, 0)]);
-  for(const sx of [-1, 1]) P.push([wood, bx(0.1, H, 9.2), mt(sx*1.25, 1.1 + H/2, 0)], [green, bx(0.14, 0.14, 9.3), mt(sx*1.25, 1.1 + H, 0)]);
-  for(const z of [-4.6, 4.6]) P.push([wood, bx(2.5, H, 0.1), mt(0, 1.1 + H/2, z)], [green, bx(2.6, 0.14, 0.14), mt(0, 1.1 + H, z)]);
-  for(const sx of [-1, 1]) for(let z = -4.4; z <= 4.41; z += 2.2) P.push([dark, bx(0.14, H, 0.14), mt(sx*1.3, 1.1 + H/2, z)]);
-  P.push(['#2b2f3a', bx(0.2, 0.15, 1.4), mt(0, 0.85, 5)], ['#2b2f3a', bx(0.2, 0.15, 1.4), mt(0, 0.85, -5)]);
-  wheels(P, [-3.4, -2.3, 2.3, 3.4], 0.4);
+  const P = [], L = 9.2, H = 0.85;
+  wagonBody(P, L, H, '#a8713f', '#6d4526', PINE);
+  for(const z of [-1, 1]) endWall(P, '#a8713f', PINE, z*L/2, H, 0);
+  for(const sx of [-1, 1]) for(const z of [-1, 1]) lantern(P, sx*1.25, 1.17 + H, z*(L/2 - 0.08));
+  // holly and ribbon along the rail
+  for(const sx of [-1, 1]) for(let k = 0; k < 17; k++){ const u = k/16, z = -4.2 + u*8.4, d = Math.abs(Math.sin(u*Math.PI*4))*0.2; P.push([k%2 ? '#2c8a4e' : '#37a35f', ballGeo(0.095, 6), mt(sx*1.36, 1.98 - d, z)]); if(k%4 === 0) P.push(['#ff3b4b', ballGeo(0.085, 7), mt(sx*1.42, 2, z)]); }
+  coupling(P, 5, [0, 1.13]); coupling(P, -5);
+  truck(P, -3.1, 0.38, 0.55); truck(P, 3.1, 0.38, 0.55);
   const g = carOf(P);
   TR.board = [];
   for(const sx of [-1, 1]){
-    const b = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial());
-    b.position.set(sx*1.39, 1.53, 0); b.rotation.y = sx*Math.PI/2;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.6), new THREE.MeshBasicMaterial());
+    b.position.set(sx*1.385, 1.46, 0); b.rotation.y = sx*Math.PI/2;
     g.add(b); TR.board.push(b);
   }
   return g;
 }
-/* the skier's: low sides, and a great heap of snowballs either end */
+/* the skiers': snow to the brim, a stack of snowballs either end, and planks down one side for the pup */
 function buildSnowCar(){
-  const P = [], wood = '#8f5d34', blue = '#2f7fd8', H = 0.62;
-  P.push(['#2b2f3a', bx(1.6, 0.25, 7), mt(0, 0.88, 0)], [wood, bx(2.5, 0.14, 7.2), mt(0, 1.08, 0)]);
-  for(const sx of [-1, 1]) P.push([wood, bx(0.1, H, 7.2), mt(sx*1.25, 1.1 + H/2, 0)], [blue, bx(0.14, 0.14, 7.3), mt(sx*1.25, 1.1 + H, 0)]);
-  for(const z of [-3.6, 3.6]) P.push([wood, bx(2.5, H, 0.1), mt(0, 1.1 + H/2, z)], [blue, bx(2.6, 0.14, 0.14), mt(0, 1.1 + H, z)]);
-  P.push(['#eaf1fb', bx(2.3, 0.62, 7), mt(0, 1.42, 0)]);
-  const ball = new THREE.IcosahedronGeometry(0.21, 1), rnd = mulberry32(9);
-  for(const e of [-1, 1]) for(let row = 0; row < 3; row++) for(let a = 0; a < 5 - row; a++) for(let b = 0; b < 5 - row; b++)
-    P.push([(a + b)%3 ? '#ffffff' : '#dfe9f8', ball, mt((a - (4 - row)/2)*0.42 + (rnd() - 0.5)*0.05, 1.85 + row*0.32, e*(1.6 + (b + row/2)*0.4) + (rnd() - 0.5)*0.05)]);
-  P.push(['#2b2f3a', bx(0.2, 0.15, 1.2), mt(0, 0.85, -4)]);
-  wheels(P, [-2.4, 2.4], 0.4);
+  const P = [], L = 7.2, H = 0.62, lane = 0.62;
+  wagonBody(P, L, H, '#7d9cc4', '#4a6a96', '#2f5fa8');
+  for(const z of [-1, 1]) endWall(P, '#7d9cc4', '#2f5fa8', z*L/2, H, 0.1);
+  P.push(['#eaf1fb', bx(2.3, 0.62, 5.5), mt(0, 1.42, 0)]);
+  P.push(['#a8713f', bx(0.7, 0.08, 5.5), mt(lane, 1.77, 0)]);
+  for(let z = -2.6; z <= 2.61; z += 0.4) P.push(['#6b4528', bx(0.7, 0.02, 0.05), mt(lane, 1.815, z)]);
+  for(const e of [-1, 1]) P.push(['#a8713f', bx(0.7, 0.07, 1.15), mt(0.36, 1.52, e*3.12, e*0.5, -e*0.5)]);
+  const ball = new THREE.IcosahedronGeometry(0.2, 1), rnd = mulberry32(9);
+  for(const e of [-1, 1]) for(let row = 0; row < 3; row++) for(let a = 0; a < 3 - row; a++) for(let b = 0; b < 4 - row; b++)
+    P.push([(a + b)%3 ? '#ffffff' : '#dfe9f8', ball, mt(-0.62 + (a - (2 - row)/2)*0.4 + (rnd() - 0.5)*0.05, 1.86 + row*0.31, e*(1.42 + (b + row/2)*0.38) + (rnd() - 0.5)*0.05)]);
+  for(const sx of [-1, 1]) for(const z of [-1, 1]) lantern(P, sx*1.25, 1.17 + H, z*(L/2 - 0.08), '!#bfe6ff');
+  coupling(P, 4, [0.05, 1.25]); coupling(P, -4);
+  truck(P, -2.3, 0.38, 0.5); truck(P, 2.3, 0.38, 0.5);
   return carOf(P);
 }
+/* the open platform on the back: scrolled iron railings, a lamp at each corner, and the train's
+   name on a drum on the back rail, lit up */
 function buildPlatform(){
-  const P = [], wood = '#b07a45', rail = '#7a4e2a', red = '#c8322f';
-  P.push(['#2b2f3a', bx(1.6, 0.25, 5.6), mt(0, 0.95, 0)], [wood, bx(2.5, 0.16, 5.8), mt(0, 1.17, 0)]);
+  const P = [], wood = '#b07a45', dark = '#7a4e2a', L = 5.8;
+  P.push([IRON, bx(1.6, 0.22, 5.6), mt(0, 0.98, 0)], [dark, bx(2.52, 0.12, L), mt(0, 1.12, 0)], [CRIMSON, bx(2.6, 0.2, L - 0.1), mt(0, 1.02, 0)], [BRASS, bx(2.62, 0.03, L - 0.1), mt(0, 1.1, 0)]);
+  for(let k = 0; k < 11; k++) P.push([k%2 ? wood : '#a26d3b', bx(0.21, 0.07, L), mt(-1.1 + k*0.22, 1.215, 0)]);
+  const rail = (ax, az, bx2, bz) => {
+    const n = Math.max(2, Math.round(Math.hypot(bx2 - ax, bz - az)/0.36));
+    P.push(strut(BRASS, [ax, 2.06, az], [bx2, 2.06, bz], 0.045, 8), strut(IRON, [ax, 1.4, az], [bx2, 1.4, bz], 0.03), strut(IRON, [ax, 1.88, az], [bx2, 1.88, bz], 0.025));
+    for(let k = 0; k <= n; k++){ const u = k/n, x = lerp(ax, bx2, u), z = lerp(az, bz, u); P.push(strut(IRON, [x, 1.2, z], [x, 2.06, z], 0.022)); if(k < n){ const v = (k + 0.5)/n; P.push([IRON, new THREE.TorusGeometry(0.12, 0.018, 5, 12), mt(lerp(ax, bx2, v), 1.64, lerp(az, bz, v), 0, Math.abs(bx2 - ax) > 0.1 ? 0 : Math.PI/2)]); } }
+  };
   for(const sx of [-1, 1]){
-    P.push([rail, bx(0.09, 0.09, 5.6), mt(sx*1.18, 1.95, 0)], [rail, bx(0.07, 0.07, 5.6), mt(sx*1.18, 1.6, 0)]);
-    for(let z = -2.75; z <= 2.8; z += 1.1) P.push([rail, bx(0.09, 0.8, 0.09), mt(sx*1.18, 1.6, z)]);
-    P.push([rail, bx(0.12, 2.3, 0.12), mt(sx*1.18, 2.35, 2.75)], [rail, bx(0.12, 2.3, 0.12), mt(sx*1.18, 2.35, -2.75)]);
-    // strings of lights between the posts
-    for(let k = 0; k <= 10; k++){ const u = k/10; P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], new THREE.SphereGeometry(0.075, 6, 5), mt(sx*1.18, 3.4 - 0.55*4*u*(1 - u), -2.75 + 5.5*u)]); }
+    rail(sx*1.2, -2.8, sx*1.2, 2.8);
+    rail(sx*1.2, 2.8, sx*0.55, 2.8);
+    rail(sx*1.2, -2.8, sx*0.5, -2.8);
+    for(const z of [-2.8, 2.8]) P.push([CRIMSON, cyl(0.07, 0.08, 2.35, 8), mt(sx*1.2, 2.35, z)], [BRASS, ballGeo(0.1), mt(sx*1.2, 3.56, z)]);
+    for(let k = 0; k <= 12; k++){ const u = k/12; P.push([['!#ff5a5a', '!#ffd23f', '!#5fd08a', '!#7fd4ff'][k%4], ballGeo(0.07, 6), mt(sx*1.2, 3.45 - 0.55*4*u*(1 - u), -2.8 + 5.6*u)]); }
+    P.push(strut(IRON, [sx*1.2, 3.42, -2.8], [sx*1.2, 2.9, -0.2], 0.012, 4), strut(IRON, [sx*1.2, 2.9, -0.2], [sx*1.2, 3.42, 2.8], 0.012, 4));
+    lantern(P, sx*1.2, 2.12, -2.86, '!#ff4a3b');
+    // steps down either side of the back
+    for(const y of [0.85, 0.6]) P.push([IRON, bx(0.5, 0.05, 0.3), mt(sx*0.98, y, -3.05 - (0.85 - y)*0.5)]);
   }
-  P.push([red, bx(1.9, 0.3, 0.7), mt(0, 1.4, 2.35)], ['#e8d9a8', bx(1.1, 0.12, 1.3), mt(0, 1.3, -0.3)], [red, bx(1.12, 0.13, 0.25), mt(0, 1.3, -0.3)]);
-  P.push(['!#ff3b3b', new THREE.SphereGeometry(0.13, 8, 6), mt(-1.18, 3.55, -2.75)], ['!#ff3b3b', new THREE.SphereGeometry(0.13, 8, 6), mt(1.18, 3.55, -2.75)]);
-  wheels(P, [-1.9, 1.9], 0.4);
-  return carOf(P);
+  // a parcel shelf along one side, a rug to lie on
+  P.push([CRIMSON, bx(1.0, 0.03, 1.7), mt(0.1, 1.265, -0.9)], [BRASS, bx(1.0, 0.032, 0.1), mt(0.1, 1.268, -1.6)], [BRASS, bx(1.0, 0.032, 0.1), mt(0.1, 1.268, -0.2)]);
+  P.push([dark, bx(0.4, 0.36, 1.5), mt(0.95, 1.43, 1.4)], ['#d9a05a', bx(0.44, 0.06, 1.54), mt(0.95, 1.64, 1.4)], [IRON, bx(0.46, 0.4, 0.05), mt(0.95, 1.43, 1)], [IRON, bx(0.46, 0.4, 0.05), mt(0.95, 1.43, 1.8)]);
+  coupling(P, 3.35, [0, 1.25]);
+  truck(P, -1.7, 0.38, 0.5); truck(P, 1.7, 0.38, 0.5);
+  const g = carOf(P);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+  const x = cv.getContext('2d'); x.fillStyle = '#e0b341'; x.beginPath(); x.arc(128, 128, 127, 0, 7); x.fill(); x.fillStyle = CRIMSON; x.beginPath(); x.arc(128, 128, 112, 0, 7); x.fill();
+  x.fillStyle = '#ffe9b0'; x.textAlign = 'center'; x.font = 'bold 40px Georgia, serif'; x.fillText('PRESENT', 128, 92); x.fillText('EXPRESS', 128, 200); x.font = '62px system-ui, sans-serif'; x.fillText('🎁', 128, 158);
+  for(const sx of [-1]){ const d = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide })); d.position.set(sx*0.84, 1.7, -2.88); d.rotation.y = Math.PI; g.add(d); }
+  return g;
+}
+/* the water tower by the line, and the control box in the trees */
+function buildYard(Mtn){
+  const P = [], H = 5.2, w = TRAIN.tank, y = terrainAt(Mtn.G, w.x, w.z), wood = '#8a5a35', dark = '#5b3a22';
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]) P.push(strut(dark, [sx*1.5, -0.6, sz*1.5], [sx*1.1, H, sz*1.1], 0.13, 7));
+  for(const [a, b] of [[-1, 1], [1, -1]]) for(const s of [-1, 1]) P.push(strut(dark, [a*1.42, 0.6, s*1.42], [b*1.18, H - 0.5, s*1.18], 0.06), strut(dark, [s*1.42, 0.6, a*1.42], [s*1.18, H - 0.5, b*1.18], 0.06));
+  P.push([dark, cyl(1.85, 1.85, 0.2, 20), mt(0, H, 0)], [wood, cyl(1.6, 1.7, 2.6, 22), mt(0, H + 1.4, 0)], [CRIMSON, new THREE.ConeGeometry(2, 1.2, 20), mt(0, H + 3.3, 0)], [SNOWY, new THREE.ConeGeometry(1.75, 1.02, 20), mt(0, H + 3.46, 0)]);
+  for(const h of [0.5, 1.4, 2.3]) P.push([IRON, new THREE.TorusGeometry(1.69 - h*0.03, 0.035, 5, 26), mt(0, H + h, 0, Math.PI/2)]);
+  for(let k = 0; k < 22; k++){ const a = k*Math.PI/11; P.push([dark, bx(0.03, 2.55, 0.03), mt(Math.sin(a)*1.66, H + 1.4, Math.cos(a)*1.66)]); }
+  P.push(strut(IRON, [-1.6, H + 0.4, 0], [-3.4, H - 0.2, 0], 0.16, 10), strut(IRON, [-1.6, H + 2.4, 0], [-3.3, H, 0], 0.02));
+  for(let k = 0; k < 9; k++) P.push([SNOWY, new THREE.ConeGeometry(0.06, 0.3 + (k%3)*0.16, 5), mt(Math.sin(k*0.7)*1.8, H - 0.25, Math.cos(k*0.7)*1.8, Math.PI)]);
+  const t = carOf(P); t.position.set(w.x, y, w.z); SCN.root.add(t);
+  // a small grey box on a post, with a lever and a lamp. Nothing to see here.
+  const bxg = new THREE.Group(), by = terrainAt(Mtn.G, SECRET.x, SECRET.z);
+  bxg.add(carOf([[dark, bx(0.16, 1.3, 0.16), mt(0, 0.4, 0)], ['#7d8794', bx(0.72, 0.86, 0.34), mt(0, 1.1, 0.06)], [IRON, bx(0.6, 0.72, 0.03), mt(0, 1.08, 0.24)], [SNOWY, bx(0.82, 0.13, 0.46), mt(0, 1.58, 0.06)], [BRASS, cyl(0.07, 0.07, 0.06, 10), mt(0.2, 1.3, 0.26, Math.PI/2)], ['#ffd23f', bx(0.3, 0.3, 0.02), mt(-0.13, 1.25, 0.262, 0, 0, Math.PI/4, 0.7, 0.7)],
+    strut(IRON, [0, 0.7, -0.1], [-1.2, 0.02, 0.2], 0.03), strut(IRON, [-1.2, 0.04, 0.2], [-5, 0.03, -0.5], 0.03)]));
+  const lev = new THREE.Group(); lev.position.set(0.44, 1.0, 0.1); lev.add(carOf([[STEEL, cyl(0.03, 0.03, 0.5, 7), mt(0, 0.25, 0)], ['#e2343b', ballGeo(0.085), mt(0, 0.52, 0)]]));
+  const lamp = new THREE.Mesh(ballGeo(0.065), new THREE.MeshBasicMaterial({ color: '#ff4a3b' })); lamp.position.set(0.2, 1.3, 0.3);
+  bxg.add(lev, lamp); bxg.position.set(SECRET.x, by, SECRET.z); bxg.rotation.y = Math.PI/2 + 0.2; SCN.root.add(bxg);
+  TR.box = { lev, lamp };
 }
 function buildStation(Mtn){
   const g = new THREE.Group(), x = TRAIN.x + 6.8, z = TRAIN.rear + 5;           // beside the line, facing up the hill
@@ -8483,16 +8927,17 @@ function buildStation(Mtn){
 
 function buildTrain(Mtn){
   SCN.root.add(trackMesh(Mtn, TRAIN.start, Mtn.G.E));
-  buildStation(Mtn);
-  const engine = buildEngine(), wagon = buildWagon(), platform = buildPlatform(), snow = buildSnowCar();
+  buildStation(Mtn); buildYard(Mtn);
+  const engine = buildEngine(), wagon = buildWagon(), platform = buildPlatform(), snow = buildSnowCar(), tender = buildTender();
   TR.wagon = wagon;
-  TR.cars = [[platform, 2.9], [snow, TRAIN.snowAt], [wagon, TRAIN.wagonAt], [engine, TRAIN.engineAt]];
+  TR.cars = [[platform, 2.9], [snow, TRAIN.snowAt], [wagon, TRAIN.wagonAt], [tender, TRAIN.tenderAt], [engine, TRAIN.engineAt]];
+  TR.engine = engine;
   for(const [c] of TR.cars) SCN.root.add(c);
-  // every present has its own place in the wagon, three abreast, a row to a trail
+  // every present has its own place in the wagon, down either side, with room for the pup between
   TR.gifts = Mtn.pallets.map((p, k) => {
-    const g = giftMesh(p.present), sc = Math.min(1, 0.86/p.present.size);
+    const g = giftMesh(p.present), sc = Math.min(1, 0.76/p.present.size);
     g.scale.setScalar(sc);
-    g.position.set((k%3 - 1)*0.78, 1.16, 3.5 - Math.floor(k/3)*1.75);
+    g.position.set(k%2 ? 0.82 : -0.82, 1.14, 3.95 - Math.floor(k/2)*1.12);
     g.rotation.y = ((k*37)%7 - 3)*0.06;
     g.visible = false;
     wagon.add(g);
@@ -8612,14 +9057,33 @@ function updateTrain(S, dt, t){
     i++;
   }
   {
-    const e = TR.cars[3][0], ph = T.z/0.52, r = e.userData.rods;
-    r.position.set(0, Math.cos(ph)*0.2, -Math.sin(ph)*0.2);
+    // wheels round, side rods up and over, crossheads in and out
+    const U = TR.engine.userData, ph = T.z/DR;
+    for(const w of U.axles) w.rotation.x = ph;
+    for(let k = 0; k < 2; k++){
+      const sx = k ? 1 : -1, a = ph + (k ? 0 : Math.PI/2), y = DR + Math.cos(a)*CRANK, z = Math.sin(a)*CRANK, cy = 0.78;
+      U.side[k].position.set(sx*0.94, y, (DZ[0] + DZ[1])/2 + z);
+      const reach = Math.sqrt(ROD*ROD - (cy - y)*(cy - y));
+      U.main[k].position.set(sx*1.02, y, DZ[0] + z); U.main[k].rotation.x = -Math.asin((cy - y)/ROD);
+      U.cross[k].position.set(sx*1.02, cy, DZ[0] + z + reach);
+    }
+    U.bell.rotation.x = T.state === 'boarding' || T.state === 'rolling' && T.z < TRAIN.rear + 60 || T.z > TRAIN.stopZ - 120 && T.state !== 'home' ? Math.sin(t*7)*0.7 : U.bell.rotation.x*(1 - Math.min(1, dt*2));
+    // steam from the cylinder cocks as it gets going
+    if(T.state === 'boarding' && Math.random() < dt*3 || T.state === 'rolling' && T.v < 7 && Math.random() < dt*9){
+      const q = trainPoint(S.M, T, TRAIN.engineAt + 3), s = Math.random() < 0.5 ? -1 : 1;
+      puff(q.x + s*1.3, q.y + 0.6, q.z, 0.55, 0.9, s*2.4, 0.5, T.v*0.8, '#ffffff');
+    }
     TR.puffAcc += dt*(T.state === 'station' || T.state === 'home' ? 0.8 : T.state === 'boarding' ? 4 : 5 + T.v*0.3);
     while(TR.puffAcc >= 1){
       TR.puffAcc -= 1;
-      const q = trainPoint(S.M, T, TRAIN.engineAt + 3.3);
-      puff(q.x + (Math.random() - 0.5)*0.3, q.y + 3.9, q.z, T.state === 'station' ? 0.8 : 1.5, 1.7, (Math.random() - 0.5), 2.6, T.v*0.45, TR.mood[2] > 0.5 ? '#8fa0c8' : '#ffffff');
+      const q = trainPoint(S.M, T, TRAIN.engineAt + 3.1);
+      puff(q.x + (Math.random() - 0.5)*0.3, q.y + 4.5, q.z, T.state === 'station' ? 0.8 : 1.5, 1.7, (Math.random() - 0.5), 2.6, T.v*0.45, TR.mood[2] > 0.5 ? '#8fa0c8' : '#ffffff');
     }
+  }
+  if(TR.box){
+    const on = S.depot.size >= S.M.pallets.length && S.gunners.length > 1;
+    TR.box.lev.rotation.x = lerp(TR.box.lev.rotation.x, on ? 1.1 : -0.7, Math.min(1, dt*9));
+    TR.box.lamp.material.color.set(on ? '#4fe07a' : Math.sin(t*3) > 0 ? '#ff4a3b' : '#5a1f1a');
   }
   if(!S.ride) for(const o of TR.gifts) o.g.visible = S.depot.has(o.key);          // (once it's rolling, ski-mission.js knows who has what)
   const n = S.ride ? S.ride.m.left.length : S.depot.size;
@@ -9217,7 +9681,7 @@ function addMarker(m, kind){
   const ring = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ color: danger ? '#ff2b3b' : '#ffd23f', transparent: true,
     opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }));
   m.holder.parent.add(icon, ring);
-  m.icon = icon; m.ring = ring; m.danger = danger; m.iconH = kind === 'bigfoot' ? 3.6 : kind === 'deer' ? 2.4 : kind === 'wolf' ? 1.9 : 1.5;
+  m.icon = icon; m.ring = ring; m.danger = danger; m.iconH = kind === 'bigfoot' ? 3.6 : kind === 'deer' ? 2.4 : kind === 'wolf' ? 2.4 : 1.5;
 }
 
 function makeFaunaModel(kind){
@@ -9315,7 +9779,26 @@ function updateFauna(S, dt){
   for(const [id, m] of FAUNA.models){
     if(!FAUNA.seen.has(id)){ dropModel(m); FAUNA.models.delete(id); }
   }
+  updateBalls(S);
   updateBoarders(S, dt);
+}
+/* his snowballs, and a ring on the snow closing in on where each will land */
+const BALLS = [], LAND_GEO = new THREE.RingGeometry(0.9, 1.02, 36), DOT_GEO = new THREE.CircleGeometry(0.16, 16);
+LAND_GEO.rotateX(-Math.PI/2); DOT_GEO.rotateX(-Math.PI/2);
+function updateBalls(S){
+  const list = S.wild.balls;
+  while(BALLS.length < list.length){
+    const b = M(new THREE.IcosahedronGeometry(0.42, 1), toon('#ffffff')); b.castShadow = true;
+    const r = new THREE.Mesh(LAND_GEO, new THREE.MeshBasicMaterial({ color: '#ff2b3b', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false })); r.renderOrder = 5;
+    r.add(new THREE.Mesh(DOT_GEO, r.material));
+    scene.add(b, r); BALLS.push([b, r]);
+  }
+  BALLS.forEach(([b, r], i) => {
+    const q = list[i]; b.visible = r.visible = !!q;
+    if(!q) return;
+    b.position.set(q.x, q.y, q.z); b.rotation.set(q.k*9, q.k*5, 0);
+    r.position.set(q.x1, q.y1 - 0.25, q.z1); r.scale.setScalar(1.35 + (1 - Math.min(1, q.k))*1.9);
+  });
 }
 function poseBigfoot(m, a, sp, dt, S){
   const R = m.refs, t = performance.now()/1000;
@@ -9346,6 +9829,11 @@ function poseBigfoot(m, a, sp, dt, S){
   }else if(a.state === 'swing'){
     lean = -0.3; armX = -1.45; armZ = 0.1;              // leaning back, arms out on the leash
   }
+  else if(a.state === 'taunt'){
+    // hopping about, thumping his chest
+    const h = Math.abs(Math.sin(t*7)); bob = sp > 1 ? Math.abs(Math.sin(m.ph))*0.1 : h*0.32; legAmp = sp > 1 ? 0.6 : 0; lean = -0.12; headZ = Math.sin(t*7)*0.25;
+    m.holder.rotation.z = Math.sin(t*3.5)*0.08;
+  }
   R.body.rotation.x = lean;
   R.head.rotation.y = headZ;
   R.legs.forEach((L, i) => { L.rotation.x = Math.sin(m.ph + i*Math.PI)*legAmp; });
@@ -9353,7 +9841,14 @@ function poseBigfoot(m, a, sp, dt, S){
     const sx = i === 0 ? -1 : 1;
     sh.rotation.x = a.state === 'swing' ? armX : -Math.sin(m.ph + i*Math.PI)*armX;
     sh.rotation.z = sx*armZ;
+    if(a.state === 'taunt'){ sh.rotation.x = -1.25 + Math.sin(t*14 + i*Math.PI)*0.35; sh.rotation.z = -sx*0.55; }
   });
+  // a snowball on its way: arm right back, then over
+  m.thr = a.wind > 0 ? 1 : Math.max(0, (m.thr || 0) - dt*3.5);
+  if(a.wind > 0){ R.arms[1].rotation.set(-3.1 - Math.min(0.5, a.wind), 0, 0.35); R.body.rotation.x = -0.18; }
+  else if(m.thr > 0) R.arms[1].rotation.set(-3.4 + (1 - m.thr)*3, 0, 0.2);
+  if(!m.held){ m.held = M(new THREE.SphereGeometry(0.34, 10, 8), toon('#ffffff')); m.held.position.y = -1.5; R.arms[1].add(m.held); }
+  m.held.visible = a.wind > 0;
   m.inner.position.y = bob;
 }
 
@@ -9414,7 +9909,7 @@ function clearFauna(){
 }
 
 /* ==== src/ski/ski-mission.js ==== */
-/* Draws the defence of the train and what it's all for: the skier in the snowball wagon, the
+/* Draws the defence of the train and what it's all for: the skiers in the snowball wagon, the
    Bigfoots after the presents, snowballs both ways, and the orphanage at the end of the line
    with its children out in the snow to meet you. What happens is decided in mission.js. */
 
@@ -9514,14 +10009,14 @@ function makeGunner(S, jacket){
 function updateGunner(S, dt, t){
   for(let i = 0; i < Math.max(CREW.length, S.gunners.length); i++){
     const who = S.gunners[i];
-    if(CREW[i] && (!who || CREW[i].jacket !== who.jacket)){ SCN.root.remove(CREW[i].f.root); CREW[i] = null; }
+    if(CREW[i] && (!who || CREW[i].jacket !== who.jacket)){ SCN.root.remove(CREW[i].f.root); if(CREW[i].heap) SCN.root.remove(CREW[i].heap); CREW[i] = null; }
     if(!who) continue;
     const o = CREW[i] || (CREW[i] = makeGunner(S, who.jacket)), f = o.f, k = o.k;
     const m = S.ride && S.ride.m, g = gunnerSpot(S, {}, i);
     k.x = g.x; k.z = g.z; k.y = g.y;
     // face what you last threw at, then drift back to watching the way the view points
     o.idle += dt;
-    const want = g.yaw + (m && m.state === 'run' ? (o.idle < 0.9 ? m.face[i] : m.aim + (i ? 0.35 : -0.35)*(S.gunners.length > 1 ? 1 : 0)) : m ? 1.4 : -1.2 + Math.sin(t*0.5 + i*2)*0.5);
+    const want = g.yaw + (m && m.state === 'run' ? (o.idle < 0.5 ? m.face[i] : m.aim) : m ? 1.4 : -1.2 + Math.sin(t*0.5 + i*2)*0.5);
     if(o.yaw == null) o.yaw = want;
     o.yaw += angDiff(want, o.yaw)*Math.min(1, dt*14);
     k.yaw = o.yaw;
@@ -9530,9 +10025,14 @@ function updateGunner(S, dt, t){
     f.root.visible = true;
     // the throw: arm back, over, and through
     o.swing = Math.min(1, o.swing + dt/0.34);
-    const u = o.swing, th = f.arms[1], off = f.arms[0], dazed = m && m.daze > 0 && i === 0;
+    const u = o.swing, th = f.arms[1], off = f.arms[0], dazed = m && m.down[i] > 0;
+    // knocked flat: down on their back in the snowballs, waving, with a heap of snow on top
+    o.flat = lerp(o.flat || 0, dazed ? 1 : 0, Math.min(1, dt*10));
+    if(!o.heap){ o.heap = carOf([['#ffffff', new THREE.SphereGeometry(0.42, 10, 7), mt(0, 0, 0, 0, 0, 0, 1.2, 0.55, 1)], ['#eaf1fb', new THREE.SphereGeometry(0.26, 8, 6), mt(0.32, 0.02, 0.2)], ['#ffffff', new THREE.SphereGeometry(0.22, 8, 6), mt(-0.3, 0.04, -0.16)]]); SCN.root.add(o.heap); }
+    o.heap.visible = o.flat > 0.3; o.heap.position.set(g.x, g.y + 0.42, g.z); o.heap.scale.setScalar(o.flat);
+    if(o.flat > 0.02){ f.tilt.rotation.x = -1.35*o.flat; f.root.position.y += 0.22*o.flat; }
     if(dazed){
-      th.sh.rotation.set(-2.3, 0, -0.5); th.el.rotation.x = -1.3 + Math.sin(t*22)*0.35; off.sh.rotation.set(-2.2, 0, 0.5); off.el.rotation.x = -1.3;
+      th.sh.rotation.set(-2.6 + Math.sin(t*9)*0.5, 0, -0.5); th.el.rotation.x = -0.5; off.sh.rotation.set(-2.6 - Math.sin(t*9)*0.5, 0, 0.5); off.el.rotation.x = -0.5;
     }else if(m && m.state === 'run'){
       const back = u < 1 ? (u < 0.35 ? lerp(-2.9, -0.7, u/0.35) : lerp(-0.7, -2.6, (u - 0.35)/0.65)) : -2.6;
       th.sh.rotation.set(back, 0, -0.25); th.el.rotation.x = u < 0.35 ? -0.3 : -0.9;
@@ -9564,10 +10064,10 @@ function updateFoes(S, dt, t){
       o = MS.spare.pop() || (() => { const b = buildBigfoot(); const spin = new THREE.Group(); while(b.g.children.length) spin.add(b.g.children[0]); b.g.add(spin); b.spin = spin; SCN.root.add(b.g); return b; })();
       o.ph = f.ph; o.yaw = 0; MS.foes.set(f.id, o);
     }
-    const R = o.refs, run = f.state === 'run' || f.state === 'off' || f.state === 'wait' && f.threw;
+    const R = o.refs, run = f.state === 'run' || f.state === 'off' || f.state === 'pace' || f.state === 'wait' && f.threw;
     o.g.visible = true;
     o.g.position.set(f.x, f.y, f.z); o.g.scale.setScalar(f.sc);
-    const dir = f.state === 'off' ? Math.atan2(f.side, 0.6) : f.state === 'tumble' ? o.yaw : f.state === 'wagon' ? S.train.z*0 + t*0.6 + f.ph : f.state === 'wait' ? Math.atan2(-f.side, -0.4) : Math.atan2(-f.side*Math.min(1, Math.abs(f.l)/9), 1);
+    const dir = f.state === 'off' ? Math.atan2(f.side, 0.6) : f.state === 'tumble' ? o.yaw : f.state === 'wagon' ? t*0.6 + f.ph : f.state === 'hang' ? (f.spot && !f.spot.s ? 0 : Math.atan2(-f.side, 0.35)) : f.state === 'pace' && f.wind > 0 ? Math.atan2(-f.side, 0.25) : f.state === 'wait' ? Math.atan2(-f.side, -0.4) : Math.atan2(-f.side*Math.min(1, Math.abs(f.l)/9), 1);
     o.yaw = dir; o.g.rotation.y = dir;
     o.spin.rotation.set(0, 0, 0); o.spin.position.set(0, 0, 0);
     if(f.state === 'tumble'){ o.spin.rotation.x = -Math.min(f.t*7, 14); o.spin.position.y = 1.2 + Math.max(0, 1 - f.t)*0.8; o.spin.position.z = 0; o.g.scale.multiplyScalar(clamp((2.2 - f.t)*2, 0.01, 1)); }
@@ -9575,13 +10075,17 @@ function updateFoes(S, dt, t){
     let ax = 0, az = 0.2, lean = run ? 0.32 : 0, amp = run ? 0.95 : 0;
     if(f.state === 'leap'){ ax = -2.6; lean = 0.2; }
     else if(f.state === 'wagon'){ lean = 0.75; ax = -1.1 + Math.sin(t*14 + f.ph)*0.5; }
+    else if(f.state === 'hang'){ lean = -0.5; ax = -1.75; o.spin.rotation.x = 0; }          // leaning right back, heels in the snow
     else if(f.state === 'wait'){ lean = f.wind && !f.threw ? -0.25 : 0; }
     R.body.rotation.x = lean; R.body.rotation.z = f.state === 'wagon' ? Math.sin(t*9)*0.12 : 0;
     R.legs.forEach((L, i) => { L.rotation.x = Math.sin(o.ph + i*Math.PI)*amp; });
     R.arms.forEach((A, i) => { const s = i ? 1 : -1; A.rotation.set(amp ? Math.sin(o.ph + i*Math.PI + Math.PI)*0.9 : ax, 0, s*az); });
     if(f.gift){ R.arms[0].rotation.set(-2.9, 0, 0.35); R.arms[1].rotation.set(-2.9, 0, -0.35); }       // over his head
+    if(f.state === 'hang'){ R.legs.forEach((L, i) => { L.rotation.x = -0.75 + Math.sin(t*16 + i*2)*0.12; }); R.arms.forEach((A, i) => A.rotation.set(-1.5, 0, i ? 0.12 : -0.12)); }
+    if(f.state === 'pace' && f.wind > 0) R.arms[1].rotation.set(-2.9 + Math.sin(t*20)*0.1, 0, 0.3);
     if(f.state === 'wait' && !f.threw) R.arms[1].rotation.set(f.wind ? -2.9 + Math.sin(t*20)*0.1 : -0.3, 0, 0.3);
     R.head.rotation.set(0, f.flinch > 0 ? Math.sin(t*26)*0.4 : 0, 0);
+    if(f.state === 'hang' && dt > 0 && Math.random() < dt*14) puff(f.x, f.y - 0.1, f.z - 0.4, 0.35, 0.7, 0, 0.9, S.train.v*0.4, '#ffffff');
     if(f.flinch > 0 && f.state !== 'tumble'){ R.arms[0].rotation.set(-0.2, 0, -2.6); R.arms[1].rotation.set(-0.2, 0, 2.6); }
     if(f.gift){
       const q = giftFor(f.gift);
@@ -9596,20 +10100,16 @@ function updateFoes(S, dt, t){
   }
   // snowballs
   const balls = m ? m.balls : [];
-  while(MS.balls.length < balls.length){ const b = M(new THREE.SphereGeometry(0.2, 9, 7), toon('#ffffff')); b.castShadow = true; SCN.root.add(b); MS.balls.push(b); }
+  while(MS.balls.length < balls.length){ const b = M(new THREE.SphereGeometry(0.24, 9, 7), toon('#ffffff')); b.castShadow = true; SCN.root.add(b); MS.balls.push(b); }
   MS.balls.forEach((b, i) => { const q = balls[i]; b.visible = !!q; if(q){ b.position.set(q.x, q.y, q.z); b.scale.setScalar(q.foe ? 2 : 1); } });
-  // the ring round whoever you'd hit
+  // where the next one would land: a soft ring on the snow, to judge a distance by
   if(!MS.ring){
-    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
-    const x = cv.getContext('2d'); x.lineWidth = 9; x.strokeStyle = '#ffffff';
-    x.beginPath(); x.arc(64, 64, 50, 0, 7); x.stroke(); x.lineWidth = 5; x.strokeStyle = '#ff3b3b'; x.beginPath(); x.arc(64, 64, 50, 0, 7); x.stroke();
-    for(let k = 0; k < 4; k++){ x.save(); x.translate(64, 64); x.rotate(k*Math.PI/2); x.fillStyle = '#ff3b3b'; x.fillRect(-4, -62, 8, 22); x.restore(); }
-    MS.ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthTest: false, fog: false }));
-    MS.ring.renderOrder = 9; SCN.root.add(MS.ring);
+    MS.ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.62, 28), new THREE.MeshBasicMaterial({ color: '#1b3a66', transparent: true, opacity: 0.55, depthWrite: false }));
+    MS.ring.geometry.rotateX(-Math.PI/2); SCN.root.add(MS.ring);
   }
-  const tg = m && m.state === 'run' && m.foes.find(f => f.id === m.target && f.state !== 'tumble');
-  MS.ring.visible = !!tg;
-  if(tg){ MS.ring.position.set(tg.x, tg.y + 1.7*tg.sc, tg.z); MS.ring.scale.setScalar((3.4 + Math.sin(t*9)*0.25)*tg.sc); MS.ring.material.rotation = t*1.5; }
+  const s = m && m.state === 'run' && m.sight, gy = s ? terrainAt(S.M.G, s.x, s.z) : 0;
+  MS.ring.visible = !!s && !s.on && s.y - gy < 0.8;
+  if(MS.ring.visible){ MS.ring.position.set(s.x, gy + 0.12, s.z); MS.ring.scale.setScalar(1 + s.d*0.025); }
 }
 
 /* ------------------------------------------------------------------ handing them out */
@@ -9671,35 +10171,79 @@ function sitter(coat){
     ['#2b3a55', bx(0.15, 0.15, 0.5), mt(-0.12, 0.1, 0.24)], ['#2b3a55', bx(0.15, 0.15, 0.5), mt(0.12, 0.1, 0.24)], ['#2b3a55', bx(0.13, 0.5, 0.14), mt(-0.12, -0.18, 0.46)], ['#2b3a55', bx(0.13, 0.5, 0.14), mt(0.12, -0.18, 0.46)],
     ['#ffd23f', bx(0.1, 0.04, 1.6), mt(-0.12, -0.46, 0.55, 0.12)], ['#ffd23f', bx(0.1, 0.04, 1.6), mt(0.12, -0.46, 0.55, 0.06)]];
 }
-/* the end stations: an A-frame each side, a long roof with snow on it, the drive housing */
+/* the end stations, built like the railway: a timber engine house on posts over a big spoked
+   wheel, shingles and snow, brass lamps, and a hut where the attendant keeps warm */
 function station(Mtn, p, yaw, top){
   const H = LIFT.stationH, g = new THREE.Group();
   g.position.set(p.x, terrainAt(Mtn.G, p.x, p.z), p.z); g.rotation.y = yaw;
-  const red = '#c8322f', steel = '#aeb7c4', dark = '#2b2f3a', P = [];
+  const wood = '#9a6238', dark = '#5b3a22', snow = '#f6f9ff', P = [];
   // z runs along the line, + up the hill; the wheel is at the origin
-  const out = top ? 1 : -1;
-  P.push([dark, cyl(0.32, 0.45, H + 1.2, 10), mt(0, (H + 1.2)/2 - 0.1, out*1.2)], [red, bx(3.1, 1.15, 4.2), mt(0, H + 1.35, out*0.7)], ['#f6f9ff', bx(3.5, 0.22, 4.7), mt(0, H + 2.02, out*0.7)], ['#ffd77a', bx(3.14, 0.4, 1.5), mt(0, H + 1.45, out*0.7)]);
-  for(const sx of [-1, 1]) P.push([steel, cyl(0.1, 0.13, H + 1.1, 8), mt(sx*3.5, (H + 1.1)/2 - 0.1, out*2.4)], [steel, bx(3.6, 0.14, 0.14), mt(sx*1.8, H + 1, out*2.4)]);
-  // the hut where the lift attendant keeps warm
-  P.push(['#8a5a3a', bx(2.6, 2.4, 2.4), mt(6.6, 1.1, out*1.4)], ['#f6f9ff', bx(3, 0.3, 2.8), mt(6.6, 2.42, out*1.4)], ['!#ffd77a', bx(0.06, 0.8, 1.2), mt(5.28, 1.4, out*1.4)], ['!#ffd77a', bx(1.2, 0.8, 0.06), mt(6.6, 1.4, out*1.4 - out*1.22)]);
-  // rope lanes to queue in, or to ski off through
-  for(const sx of [-5.2, 5.2]) for(let k = 0; k < 4; k++) P.push(['#ff7a2a', cyl(0.05, 0.05, 1, 6), mt(sx, 0.45, -out*(3 + k*2.6))], ...(k < 3 ? [['#20242e', bx(0.03, 0.03, 2.6), mt(sx, 0.85, -out*(4.3 + k*2.6))]] : []));
+  const out = top ? 1 : -1, zz = out*0.8, y0 = H + 0.85;
+  // the shaft down to the bearing, bolted to a stone footing, and the braced timber legs
+  P.push(['#8d939e', cyl(0.75, 0.95, 0.6, 12), mt(0, 0.05, out*1.2)], [IRON, cyl(0.2, 0.24, H + 1, 14), mt(0, (H + 1)/2, out*1.2)], [BRASS, cyl(0.3, 0.3, 0.12, 14), mt(0, 0.45, out*1.2)], [BRASS, cyl(0.3, 0.3, 0.12, 14), mt(0, H - 0.5, out*1.2)]);
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]){
+    const z = zz + sz*2.35;
+    P.push(strut(wood, [sx*3.35, -0.5, z], [sx*2.75, y0, z], 0.17, 8), strut(dark, [sx*3.1, H*0.55, z], [sx*1.6, y0 - 0.05, z], 0.08), ['#8d939e', bx(0.7, 0.35, 0.7), mt(sx*3.35, 0, z)]);
+    if(sz > 0) P.push(strut(dark, [sx*3.3, 0.5, zz - 2.35], [sx*2.9, y0 - 0.4, zz + 2.35], 0.07), strut(dark, [sx*3.3, 0.5, zz + 2.35], [sx*2.9, y0 - 0.4, zz - 2.35], 0.07));
+  }
+  // the house: sills, weatherboards, trim, lit windows, a cupola with a flag
+  P.push([dark, bx(6.1, 0.24, 5.2), mt(0, y0 + 0.05, zz)]);
+  for(let k = 0; k < 6; k++) P.push([k%2 ? wood : '#8d5932', bx(3.6, 0.22, 4.5), mt(0, y0 + 0.28 + k*0.225, zz)]);
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]) P.push([CRIMSON, bx(0.2, 1.42, 0.2), mt(sx*1.8, y0 + 0.85, zz + sz*2.25)], strut(CRIMSON, [sx*1.85, y0 + 0.75, zz + sz*2.2], [sx*2.65, y0 + 1.55, zz + sz*2.2], 0.06));
+  for(const sx of [-1, 1]) for(const z of [-1.2, 0, 1.2]) P.push(['!#ffd77a', bx(0.05, 0.62, 0.62), mt(sx*1.81, y0 + 0.9, zz + z)], [CRIMSON, bx(0.1, 0.07, 0.8), mt(sx*1.83, y0 + 1.25, zz + z)], [CRIMSON, bx(0.1, 0.07, 0.8), mt(sx*1.83, y0 + 0.56, zz + z)], [CRIMSON, bx(0.1, 0.62, 0.05), mt(sx*1.83, y0 + 0.9, zz + z)]);
+  // roof: two pitches of shingles, snow lying on top, icicles along the eaves
+  for(const sx of [-1, 1]){
+    P.push([dark, bx(3.05, 0.12, 5.5), mt(sx*1.35, y0 + 2.02, zz, 0, 0, -sx*0.5)], [snow, bx(2.75, 0.2, 5.3), mt(sx*1.27, y0 + 2.19, zz, 0, 0, -sx*0.5)]);
+    for(let k = 0; k < 15; k++) P.push([snow, new THREE.ConeGeometry(0.055, 0.22 + (k*7%5)*0.07, 5), mt(sx*2.64, y0 + 1.18 - (k*7%5)*0.03, zz - 2.6 + k*0.37, Math.PI)]);
+  }
+  P.push([wood, bx(0.9, 0.7, 0.9), mt(0, y0 + 2.95, zz)], ['!#ffd77a', bx(0.92, 0.3, 0.5), mt(0, y0 + 3, zz)], [CRIMSON, new THREE.ConeGeometry(0.85, 0.7, 4), mt(0, y0 + 3.65, zz, 0, Math.PI/4)], strut(BRASS, [0, y0 + 3.9, zz], [0, y0 + 5, zz], 0.03), [BRASS, ballGeo(0.07), mt(0, y0 + 5, zz)], ['#ffd23f', bx(0.03, 0.4, 0.75), mt(0, y0 + 4.72, zz + 0.4)]);
+  for(const sx of [-1, 1]) lantern(P, sx*2.75, y0 - 0.65, zz - out*2.55);
+  // the counterweight that keeps the rope tight, on its chain
+  P.push([IRON, bx(1, 1, 0.8), mt(0, 1.6, out*4.3)], [BRASS, bx(1.02, 0.08, 0.82), mt(0, 1.75, out*4.3)], strut(IRON, [0, 2.1, out*4.3], [0, y0, out*3.2], 0.045));
+  // the attendant's hut: stove pipe, a bench, skis against the wall
+  const hz = out*1.4;
+  for(let k = 0; k < 8; k++) P.push([k%2 ? '#8a5a3a' : '#7d5032', bx(2.6, 0.29, 2.4), mt(6.6, 0.1 + k*0.29, hz)]);
+  for(const s of [-1, 1]) P.push([dark, bx(1.75, 0.1, 2.9), mt(6.6 + s*0.76, 2.72, hz, 0, 0, -s*0.42)], [snow, bx(1.6, 0.18, 2.75), mt(6.6 + s*0.72, 2.86, hz, 0, 0, -s*0.42)]);
+  P.push([IRON, cyl(0.09, 0.09, 1.1, 8), mt(7.2, 3.1, hz + 0.5)], [IRON, new THREE.ConeGeometry(0.18, 0.14, 8), mt(7.2, 3.72, hz + 0.5)], ['!#ffd77a', bx(0.06, 0.7, 0.9), mt(5.28, 1.45, hz - 0.45)], [CRIMSON, bx(0.09, 0.06, 1.05), mt(5.27, 1.83, hz - 0.45)], [CRIMSON, bx(0.09, 0.06, 1.05), mt(5.27, 1.07, hz - 0.45)], [CRIMSON, bx(0.09, 0.7, 0.05), mt(5.27, 1.45, hz - 0.45)], [CRIMSON, bx(0.08, 1.75, 0.8), mt(5.28, 0.9, hz + 0.6)], [BRASS, ballGeo(0.05, 6), mt(5.21, 0.95, hz + 0.32)]);
+  for(const [q, c] of [[0, '#2f7fd8'], [0.22, '#2f7fd8'], [0.6, '#ffb020'], [0.82, '#ffb020']]) P.push([c, bx(0.04, 1.7, 0.09), mt(5.02, 0.85, hz + 1.35 + q, 0, 0, -0.14)]);
+  // somebody to see you on
+  P.push(['#a8231f', cyl(0.2, 0.27, 0.75, 10), mt(4.4, 1.0, hz)], ['#2b3a55', cyl(0.1, 0.1, 0.65, 7), mt(4.4, 0.32, hz - 0.12)], ['#2b3a55', cyl(0.1, 0.1, 0.65, 7), mt(4.4, 0.32, hz + 0.12)], ['#f0c8a0', ballGeo(0.18, 12), mt(4.4, 1.56, hz)], [CRIMSON, cyl(0.19, 0.2, 0.16, 12), mt(4.4, 1.7, hz)], [IRON, bx(0.2, 0.03, 0.26), mt(4.27, 1.64, hz)], strut('#a8231f', [4.35, 1.28, hz - 0.2], [4.05, 1.62, hz - 0.42], 0.065), strut('#a8231f', [4.35, 1.28, hz + 0.2], [4.3, 0.85, hz + 0.34], 0.065));
+  // rope lanes to queue in, or to ski off through: turned posts with brass knobs
+  for(const sx of [-5.2, 5.2]) for(let k = 0; k < 4; k++){
+    const z = -out*(3 + k*2.6);
+    P.push([CRIMSON, cyl(0.05, 0.07, 1.05, 8), mt(sx, 0.45, z)], [BRASS, ballGeo(0.085), mt(sx, 1.02, z)]);
+    if(k < 3) for(let j = 0; j < 5; j++){ const h = u => 0.88 - 0.22*4*u*(1 - u), u = j/5, v = (j + 1)/5; P.push(strut('#e8d9a8', [sx, h(u), z - out*2.6*u], [sx, h(v), z - out*2.6*v], 0.025, 5)); }
+  }
   g.add(carOf(P));
-  const wheel = carOf([['#e9eef5', new THREE.TorusGeometry(LIFT.gauge, 0.12, 8, 28), mt(0, 0, 0, Math.PI/2)], ...[0, 1, 2].map(k => [steel, bx(LIFT.gauge*2, 0.1, 0.16), mt(0, 0, 0, 0, k*Math.PI/3)]), [dark, cyl(0.3, 0.3, 0.3, 10), mt(0, 0, 0)]]);
+  // the bullwheel: rim, groove, spokes with a truss ring, hub
+  const W = [[IRON, new THREE.TorusGeometry(LIFT.gauge, 0.11, 8, 40), mt(0, 0, 0, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(LIFT.gauge - 0.14, 0.09, 6, 40), mt(0, 0, 0, Math.PI/2)], [CRIMSON, new THREE.TorusGeometry(LIFT.gauge*0.5, 0.05, 6, 30), mt(0, 0.08, 0, Math.PI/2)], [BRASS, cyl(0.32, 0.36, 0.42, 16), mt(0, 0, 0)], [IRON, cyl(0.16, 0.16, 0.6, 12), mt(0, 0, 0)]];
+  for(let k = 0; k < 8; k++){ const a = k*Math.PI/4; W.push(strut(CRIMSON, [0, 0.05, 0], [Math.sin(a)*(LIFT.gauge - 0.1), 0, Math.cos(a)*(LIFT.gauge - 0.1)], 0.055, 7)); }
+  const wheel = carOf(W);
   wheel.position.y = H; g.add(wheel); LF.wheels.push(wheel);
   // the name over the way in, readable as you ski up to it
-  const face = new THREE.MeshBasicMaterial({ map: textTexture(top ? ['PUP SLOPES SUMMIT', 'mind the step!'] : ['🚡 SUMMIT LIFT', 'ski in and sit down'], { w: 1024, h: 200, bg: '#1757b0', fg: '#ffffff', border: '#ffffff', font: 'bold 92px system-ui, sans-serif' }) }), edge = toon('#1757b0');
-  const b = new THREE.Mesh(new THREE.BoxGeometry(top ? 5.2 : 8, top ? 1.02 : 1.56, 0.14), [edge, edge, edge, edge, face, face]);
-  b.position.set(0, H + (top ? 2.7 : 2.95), out*-1.4*(top ? 0 : 1)); g.add(b);
+  const face = new THREE.MeshBasicMaterial({ map: textTexture(top ? ['PUP SLOPES SUMMIT', 'mind the step!'] : ['🚡 SUMMIT LIFT', 'ski in and sit down'], { w: 1024, h: 200, bg: CRIMSON, fg: '#ffe9b0', border: BRASS, font: 'bold 92px Georgia, serif' }) }), edge = toon(CRIMSON);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(top ? 4.4 : 5.4, top ? 0.86 : 1.05, 0.14), [edge, edge, edge, edge, face, face]);
+  b.position.set(0, H + (top ? 1.62 : 1.75), zz - out*2.62); g.add(b);
   return g;
 }
 
 function buildLift(root, Mtn){
   const L = Mtn.lifts[0], P = liftPath(Mtn), n = L.towers.length;
   root.add(station(Mtn, L.towers[0], P.yaw, false), station(Mtn, L.towers[n - 1], P.yaw, true));
-  // towers: a post, a crossarm, and the little wheels the cable runs over
-  const parts = [['#8b95a4', cyl(0.24, 0.38, LIFT.towerH, 8), mt(0, LIFT.towerH/2 - 0.3, 0)], ['#c8322f', bx(LIFT.gauge*2 + 0.9, 0.3, 0.4), mt(0, LIFT.towerH - 0.42, 0)], ['#ffd23f', cyl(0.4, 0.44, 0.5, 8), mt(0, 1.4, 0)]];
-  for(const sx of [-1, 1]) for(const z of [-0.6, -0.2, 0.2, 0.6]) parts.push(['#20242e', cyl(0.14, 0.14, 0.12, 9), mt(sx*LIFT.gauge, LIFT.towerH - 0.16, z, 0, 0, Math.PI/2)]);
+  // towers: four braced legs tapering to a timber crossarm, a ladder, and a rocking train of
+  // little wheels either side for the cable to run over
+  const TH = LIFT.towerH, parts = [], leg = (y, sx, sz) => { const r = 0.92 - 0.66*y/TH; return [sx*r, y, sz*r]; };
+  for(const sx of [-1, 1]) for(const sz of [-1, 1]) parts.push(strut('#7a828f', leg(-0.6, sx, sz), leg(TH - 0.5, sx, sz), 0.075, 7), ['#8d939e', bx(0.45, 0.4, 0.45), mt(sx*0.95, 0, sz*0.95)]);
+  for(let k = 0; k < 5; k++){
+    const a = 0.3 + k*1.75, b = a + 1.75;
+    for(const s of [-1, 1]) parts.push(strut(STEEL, leg(a, -1, s), leg(b, 1, s), 0.032, 5), strut(STEEL, leg(a, 1, s), leg(b, -1, s), 0.032, 5), strut(STEEL, leg(a, s, -1), leg(b, s, 1), 0.032, 5), strut(STEEL, leg(a, s, 1), leg(b, s, -1), 0.032, 5), strut('#7a828f', leg(b, -1, s), leg(b, 1, s), 0.04, 5), strut('#7a828f', leg(b, s, -1), leg(b, s, 1), 0.04, 5));
+  }
+  for(let y = 0.6; y < TH - 0.6; y += 0.42) parts.push([IRON, bx(0.42, 0.035, 0.035), mt(0, y, -(1.0 - 0.66*y/TH))]);
+  parts.push(['#9a6238', bx(LIFT.gauge*2 + 1.1, 0.3, 0.34), mt(0, TH - 0.5, 0)], [CRIMSON, bx(0.12, 0.36, 0.4), mt(LIFT.gauge + 0.55, TH - 0.5, 0)], [CRIMSON, bx(0.12, 0.36, 0.4), mt(-LIFT.gauge - 0.55, TH - 0.5, 0)], ['#f6f9ff', bx(LIFT.gauge*2 + 1.1, 0.09, 0.42), mt(0, TH - 0.31, 0)], ['#ffd23f', cyl(1.02, 1.02, 0.7, 4), mt(0, 1.1, 0, 0, Math.PI/4)]);
+  for(const sx of [-1, 1]){
+    parts.push(strut('#9a6238', [sx*0.3, TH - 1.5, 0], [sx*(LIFT.gauge - 0.2), TH - 0.62, 0], 0.07, 6), [CRIMSON, bx(0.09, 0.14, 1.7), mt(sx*LIFT.gauge + 0.12, TH - 0.2, 0)]);
+    for(const z of [-0.7, -0.23, 0.23, 0.7]) parts.push([IRON, cyl(0.15, 0.15, 0.12, 12), mt(sx*LIFT.gauge, TH - 0.17, z, 0, 0, Math.PI/2)], [BRASS, cyl(0.06, 0.06, 0.16, 8), mt(sx*LIFT.gauge, TH - 0.17, z, 0, 0, Math.PI/2)]);
+  }
   L.towers.slice(1, n - 1).forEach(t => { const m = carOf(parts); m.position.set(t.x, terrainAt(Mtn.G, t.x, t.z), t.z); m.rotation.y = P.yaw; root.add(m); });
   // the loop: up one cable, round the wheel, and down the other
   const px = L.dz, pz = -L.dx, up = P.pts, down = up.map(p => ({ x: p.x + px*LIFT.gauge*2, y: p.y, z: p.z + pz*LIFT.gauge*2 })).reverse();
@@ -9710,15 +10254,24 @@ function buildLift(root, Mtn){
   const line = [];
   for(const s of seg) if(!s.turn) for(let k = 0; k < 8; k++) for(const f of [k/8, (k + 1)/8]) line.push(new THREE.Vector3(s.a.x + (s.b.x - s.a.x)*f, s.a.y + (s.b.y - s.a.y)*f - Math.sin(f*Math.PI)*sagOf(s.len), s.a.z + (s.b.z - s.a.z)*f));
   root.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(line), new THREE.LineBasicMaterial({ color: '#262a33' })));
-  // chairs: seat and back in wood, a steel hanger, a safety bar
+  // chairs, for two: slatted seat and curved back, a bent iron hanger, scrolled arms, a footrest
   LF.n = Math.floor(LF.total/24);
-  const wood = [], frame = [], h = LIFT.hang, box = (l, a, b, c, m) => l.push({ geo: new THREE.BoxGeometry(a, b, c), m });
-  for(let k = 0; k < 3; k++) box(wood, 1.7, 0.06, 0.15, mt(0, -h - 0.02, -0.12 + k*0.18));
-  for(let k = 0; k < 3; k++) box(wood, 1.7, 0.13, 0.05, mt(0, -h + 0.2 + k*0.18, -0.26 - k*0.03));
-  box(frame, 0.07, 0.9, 0.07, mt(0, -0.45, 0)); box(frame, 1.84, 0.07, 0.07, mt(0, -0.9, 0));
-  for(const s of [-1, 1]){ box(frame, 0.06, h - 0.86, 0.06, mt(s*0.9, -(h + 0.9)/2, 0)); box(frame, 0.06, 0.06, 0.62, mt(s*0.9, -h + 0.3, 0.1)); }
+  const wood = [], frame = [], trim = [], h = LIFT.hang, box = (l, a, b, c, m) => l.push({ geo: new THREE.BoxGeometry(a, b, c), m }), bar = (l, a, b, r) => { const [, geo, m] = strut('', a, b, r, 4); l.push({ geo, m }); };
+  for(let k = 0; k < 5; k++) box(wood, 1.7, 0.045, 0.1, mt(0, -h - 0.02 + Math.abs(k - 2)*0.008, -0.2 + k*0.12));
+  for(let k = 0; k < 5; k++) box(wood, 1.7, 0.1, 0.045, mt(0, -h + 0.13 + k*0.125, -0.28 - k*k*0.008, -0.05 - k*0.05));
+  bar(frame, [0, 0, 0], [0, -0.55, 0], 0.045); bar(frame, [-0.94, -0.9, -0.12], [0.94, -0.9, -0.12], 0.035);
+  for(const s of [-1, 1]){
+    bar(frame, [0, -0.5, 0], [s*0.5, -0.78, -0.08], 0.04); bar(frame, [s*0.5, -0.78, -0.08], [s*0.94, -0.92, -0.12], 0.04);
+    bar(frame, [s*0.94, -0.9, -0.12], [s*0.92, -h + 0.72, -0.38], 0.032); bar(frame, [s*0.92, -h + 0.72, -0.38], [s*0.9, -h - 0.04, -0.26], 0.032); bar(frame, [s*0.9, -h - 0.04, -0.26], [s*0.9, -h - 0.04, 0.34], 0.032);
+    bar(frame, [s*0.9, -h + 0.3, -0.3], [s*0.9, -h + 0.3, 0.26], 0.03); bar(frame, [s*0.9, -h + 0.3, 0.26], [s*0.9, -h - 0.04, 0.34], 0.026);
+    bar(frame, [s*0.5, -h - 0.04, 0.34], [s*0.5, -h - 0.62, 0.62], 0.022);
+    trim.push({ geo: new THREE.TorusGeometry(0.09, 0.022, 4, 9), m: mt(s*0.9, -h + 0.16, 0.1, 0, Math.PI/2) }, { geo: new THREE.SphereGeometry(0.05, 5, 4), m: mt(s*0.9, -h + 0.32, 0.28) });
+  }
+  bar(frame, [-0.7, -h - 0.62, 0.62], [0.7, -h - 0.62, 0.62], 0.028);
+  trim.push({ geo: new THREE.CylinderGeometry(0.085, 0.085, 0.16, 7), m: mt(0, -0.02, 0) }, { geo: new THREE.SphereGeometry(0.065, 5, 4), m: mt(0, -0.56, 0) });
   const cm = (l, c) => { const m = new THREE.InstancedMesh(mergeGeos(l), toon(c), LF.n); m.frustumCulled = false; m.castShadow = true; root.add(m); return m; };
-  LF.chairs = [cm(wood, '#b5793f'), cm(frame, '#2f3541')];
+  LF.chairs = [cm(wood, '#b5793f'), cm(frame, IRON), cm(trim, BRASS)];
+  LF.chairs[1].castShadow = LF.chairs[2].castShadow = false;             // there are a lot of them, and the slats throw shadow enough
   // and some company: one figure in every third chair on the way up, in different coats
   LF.riders = ['#e2453f', '#2fae5a', '#ffb020'].map((c, k) => { const m = carOf(sitter(c)); root.add(m); m.userData.k = 2 + k*5; return m; });
   LF.root = root;
@@ -10553,7 +11106,8 @@ function updateTracks(S){
 
 /* ==== src/ski/ski-input.js ==== */
 /* Keyboard + touch -> {steer, run, sprint, whoa, bark, jump}. The pup only runs while
-   forward is HELD (up / W / MUSH / the paw pad pushed up). Same touch lessons as Neon Pups'
+   forward is HELD (up / W / MUSH / the paw pad pushed up). Tap it once and then hold it, and the
+   pup SPRINTS for as long as you hold: there's no other button for that. Same touch lessons as Neon Pups'
    input (whose comments explain each one at length): the steer pad is ONE analog drag
    surface with a captured pointer, buttons show a `pressed` class set on the same pointer
    event (iOS applies :active late), raw touch events are prevented as well as pointer
@@ -10561,12 +11115,16 @@ function updateTracks(S){
 
    Steering sign: + is LEFT, as everywhere else in the suite. */
 const skiKeys = new Set();
-const skiTouch = { run: false, sprint: false };
+const skiTouch = { run: false, fire: false };
+const TAP_HOLD_MS = 340;          // from one press of forward to the next
+const fwdTap = { at: -1e9, on: false, sprint: false };
 let skiIsTouch = false;
 let steerSmooth = 0, touchSteer = 0, touchFwd = 0, steerPointer = null;
+let tiltSmooth = 0, aiming = false;            // on the train the pad and the arrows move a sight (setAiming)
 let barkQueued = false, goQueued = false, jumpQueued = false;
 const skiHandlers = {};
 const holdEls = [];
+let mushBtn = null;
 
 function initSkiInput(handlers){
   Object.assign(skiHandlers, handlers || {});
@@ -10583,16 +11141,16 @@ function initSkiInput(handlers){
       if(k === 'm' && skiHandlers.mute) skiHandlers.mute();
       if(k === 'Enter' && skiHandlers.confirm) skiHandlers.confirm();
     }
-    skiKeys.add(k);
+    skiKeys.add(k); watchForward(e);
   });
-  window.addEventListener('keyup', e => { skiKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); });
+  window.addEventListener('keyup', e => { skiKeys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key); watchForward(e); });
   window.addEventListener('blur', clearAll);
 
   const hold = (id, key, onDown) => {
     const el = document.getElementById(id);
     if(!el) return;
-    const on = e => { e.preventDefault(); markTouch(); if(key) skiTouch[key] = true; el.classList.add('pressed'); if(onDown) onDown(); };
-    const off = e => { e.preventDefault(); if(key) skiTouch[key] = false; el.classList.remove('pressed'); };
+    const on = e => { e.preventDefault(); markTouch(); if(key){ skiTouch[key] = true; watchForward(e); } el.classList.add('pressed'); if(onDown) onDown(); };
+    const off = e => { e.preventDefault(); if(key){ skiTouch[key] = false; watchForward(e); } el.classList.remove('pressed'); };
     holdEls.push(el);
     el.addEventListener('touchstart', ev => { if(ev.cancelable) ev.preventDefault(); }, {passive:false});
     el.addEventListener('pointerdown', on);
@@ -10601,9 +11159,9 @@ function initSkiInput(handlers){
     el.addEventListener('pointerleave', off);
     el.addEventListener('contextmenu', e => e.preventDefault());
   };
+  mushBtn = document.getElementById('tMush');
   hold('tMush', 'run');
-  hold('tSprint', 'sprint');
-  hold('tBark', null, () => { barkQueued = true; });
+  hold('tBark', 'fire', () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
   bindSteerPad(document.getElementById('tSteer'));
   blockZoomGestures();
@@ -10611,6 +11169,7 @@ function initSkiInput(handlers){
 }
 
 function clearAll(){
+  fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9;
   skiKeys.clear(); touchSteer = 0; touchFwd = 0; steerPointer = null;
   for(const k in skiTouch) skiTouch[k] = false;
   for(const el of holdEls) el.classList.remove('pressed');
@@ -10621,7 +11180,7 @@ function clearAll(){
 function bindSteerPad(pad){
   if(!pad) return;
   const knob = pad.querySelector('.knob');
-  /* A 2-D pad now: left/right steers, pushing UP runs (and right up at the top, sprints).
+  /* A 2-D pad now: left/right steers, pushing UP runs (flick it up twice to sprint).
      Steering has a small dead zone and a curve, so small thumb movements make small turns
      and only a full push gives the full turn rate. */
   const read = e => {
@@ -10632,7 +11191,7 @@ function bindSteerPad(pad){
     const y = Math.max(-1, Math.min(1, ((r.top + hy) - e.clientY)/hy));
     const ax = Math.max(0, Math.abs(x) - 0.08)/0.92;
     touchSteer = -Math.sign(x)*Math.pow(ax, 1.6);
-    touchFwd = y;
+    touchFwd = y; watchForward(e);
   };
   const showKnob = () => {
     if(!knob) return;
@@ -10657,7 +11216,7 @@ function bindSteerPad(pad){
   const up = e => {
     if(steerPointer !== e.pointerId) return;
     e.preventDefault();
-    steerPointer = null; touchSteer = 0; touchFwd = 0; showKnob();
+    steerPointer = null; touchSteer = 0; touchFwd = 0; showKnob(); watchForward(e);
     pad.classList.remove('pressed');
   };
   pad.addEventListener('pointerup', up);
@@ -10695,33 +11254,51 @@ function markTouch(){
   document.body.classList.add('touch');
 }
 
+/* Forward, however it's being asked for: the second press inside TAP_HOLD_MS is a sprint. */
+function noteForward(on, now){
+  if(on && !fwdTap.on){ fwdTap.sprint = now - fwdTap.at < TAP_HOLD_MS; fwdTap.at = now; }
+  if(!on) fwdTap.sprint = false;
+  fwdTap.on = on;
+  if(typeof document !== 'undefined' && mushBtn) mushBtn.classList.toggle('sprint', fwdTap.sprint);
+  return fwdTap;
+}
+/* looked at on every press and release, not once a frame, and by when it happened, or a slow frame would swallow the tap */
+function watchForward(e){
+  noteForward(skiKeys.has('w') || skiTouch.run || !aiming && (skiKeys.has('ArrowUp') || steerPointer !== null && touchFwd > (fwdTap.on ? 0.18 : 0.3)), e && e.timeStamp || performance.now());
+}
 function readSkiInput(dt){
   const K = k => skiKeys.has(k);
   const left = K('a') || K('ArrowLeft'), right = K('d') || K('ArrowRight');
   const want = (left ? 1 : 0) - (right ? 1 : 0);
   if(steerPointer !== null){
-    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*10);
+    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*17);
   }else{
-    // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/3 s
-    const rate = want === 0 ? 6 : 3;
+    // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/5 s
+    const rate = want === 0 || want*steerSmooth < 0 ? 11 : 5;
     steerSmooth += Math.max(-rate*dt, Math.min(rate*dt, want - steerSmooth));
   }
+  const y = Math.max(0, Math.abs(touchFwd) - 0.12)/0.88, up = steerPointer !== null ? Math.sign(touchFwd)*Math.pow(y, 1.5) : (K('ArrowUp') ? 1 : 0) - (K('ArrowDown') ? 1 : 0);
+  tiltSmooth += (steerPointer !== null ? (up - tiltSmooth)*Math.min(1, dt*17) : Math.max(-6*dt, Math.min(6*dt, up - tiltSmooth)));
+  watchForward();
   const out = {
     steer: steerSmooth,
     // forward only while held: up / W / MUSH / the pad pushed up
-    run: K('w') || K('ArrowUp') || skiTouch.run || skiTouch.sprint || (steerPointer !== null && touchFwd > 0.3),
-    // sprint: Shift while running, the SPRINT button, or the pad pushed right to the top
-    sprint: ((K('Shift')) && (K('w') || K('ArrowUp'))) || skiTouch.sprint || (steerPointer !== null && touchFwd > 0.85),
-    whoa: K('s') || K('ArrowDown'),
+    run: fwdTap.on,
+    // sprint: forward tapped, then held (Shift does it too, for anyone who's used to it)
+    sprint: fwdTap.sprint || K('Shift') && (K('w') || K('ArrowUp')),
+    whoa: K('s') || !aiming && (K('ArrowDown') || steerPointer !== null && touchFwd < -0.6),
+    // only the train looks at these two: the sight up and down, and throw (for as long as it's held)
+    tilt: aiming ? tiltSmooth : 0,
+    fire: barkQueued || jumpQueued || K('b') || K(' ') || skiTouch.fire,
     bark: barkQueued,
     jump: jumpQueued,
-    fire: jumpQueued || K(' ') || K('w') || K('ArrowUp') || skiTouch.run,          // (on the train: throw, for as long as it's held)
     go: goQueued,
   };
   barkQueued = false; goQueued = false; jumpQueued = false;
   return out;
 }
-function resetSkiInput(){ steerSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
+function setAiming(on){ if(on !== aiming){ aiming = on; tiltSmooth = 0; fwdTap.at = -1e9; } }
+function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
 
 /* ==== src/ski/main.js ==== */
 /* Pup Slopes -- skijoring with your pup. Entry point: menu, game loop, camera, HUD.
@@ -10773,7 +11350,7 @@ const G = {
   screen: 'loading', pick: null, jacket: '#e2453f', cam: 0,
   camPos: new THREE.Vector3(0, 40, -60), camLook: new THREE.Vector3(), camDir: new THREE.Vector3(0, 0, 1),
   shake: 0, toastT: 0, sprayAcc: 0, last: 0, menuT: 0, hint: 0, best: {}, runShown: false,
-  firstRun: true, resultsAt: 0, depot: [], gunners: [], times: {}, given: 0, trains: 0, ptr: null, tap: null, lookT: 9, fresh: false, mate: null, turn: 0, snap: 0, chuff: 0, endBest: null, bestNote: '', golden: [], party: 0, iceTold: false,
+  firstRun: true, resultsAt: 0, depot: [], gunners: [], times: {}, given: 0, trains: 0, ptr: null, ptrX: 0, ptrY: 0, tipBy: 0, fresh: false, mate: null, turn: 0, snap: 0, chuff: 0, endBest: null, bestNote: '', golden: [], party: 0, iceTold: false,
 };
 
 /* ================================================================== persistence */
@@ -10887,7 +11464,7 @@ function renderBest(){
   row(`<b style="color:${SIDES[END].color}">${SIDES[END].sym}</b> ${SIDES[END].name}`, G.endBest ? `${HOW[G.endBest.how] || ''} ${G.endBest.dist} m` : '—');
 }
 function wireMenu(){
-  wireThrow();
+  wireLook();
   $('startBtn').addEventListener('click', startGame);
   $('randomBtn').addEventListener('click', () => {
     const p = randomPupParams();
@@ -10935,7 +11512,7 @@ function setScreen(s){
   G.screen = s;
   document.body.setAttribute('data-screen', s);
   if(s !== 'play') setSkiSound(0, 0, false, false);
-  G.ptr = G.tap = null;
+  G.ptr = null; G.turn = G.tipBy = 0;
 }
 function toMenu(){
   setScreen('menu');
@@ -11172,6 +11749,16 @@ function handleEvents(S){
         break;
       case 'freestyle': toast('∿ Freestyle!', `off ${SIDES[e.side].name}: this goes down as a freestyle time`, 2); break;
       case 'topped': atTop(); break;
+      case 'backUp': clipSound(); toast('⛰ Back at the top', 'that run\'s cancelled: take a skier, a sled or nobody', 2.4); break;
+      case 'secret':
+        modSound(); thudSound();
+        if(e.was) toast('🎛 CLUNK', 'the train\'s full already', 1.8);
+        else{
+          syncDepot(); goldenSound(); flash('#fff6c8');
+          emitSparks(e.x, y + 1.4, e.z, 'rainbow', 60, 6, 4);
+          toast('🎛 You found the control box!', `${e.n} presents and two skiers aboard`, 3);
+        }
+        break;
       case 'finish':
         cheerSound();
         recordRun(e.run); recordTime(e.run);
@@ -11235,7 +11822,20 @@ function handleEvents(S){
         yipHigh();
         floatSprite('?!', e.x, y + 4, e.z, { fg: '#ffd23f', size: 1.6 });
         break;
-      case 'bigquit': toast('Bigfoot gave up 😤', 'nice running!', 1.5); break;
+      case 'bigquit': toast(e.barked ? 'That told him! 🐶' : 'Bigfoot gave up 😤', e.barked ? 'Bigfoot\'s off' : 'nice running!', 1.5); break;
+      case 'bigtaunt': roarSound(); floatSprite('HA HA!', e.x, y + 4.4, e.z, { fg: '#ff8f2d', size: 1.6, life: 1.2 }); break;
+      case 'bigagain': roarSound(); toast('🦶 He\'s after you again!', 'mush!', 1.6); break;
+      case 'bigthrow': throwSound(); floatSprite('❄', e.x, y + 4, e.z, { fg: '#ffffff', size: 1.2, life: 0.7 }); break;
+      case 'ballPop': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 24, 4); floatSprite('POP!', e.x, e.y + 1, e.z, { fg: '#7fd4ff', size: 1.3, life: 0.8 }); break;
+      case 'ballLand':
+        splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 26, 3.5);
+        if(e.dodged) floatSprite('dodged!', e.x, e.y + 2, e.z, { fg: '#3ad16b', size: 1.1, life: 0.9 });
+        break;
+      case 'snowballed':
+        splatSound(true); thudSound(); emitSpray(e.x, e.y + 0.6, e.z, 0, 0, 44, 4); G.shake = Math.max(G.shake, 0.4);
+        if(e.who === 'dog'){ yipHigh(); splatScreen(); }
+        floatSprite('SPLAT!', e.x, e.y + 2.6, e.z, { fg: '#2f9be8', size: 1.6, life: 0.9 });
+        break;
       case 'bigswing':
         roarSound(); whoaSound(true); G.shake = 0.4;
         toast('WHEEEEE! 🌀', 'Bigfoot has the leash!', 2.2);
@@ -11287,14 +11887,17 @@ function handleEvents(S){
       case 'ride':
         if(e.run) recordEndless(e.run);
         swapLoad(); clipSound(); cheerSound();
-        G.yardT = 0; G.ptr = G.tap = null; G.turn = 0; G.snap = 0; G.lookT = 9;
-        toast('🏠 To the orphanage!', 'Bigfoots are after the presents: snowballs and barking, all the way down', 4);
+        G.yardT = 0; G.ptr = null; G.turn = 0; G.snap = 0;
+        toast('🏠 To the orphanage!', 'aim, and bark: your skiers throw where you\'re looking', 4);
         break;
       case 'throw': throwSound(); gunnerThrew(e.who); break;
-      case 'puff': emitSpray(e.x, e.y, e.z, 0, 0, 5, 1.6); break;
+      case 'puff': splatSound(false); emitSpray(e.x, e.y + 0.1, e.z, 0, 0, 16, 2.6); break;
+      case 'empty': sadSound(); break;
+      case 'hung': alarmSound(); G.shake = Math.max(G.shake, 0.2); floatSprite('🐌 GOTCHA!', e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.4, life: 1 }); break;
+      case 'upAgain': clipSound(); if(e.dig) cheerSound(); floatSprite(e.dig ? 'Good dog! ❄️' : '❄️ Back up!', e.x, e.y + 3, e.z, { fg: '#2fae5a', size: 1.2, life: 1 }); break;
       case 'splat': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 16, 3); break;
       case 'foeHit':
-        splatSound(true); emitSpray(e.x, e.y + 1.6, e.z, 0, 0, 24, 4);
+        splatSound(true); emitSpray(e.x, e.y + 1.6, e.z, 0, 0, 24, 4); if(e.how === 'ball') hitMark();
         if(e.down){ yipHigh(); floatSprite(e.how === 'bark' ? 'WOOF!' : ['SPLAT!', 'BOP!', 'GOT HIM!', 'POW!'][Math.floor(Math.random()*4)], e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.5, life: 0.9 }); }
         break;
       case 'rush': roarSound(); toast('🦶 Here they come!', `${e.n} at once`, 1.8); break;
@@ -11303,7 +11906,7 @@ function handleEvents(S){
       case 'grabbed': alarmSound(); floatSprite('🎁 HEY!', e.x, e.y + 4, e.z, { fg: '#ff3b3b', size: 1.7, life: 1.2 }); break;
       case 'saved': goldenSound(); floatSprite('🎁 SAVED!', e.x, e.y + 5, e.z, { fg: '#2fae5a', size: 1.8, life: 1.3 }); break;
       case 'lost': sadSound(); toast('He got away with one! 🎁💨', `${e.left} left`, 1.8); break;
-      case 'dazed': splatSound(true); emitSpray(e.x, e.y, e.z, 0, 0, 34, 4); splatScreen(); G.shake = 0.4; break;
+      case 'dazed': splatSound(true); thudSound(); emitSpray(e.x, e.y, e.z, 0, 0, 34, 4); G.shake = 0.4; if(e.all) splatScreen(); floatSprite('💫 OOF!', e.x, e.y + 2.2, e.z, { fg: '#ff3b3b', size: 1.6, life: 1.2 }); break;
       case 'arrived': whistleSound(true); cheerKids(99); toast('🏠 We made it!', e.n ? `${e.n} presents for Snowdrop Orphanage` : 'but the wagon\'s empty...', 3); break;
       case 'unload': treatSound(); unloadGift(S, e.key, e.n); break;
       case 'orphanage':
@@ -11323,7 +11926,7 @@ function handleEvents(S){
         break;
       case 'boardhit': bonkSound(1); break;
       case 'boarded':
-        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'hold MUSH to push · steer to lean' : 'hold ↑ to push · ←/→ lean · ↓ brake', 2.4); }
+        if(!e.back){ whooshSound(); toast('🛷 All aboard!', touch() ? 'hold MUSH to go · steer to lean' : 'hold ↑ to go · ←/→ lean · ↓ brake', 2.4); }
         else clipSound();
         break;
       case 'thrown': yipHigh(); break;
@@ -11414,7 +12017,7 @@ function showMission(m){
   $('resStars').innerHTML = `<div class="dist">${n}<small>of ${m.total} presents delivered</small></div><div class="stars">${starText(m.stars)}</div>`;
   fillTable([
     ['Presents delivered', `${n} × ${MISSION.perGift}`], ['Bigfoots seen off', `${m.hits} × ${MISSION.perHit}`], ['Snatched back', `${m.saves} × ${MISSION.perSave}`],
-    ['Snowballs thrown', m.thrown], ...(n && n === m.total ? [['Nothing lost!', '+' + MISSION.perfect]] : []),
+    ['Snowballs on target', `${m.landed} of ${m.thrown}`], ['Time', fmtTime(m.time) + (n && m.time < MISSION.par ? ` · on time +${MISSION.onTime}` : ` · on time is ${fmtTime(MISSION.par)}`)], ...(n && n === m.total ? [['Nothing lost!', '+' + MISSION.perfect]] : []),
   ], m.score);
   $('resBest').textContent = G.bestNote;
 }
@@ -11472,24 +12075,33 @@ function fillResults(){
 }
 
 /* ================================================================== HUD */
-/* Defending the train: what to press, who's on the wagon, and which way to turn. */
+/* Defending the train: the sight, what's going wrong, and which way to turn. */
 function missionHud(S, touch){
-  const m = S.ride.m, L = $('foeL'), R = $('foeR');
+  const m = S.ride.m, L = $('foeL'), R = $('foeR'), A = $('aim');
+  A.style.display = m.state === 'run' && S.ride.t > 1 ? 'block' : 'none';
   if(m.state !== 'run'){ setStatus('', ''); L.style.display = R.style.display = 'none'; return; }
-  const on = m.foes.filter(f => f.state === 'wagon').length, run = m.foes.some(f => f.gift && f.state === 'off');
-  if(m.daze > 0) setStatus('❄️ Snow in the goggles!', 'danger');
-  else if(run) setStatus('🎁 He\'s got one! Hit him before he reaches the trees', 'danger');
-  else if(on) setStatus((on > 1 ? `🦶 ${on} on the wagon! ` : '🦶 He\'s on the wagon! ') + (S.barkCd <= 0 ? (touch ? 'BARK or throw' : 'Bark (B) or throw') : 'Throw!'), 'danger');
-  else if(S.ride.t > 2 && S.ride.t < 12) setStatus(touch ? '❄️ Hold your finger where you want to throw. Near the edge, the view turns' : '❄️ Hold the mouse where you want to throw · ←/→ look · Space throws at the nearest · B barks', '');
+  const live = m.foes.filter(f => f.state !== 'tumble'), on = live.filter(f => f.state === 'wagon').length, run = live.some(f => f.gift);
+  const n = S.gunners.length, out = S.gunners.filter((g, i) => m.down[i] > 0).length;
+  // the sight goes red on a Bigfoot, and grey with nobody to throw; the pile of snowballs is under it
+  A.className = out === n || m.jam ? 'off' : m.sight.on ? 'on' : '';
+  const pile = m.jam ? 'rolling more…' : '<b>' + '●'.repeat(m.ammo) + '</b>' + '●'.repeat(Math.max(0, m.full - m.ammo));
+  if(G.pile !== pile){ G.pile = pile; $('ammo').innerHTML = pile; }
+  $('tBark').classList.toggle('fire', m.cools[0] > 0.25);
+  if(out && out === n) setStatus(n > 1 ? '💫 Both skiers are down! Run to the snowball wagon and dig them out' : '💫 Your skier\'s down! Run to the snowball wagon and dig them out', 'danger');
+  else if(run) setStatus('🎁 One\'s got a present! Hit him before he reaches the trees', 'danger');
+  else if(on) setStatus(on > 1 ? `🦶 ${on} on the present wagon!` : '🦶 There\'s one on the present wagon!', 'danger');
+  else if(m.hang){ const b = live.filter(f => f.state === 'hang' && !f.spot.s).length; setStatus(`🐌 ${m.hang} hanging on${b === m.hang ? ' at the back' : b ? ', sides and back' : ' to the side'}: the train's slowing down!`, 'warn'); }
+  else if(out) setStatus('💫 One skier\'s down. Stand by them to dig them out quicker', 'warn');
+  else if(S.ride.t > 1.5 && S.ride.t < 9) setStatus(touch ? '🎯 Aim with the pad, or drag the screen · hold BARK to throw (and slide it to aim) · WALK along the train' : '🎯 Aim with the mouse or the arrow keys · click, Space or B to throw · W/S walk along the train', '');
+  else if(S.ride.t > 9 && S.ride.t < 16) setStatus('❄️ Snowballs take a moment to get there: aim ahead of anyone running', '');
   else setStatus('', '');
   // anyone out of sight, and how worried to be
-  const g = gunnerSpot(S, {}), side = { L: [0, 0], R: [0, 0] };
-  for(const f of m.foes){
-    if(f.state === 'tumble') continue;
-    const off = angDiff(Math.atan2(f.x - g.x, f.z - g.z), g.yaw + m.aim);
-    if(Math.abs(off) < 0.62) continue;
+  const side = { L: [0, 0], R: [0, 0] };
+  for(const f of live){
+    const off = angDiff(sightOf(S, f), m.aim);
+    if(Math.abs(off) < 0.6) continue;
     const s = off > 0 ? side.L : side.R;
-    s[0]++; if(f.gift || f.state === 'wagon' || f.state === 'leap') s[1] = 1;
+    s[0]++; if(f.gift || f.state === 'wagon' || f.state === 'leap' || f.state === 'hang') s[1] = 1;
   }
   for(const [el, s, a] of [[L, side.L, '◀'], [R, side.R, '▶']]){
     el.style.display = s[0] ? 'block' : 'none';
@@ -11498,93 +12110,56 @@ function missionHud(S, touch){
     if(el.textContent !== h) el.textContent = h;
   }
 }
+function hitMark(){ const e = $('aim').firstElementChild; e.classList.remove('hit'); void e.offsetWidth; e.classList.add('hit'); }
 /* a face full of snow */
 function splatScreen(){ const e = $('splat'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
 /* the foe most worth turning to: whoever has a present, then whoever's nearly got one */
 function worstFoe(S, side){
-  const m = S.ride.m, g = gunnerSpot(S, {});
+  const m = S.ride.m, d = S.dog;
   let best = null, bs = 1e9;
   for(const f of m.foes){
     if(f.state === 'tumble') continue;
-    const off = angDiff(Math.atan2(f.x - g.x, f.z - g.z), g.yaw + m.aim);
+    const off = angDiff(sightOf(S, f), m.aim);
     if(side && off*side < 0.3) continue;
-    const q = (f.gift ? 0 : f.state === 'wagon' ? 100 : f.state === 'leap' ? 200 : 300) + Math.hypot(f.x - g.x, f.z - g.z);
+    const q = (f.gift ? 0 : f.state === 'wagon' ? 100 : f.state === 'leap' ? 200 : 300) + Math.hypot(f.x - d.x, f.z - d.z);
     if(q < bs){ bs = q; best = off; }
   }
   return best;
 }
-/* Put a finger down (or hold the mouse) where you want a snowball to go, and they keep going
-   there for as long as you hold: the view doesn't move, so the thing you're aiming at stays put
-   under your finger. Slide to change your aim; near the left or right edge the view turns that
-   way. The pad, or a finger on a 🦶 arrow, looks round without throwing. */
-function wireThrow(){
-  const cv = $('c'), riding = () => G.screen === 'play' && G.S && G.S.ride && G.S.ride.m.state === 'run';
+/* Aiming on the train. A finger dragged across the view moves the sight with it, and so does one
+   slid about on the BARK button while it's held down to throw. A mouse just points: move it to aim,
+   button to throw (the first click takes hold of the pointer, Esc lets go). A press on a 🦶 arrow
+   turns to face that one. */
+function wireLook(){
+  const riding = () => G.screen === 'play' && G.S && G.S.ride && G.S.ride.m.state === 'run', cv = $('c');
+  const start = e => { if(riding() && G.ptr == null){ G.ptr = e.pointerId; G.ptrX = e.clientX; G.ptrY = e.clientY; } };
   cv.addEventListener('pointerdown', e => {
-    if(!riding() || G.ptr && G.ptr.down && G.ptr.id !== e.pointerId) return;
-    G.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, down: true, mouse: e.pointerType === 'mouse' };
-    G.tap = { x: e.clientX, y: e.clientY };                                   // even the quickest tap throws one
-  });
-  window.addEventListener('pointermove', e => {
+    if(e.pointerType !== 'mouse'){ start(e); return; }
     if(!riding()) return;
-    if(G.ptr && G.ptr.id === e.pointerId){ G.ptr.x = e.clientX; G.ptr.y = e.clientY; }
-    else if(e.pointerType === 'mouse') G.ptr = { id: e.pointerId, x: e.clientX, y: e.clientY, down: false, mouse: true };
+    skiTouch.fire = true;
+    if(cv.requestPointerLock && document.pointerLockElement !== cv) try{ const p = cv.requestPointerLock(); if(p && p.catch) p.catch(() => {}); }catch(err){}
   });
-  const up = e => { if(G.ptr && G.ptr.id === e.pointerId){ if(G.ptr.mouse) G.ptr.down = false; else G.ptr = null; } };
+  $('tBark').addEventListener('pointerdown', e => { start(e); if(riding()) try{ $('tBark').setPointerCapture(e.pointerId); }catch(err){} });
+  window.addEventListener('pointermove', e => {
+    if(e.pointerType === 'mouse' && riding() && (e.target === cv || document.pointerLockElement === cv)){ G.turn -= e.movementX*0.0026; G.tipBy -= e.movementY*0.0022; return; }
+    if(G.ptr !== e.pointerId) return;
+    G.turn += (G.ptrX - e.clientX)/innerWidth*2.5; G.tipBy += (G.ptrY - e.clientY)/innerHeight*1.5;
+    G.ptrX = e.clientX; G.ptrY = e.clientY;
+  });
+  const up = e => { if(e.pointerType === 'mouse') skiTouch.fire = false; if(G.ptr === e.pointerId) G.ptr = null; };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
-  for(const [id, s] of [['foeL', 1], ['foeR', -1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); if(riding()){ G.snap = 0.6; G.snapSide = s; } });
+  for(const [id, s] of [['foeL', 1], ['foeR', -1]]) $(id).addEventListener('pointerdown', e => { e.preventDefault(); if(riding()){ G.snap = 0.7; G.snapSide = s; } });
 }
-/* what's at that place on the screen: a Bigfoot, if there's one near enough, and the snow there */
-function targetAt(S, x, y){
-  let foe = 0, bd = Math.max(74, innerWidth*0.08);
-  for(const f of S.ride.m.foes){
-    if(f.state === 'tumble') continue;
-    _sv.set(f.x, f.y + 1.7*f.sc, f.z).project(camera);
-    if(_sv.z > 1) continue;
-    const q = Math.hypot((_sv.x*0.5 + 0.5)*innerWidth - x, (-_sv.y*0.5 + 0.5)*innerHeight - y);
-    if(q < bd){ bd = q; foe = f.id; }
-  }
-  _sv.set(x/innerWidth*2 - 1, 1 - y/innerHeight*2, 0.5).unproject(camera).sub(camera.position).normalize();
-  const c = camera.position, pt = { x: 0, y: 0, z: 0 };
-  for(let d = 5; d < 62; d += 1.2){
-    pt.x = c.x + _sv.x*d; pt.y = c.y + _sv.y*d; pt.z = c.z + _sv.z*d;
-    if(d > 9 && pt.y < groundAt(S.M, pt.x, pt.z)) break;
-  }
-  return { foe, pt };
-}
-/* what the skiers should do this step, from keys, thumbs and fingers */
 function missionInput(S, inp, dt){
-  const m = S.ride.m, P = G.ptr;
-  inp.turn = 0;
-  if(m.state !== 'run'){ $('aim').style.display = 'none'; return; }
-  const looking = Math.abs(inp.steer || 0) > 0.05;
-  G.lookT = looking || P && P.down ? 0 : G.lookT + dt;
+  inp.turn = G.turn; inp.tip = G.tipBy; G.turn = G.tipBy = 0;
+  if(Math.abs(inp.steer || 0) > 0.1 || Math.abs(inp.turn) > 0.01) G.snap = 0;
   if(G.snap > 0){
-    G.snap -= dt; G.lookT = 0;
+    G.snap -= dt;
     const off = worstFoe(S, G.snapSide || 0);
     if(off == null || Math.abs(off) < 0.06) G.snap = 0; else inp.turn += clamp(off*9*dt, -5*dt, 5*dt);
     if(G.snap <= 0) G.snapSide = 0;
   }
-  if(P && P.down){
-    // the outer fifth of the screen turns the view, faster towards the very edge
-    const e = P.x/innerWidth, l = clamp((0.2 - e)/0.2, 0, 1), r = clamp((e - 0.8)/0.2, 0, 1);
-    inp.turn += (l*l - r*r)*1.4*dt + (l - r)*0.4*dt;
-  }else if(G.lookT > 1.3){
-    // hands off, and nobody in sight: have a look round for them
-    const off = worstFoe(S, 0);
-    if(off != null && Math.abs(off) > 0.6 && !m.foes.some(f => f.state !== 'tumble' && Math.abs(foeOff(S, f)) < 0.5)) inp.turn += clamp(off*1.6, -1.5, 1.5)*dt;
-  }
-  const at = P || G.tap;
-  let T = null;
-  if(at){ T = targetAt(S, at.x, at.y); inp.over = T.foe; }
-  if(P && P.down || G.tap){
-    inp.point = T;
-    if(m.cool <= dt) G.tap = null;                      // thrown (or about to be) this step
-  }
-  const el = $('aim');
-  el.style.display = P ? 'block' : 'none';
-  if(P){ el.style.left = P.x + 'px'; el.style.top = P.y + 'px'; el.className = (T.foe ? 'lock' : '') + (P.down ? ' down' : ''); }
 }
-function foeOff(S, f){ const g = gunnerSpot(S, {}); return angDiff(Math.atan2(f.x - g.x, f.z - g.z), g.yaw + S.ride.m.aim); }
 const _sv = new THREE.Vector3();
 function updateHud(S){
   const k = S.skier, d = S.dog, L = S.leash, run = S.run;
@@ -11594,6 +12169,8 @@ function updateHud(S){
   $('depotVal').textContent = RM ? `${RM.left.length}/${RM.total}` : `${S.depot.size}/${MISSION.need}${'⛷️'.repeat(S.gunners.length)}`;
   document.body.classList.toggle('riding', !!S.ride);
   document.body.classList.toggle('arrived', !!RM && RM.state !== 'run');
+  setAiming(!!RM && RM.state === 'run');
+  if(!RM || RM.state !== 'run'){ $('aim').style.display = 'none'; if(document.pointerLockElement) document.exitPointerLock(); }
   if(!RM) $('foeL').style.display = $('foeR').style.display = 'none';
   if(S.ride){
     $('zoneSym').textContent = '🚂'; $('zoneSym').style.color = '';
@@ -11667,8 +12244,8 @@ function updateHud(S){
   // status line: whatever the player most needs to know right now
   const touch = document.body.classList.contains('touch');
   const wolf = S.wild.list.find(a => a.kind === 'wolf' && (a.state === 'cross' || a.state === 'grab'));
-  const bigfoot = S.wild.list.find(a => a.kind === 'bigfoot' && (a.state === 'chase' || a.state === 'stun' || a.state === 'swing'));
-  const ub = $('unclipBtn'), ul = '✂ Let go of the leash';
+  const bigfoot = S.wild.list.find(a => a.kind === 'bigfoot' && (a.state === 'chase' || a.state === 'stun' || a.state === 'swing' || a.state === 'taunt'));
+  const ub = $('unclipBtn'), ul = '🐾 Go solo';
   ub.classList.toggle('on', !S.ride && canUnhitch(S));
   if(ub.textContent !== ul) ub.textContent = ul;
   if(S.ride) missionHud(S, touch);
@@ -11676,6 +12253,8 @@ function updateHud(S){
   else if(S.train.state === 'boarding' && S.mode === 'solo') setStatus('🚂 Ready! Jump on the back, or take the 🚡 lift for more presents', 'warn');
   else if(S.banked && zone !== END && S.mode === 'ski' && S.gunners.length < MISSION.crew) setStatus(S.gunners.length ? '⛷️ A second skier in the snowball wagon throws twice as fast: bring them alongside' : '⛷️ Bring your skier up beside the snowball wagon and they\'ll guard the train', '');
   else if(S.toss) setStatus(S.toss.phase === 'swing' ? '🌀 Round and round…' : '🚀 Wheee!', 'warn');
+  else if(bigfoot && bigfoot.state === 'taunt') setStatus((S.mode === 'sled' ? 'Get back to your sled!' : 'Get back to your skier!') + (touch ? ' BARK and he\'ll clear off' : ' B to bark, and he\'ll clear off'), 'danger');
+  else if(bigfoot && S.wild.balls.length && bigfoot.state === 'chase') setStatus('❄️ Incoming! Steer clear of the ring' + (touch ? ', or BARK' : ', or bark'), 'danger');
   else if(bigfoot) setStatus(bigfoot.state === 'stun' ? '🦶 He flinched — get away!' : (S.endGrabs ? '🦶 LAST CHANCE! ' : '🦶 Bigfoot! ') + (touch ? 'Outrun him — BARK makes him flinch' : 'Outrun him — B to bark, he hates it'), 'danger');
   else if(wolf && wolf.state === 'grab') setStatus(touch ? '🐺 The wolf has your leash — BARK!' : '🐺 The wolf has your leash — press B to BARK!', 'danger');
   else if(wolf && Math.hypot(wolf.x - d.x, wolf.z - d.z) < 45) setStatus(touch ? '🐺 Wolf incoming — BARK to scare it off' : '🐺 Wolf incoming — B to bark it off', 'warn');
@@ -11683,18 +12262,20 @@ function updateHud(S){
   else if(k.state === 'lick' || k.state === 'getup') setStatus(S.mode === 'sled' ? 'Heave-ho! 🎁' : 'Good pup! 💕', '');
   else if(k.state === 'loose') setStatus(S.mode === 'sled' ? 'Runaway sled! Catch it!' : 'Unclipped! Get back to your skier!', 'danger');
   else if(k.state === 'wait') setStatus(S.mode === 'sled' ? 'Sled unclipped — run back to it to clip on' : 'Leash unclipped — run back to your skier to clip on', 'warn');
-  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! SPRINT or cut across the slope' : '⚠ Skier is overtaking! Sprint (Shift) or cut across the slope', 'danger');
+  else if(L.strain > 0.6) setStatus(touch ? '⚠ Skier is overtaking! Sprint (tap, then hold MUSH) or cut across the slope' : '⚠ Skier is overtaking! Sprint (tap ↑, then hold it) or cut across the slope', 'danger');
   else if(S.banked && zone !== END && S.cargo) setStatus('🚂 Pull the sled up beside the train\'s wagon to load the present', '');
   else if(S.banked && zone !== END && !S.finished) setStatus('🚡 Ski to the lift on the left to ride back up · ∞ on the right to keep going, for as long as you last', '');
-  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Hold MUSH or push the paw pad up to run · drag it sideways to steer' : 'Hold ↑ to run · ←/→ to steer · Shift to sprint', '');
+  else if(!d.running && d.speed < 0.5 && !(zone < 0 && S.mode === 'solo' && Math.hypot(d.x, d.z) > 26)) setStatus(touch ? 'Hold MUSH or push the paw pad up to run · tap, then hold, to SPRINT · drag the pad sideways to steer' : 'Hold ↑ to run · ←/→ to steer · tap ↑ then hold it to sprint', '');
   else if(S.zone >= 0 && k.air && k.airT > 0.12 && S.mode !== 'sled' && (S.mode !== 'solo' || k.offRamp) && !S.trick && k.vy > -2) setStatus(touch ? '🤘 JUMP for a trick!' : '🤘 Space for a trick!', '');
-  else if(S.riding) setStatus(touch ? '🛷 Hold MUSH to push · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to push · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
+  else if(S.riding && S.skier.speed < 9) setStatus(touch ? '🛷 Hold MUSH to go: the pup pushes off, then jumps on · JUMP while holding a direction to get off, or nothing to land back on it' : '🛷 Hold ↑ to go: the pup pushes off, then jumps on · ↓ brake · Space + any arrow to jump off, Space alone to land back on it', '');
   else if(S.mode === 'sled' && !S.cargo && k.state === 'ski' && S.leash.attached && Math.hypot(k.x - d.x, k.z - d.z) < SKI.boardReach && d.speed < 3 && zone >= 0)
     setStatus(touch ? '🛷 JUMP to hop on the sled and ride it' : '🛷 Space to hop on the sled and ride it', '');
   else if(S.mode === 'sled' && S.cargo && (k.tipT || 0) > 0.12) setStatus('⚠ Easy! The present is tipping — straighten out', 'danger');
   else if(S.mode === 'sled' && S.cargo && zone < 0) setStatus(S.cargo.items.length > 1 ? `🎁 ${S.cargo.items.length} presents, ${S.cargo.kg} kg` + (S.cargo.items.length < SLED_MAX ? ` · room for ${SLED_MAX - S.cargo.items.length} more, or head for a gate` : ' · a full sled: head for a gate') : `🎁 ${S.cargo.name} · ×${POINTS.ownTrail} down its own trail, ${SIDES[S.cargo.dest].sym} ${SIDES[S.cargo.dest].name} · run to another pallet to strap on more`, '');
   else if(zone < 0 && S.folk.some(f => f.state === 'hail') && S.mode === 'solo') setStatus('👋 They\'ve stopped for you: run up to them to clip in', '');
   else if(zone < 0 && !run && S.mode === 'solo' && Math.hypot(d.x, d.z) < 56) setStatus((touch ? 'BARK' : 'Bark (B)') + ' at a ⛷️ skier to stop them, then run up to clip in · 🎁 presents are on the pallets by each gate · or go solo', '');
+  else if(zone < 0 && !run && S.mode === 'sled') setStatus('Take it through a gate · or strap on a 🎁 from a pallet · or swap: bark at a ⛷️ skier and run up to them, or go solo', '');
+  else if(zone < 0 && !run && S.mode === 'ski') setStatus('Pick a start gate: ● ■ ◆ out front, ▲ round the back · or swap: run up to the 🛷 sled or a 🎁 pallet, or go solo', '');
   else if(zone < 0 && !run) setStatus('Pick a start gate: ● Green · ■ Blue · ◆ Black out front, ▲ Backcountry round the back', '');
   else setStatus('');
   drawMap(S, S.mode === 'sled' ? '#b07a45' : G.jacket);
@@ -11743,19 +12324,19 @@ function updateHud(S){
 
 /* ================================================================== camera */
 const _f = new THREE.Vector3(), _want = new THREE.Vector3(), _look = new THREE.Vector3(), _dir = new THREE.Vector3();
-/* On the train the camera stands behind the skier, looking down their aim. At the orphanage it
-   steps down into the yard to watch the presents go in. */
+/* On the train the camera follows the pup up and down the cars, from behind and above, looking
+   where it's looking. At the orphanage it steps down into the yard to watch the presents go in. */
+const _rc = {};
 function rideCamera(S, dt){
-  const m = S.ride.m, g = gunnerSpot(S, {});
+  const m = S.ride.m, d = S.dog, g = gunnerSpot(S, {});
   let e = 1, fov = 62;
   if(m.state === 'run'){
-    const yaw = g.yaw + m.aim, fx = Math.sin(yaw), fz = Math.cos(yaw);
-    // high on a trestle, get up and look down, or they'd be hidden under the wagon
-    const drop = clamp(g.y - terrainAt(G.M.G, g.x + fx*7, g.z + fz*7) - 1.5, 0, 6);
-    G.drop = lerp(G.drop || 0, drop, Math.min(1, dt*3));
-    _want.set(g.x - fx*4.4 - fz*0.9, g.y + 3.9 + G.drop*0.42, g.z - fz*4.4 + fx*0.9);
-    _look.set(g.x + fx*11, g.y + 0.2 - G.drop*0.42, g.z + fz*11);
-    e = S.ride.t < 1.6 ? 1 - Math.exp(-dt*5) : 1;
+    // exactly where mission.js looks from: the middle of the screen is where the snowball goes
+    eyeSpot(S, _rc);
+    _want.set(_rc.x, _rc.y, _rc.z);
+    _look.set(_rc.x + _rc.dx*10, _rc.y + _rc.dy*10, _rc.z + _rc.dz*10);
+    // it rides along with the train, and only the pup's own moves are eased
+    if(S.ride.t < 1.6) e = 1 - Math.exp(-dt*5);
     // rolling into the station by itself
     if(S.train.z > TRAIN.stopZ - 60 && !m.foes.length) m.aim = lerp(m.aim, 0.55, Math.min(1, dt*1.5));
   }else{
@@ -11766,7 +12347,7 @@ function rideCamera(S, dt){
     e = 1 - Math.exp(-dt*1.6); fov = 56;
   }
   const gy = terrainAt(G.M.G, _want.x, _want.z) + 1.6;
-  if(_want.y < gy) _want.y = gy;
+  if(_want.y < gy && m.state !== 'run') _want.y = gy;
   G.camPos.lerp(_want, e); G.camLook.lerp(_look, e);
   G.shake = Math.max(0, G.shake - dt*1.6);
   const q = G.shake*0.25;
@@ -11820,10 +12401,12 @@ function updateCamera(S, dt){
   const speedPull = clamp(Math.max(T ? 0 : sp, T ? 0 : k.speed)/20, 0, 1);
   const tossMul = T ? (T.phase === 'swing' ? 1.6 : 1.2) : 1;
   const back = C.back*(1 + speedPull*0.35)*tossMul, up = C.up*(1 + speedPull*0.15)*tossMul;
-  _want.copy(_f).addScaledVector(G.camDir, -back);
+  // aboard the sled: in close and low, where fast feels fast
+  G.low = lerp(G.low || 0, S.riding && !T ? 1 : 0, Math.min(1, dt*2));
+  _want.copy(_f).addScaledVector(G.camDir, -back*(1 - 0.36*G.low));
   if(C.side && !T){ _want.x += G.camDir.z*C.side; _want.z -= G.camDir.x*C.side; }
-  _want.y += up;
-  const gy = terrainAt(G.M.G, _want.x, _want.z) + 2.2;
+  _want.y += up*(1 - 0.36*G.low);
+  const gy = terrainAt(G.M.G, _want.x, _want.z) + 2.2 - 0.6*G.low;
   if(_want.y < gy) _want.y = gy;
   // over the roof of the summit hut, not through it
   const hut = Math.hypot(_want.x, _want.z);
@@ -11834,7 +12417,7 @@ function updateCamera(S, dt){
     const u = clamp(T.t/0.9, 0, 1), away = clamp((T.dur - T.t)/1.2, 0, 1);
     _want.copy(_f).addScaledVector(_dir, -15 + 3*(1 - away)); _want.y = Math.max(_f.y + 5.5, terrainAt(G.M.G, _want.x, _want.z) + 2.2);
     G.camPos.copy(_f).add(G.tossDir).lerp(_want, u*u*(3 - 2*u));
-  }else G.camPos.lerp(_want, 1 - Math.exp(-dt*(T && T.phase === 'fly' ? 6 : C.lag)));
+  }else G.camPos.lerp(_want, 1 - Math.exp(-dt*(T && T.phase === 'fly' ? 6 : C.lag*(1 + 1.3*G.low))));
   const gy2 = terrainAt(G.M.G, G.camPos.x, G.camPos.z) + 1.6;
   if(G.camPos.y < gy2) G.camPos.y = gy2;
   _look.copy(_f).addScaledVector(G.camDir, C.ahead);
@@ -11848,7 +12431,7 @@ function updateCamera(S, dt){
   camera.lookAt(G.camLook);
   // turbo widens the view; a catch punches it
   G.fovKick = Math.max(0, (G.fovKick || 0) - dt*14);
-  const fov = 56 + speedPull*12 + (S.chaseMul > 1 || S.boostT > 0 ? 7 : 0) + (k.air && k.offRamp ? 4 : 0) + G.fovKick;
+  const fov = 56 + speedPull*(S.riding ? 17 : 12) + (S.chaseMul > 1 || S.boostT > 0 ? 7 : 0) + (k.air && k.offRamp ? 4 : 0) + G.fovKick;
   if(Math.abs(camera.fov - fov) > 0.2){ camera.fov = lerp(camera.fov, fov, Math.min(1, dt*2)); camera.updateProjectionMatrix(); }
 }
 
@@ -11870,6 +12453,14 @@ function trainNoise(S, dt){
   G.chuff += dt*(T.state === 'boarding' ? 1.4 : Math.min(7.5, 1.4 + T.v*0.5));
   if(G.chuff >= 1){ G.chuff -= 1; if(near > 0.02) chuffSound(near); }
   if(S.ride){ G.whis = (G.whis || 0) + dt; if(G.whis > 45){ G.whis = 0; whistleSound(false); } }
+}
+
+/* Four paws in the snow, each heard as it lands: the same voice Pup Trails uses, on snow (or ice,
+   or the boards of the train). Shoving the sled it's only the back two. */
+function pawSteps(S){
+  const n = G.pup.steps; if(!n || !n.length) return;
+  const d = S.dog, on = S.ride ? S.ride.surface : d.ice > 0.4 ? 'rock' : 'snow', top = S.ride ? MISSION.trot : S.hand.run*1.3;
+  for(const q of n) if(!(S.riding && q.front)) stepSound({ surface: on, size: S.size, speed: clamp(d.speed/top, 0, 1), weight: (q.front ? 0.78 : 1.12)*(S.offTrail && !S.ride ? 1.3 : 1) });
 }
 
 /* ================================================================== the loop */
@@ -11898,6 +12489,7 @@ function frame(now){
   if(S && G.pup && G.screen !== 'menu'){
     const live = G.screen === 'play' || G.screen === 'lift', pdt = live ? dt : 0;
     posePup(G.pup, S, pdt);
+    if(live) pawSteps(S);
     if(G.skier) (G.skier.isSled ? poseSled : poseSkier)(G.skier, S, pdt);
     // leash: harness ring to the skier's belt, or trailing from the pup once unclipped
     pupAnchorWorld(G.pup, _da);
