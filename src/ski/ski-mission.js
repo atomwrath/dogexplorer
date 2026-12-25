@@ -8,7 +8,7 @@ import { trackAt, terrainAt, angDiff } from './terrain.js';
 import { gunnerSpot } from './mission.js';
 import { SCN, mt, textTexture } from './ski-scene.js';
 import { makeSkier, poseSkier } from './figures.js';
-import { buildBigfoot } from './ski-fauna.js';
+import { buildYeti } from './yeti.js';
 import { TR, carOf, bx, cyl, puff } from './ski-train.js';
 
 const MS = { foes: new Map(), spare: [], balls: [], ring: null, kids: [], home: null, unloads: [], cheer: 0 };
@@ -75,7 +75,7 @@ function buildHome(Mtn){
     SCN.root.add(kg);
     return { g: kg, arms, y: kg.position.y, ph: i*1.3 };
   });
-  const b = buildBigfoot(), bz = z + 9.5, bxx = x0 - 12;
+  const b = buildYeti(), bz = z + 9.5, bxx = x0 - 12;
   b.g.scale.setScalar(0.36); b.g.position.set(bxx, terrainAt(Mtn.G, bxx, bz), bz); b.g.rotation.y = -Math.PI/2;
   SCN.root.add(b.g);
   MS.kids.push({ g: b.g, arms: b.refs.arms, y: b.g.position.y, ph: 4, foot: true });
@@ -152,7 +152,7 @@ function updateFoes(S, dt, t){
     live.add(f.id);
     let o = MS.foes.get(f.id);
     if(!o){
-      o = MS.spare.pop() || (() => { const b = buildBigfoot(); const spin = new THREE.Group(); while(b.g.children.length) spin.add(b.g.children[0]); b.g.add(spin); b.spin = spin; SCN.root.add(b.g); return b; })();
+      o = MS.spare.pop() || (() => { const b = buildYeti(); const spin = new THREE.Group(); while(b.g.children.length) spin.add(b.g.children[0]); b.g.add(spin); b.spin = spin; SCN.root.add(b.g); return b; })();
       o.ph = f.ph; o.yaw = 0; MS.foes.set(f.id, o);
     }
     const R = o.refs, run = f.state === 'run' || f.state === 'off' || f.state === 'pace' || f.state === 'wait' && f.threw;

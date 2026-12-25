@@ -9,12 +9,11 @@
    Steering sign: + is LEFT, as everywhere else in the suite. */
 const skiKeys = new Set();
 const skiTouch = { run: false, fire: false };
-const STICK_R = 52;               // px of thumb travel to full speed, when the pad's aiming
 const TAP_HOLD_MS = 340;          // from one press of forward to the next
 const fwdTap = { at: -1e9, on: false, sprint: false };
 let skiIsTouch = false;
 let steerSmooth = 0, touchSteer = 0, touchFwd = 0, steerPointer = null;
-let tiltSmooth = 0, aiming = false;            // on the train the pad and the arrows move a sight (setAiming)
+let tiltSmooth = 0, aiming = false;            // on the train the arrows move a sight (setAiming)
 let barkQueued = false, goQueued = false, jumpQueued = false;
 const skiHandlers = {};
 const holdEls = [];
@@ -76,21 +75,13 @@ function bindSteerPad(pad){
   const knob = pad.querySelector('.knob');
   /* A 2-D pad now: left/right steers, pushing UP runs (flick it up twice to sprint).
      Steering has a small dead zone and a curve, so small thumb movements make small turns
-     and only a full push gives the full turn rate.
-     Aiming (on the train) it's a thumbstick instead: centred wherever the thumb comes down, a
-     short way to full speed, and a straighter curve, so it answers at once. */
-  let ox = 0, oy = 0;
+     and only a full push gives the full turn rate. (It's put away on the train.) */
   const read = e => {
     const r = pad.getBoundingClientRect();
     const hx = r.width/2, hy = r.height/2;
     if(!hx) return;
     const x = Math.max(-1, Math.min(1, (e.clientX - (r.left + hx))/hx));
     const y = Math.max(-1, Math.min(1, ((r.top + hy) - e.clientY)/hy));
-    if(aiming){
-      const q = v => { const a = Math.max(0, Math.min(1, Math.abs(v)/STICK_R) - 0.06)/0.94; return Math.sign(v)*Math.pow(a, 1.25); };
-      touchSteer = -q(e.clientX - ox); touchFwd = q(oy - e.clientY); watchForward(e);
-      return;
-    }
     const ax = Math.max(0, Math.abs(x) - 0.08)/0.92;
     touchSteer = -Math.sign(x)*Math.pow(ax, 1.6);
     touchFwd = y; watchForward(e);
@@ -108,9 +99,6 @@ function bindSteerPad(pad){
     steerPointer = e.pointerId;
     pad.classList.add('pressed');
     if(pad.setPointerCapture) try{ pad.setPointerCapture(e.pointerId); }catch(err){}
-    // (coming down on one of its arrows counts as a half push that way)
-    { const r = pad.getBoundingClientRect(), lean = (v, half) => Math.abs(v) < half*0.45 ? 0 : Math.sign(v)*STICK_R*0.6;
-      ox = e.clientX - lean(e.clientX - r.left - r.width/2, r.width/2); oy = e.clientY - lean(e.clientY - r.top - r.height/2, r.height/2); }
     read(e); showKnob();
   });
   pad.addEventListener('pointermove', e => {
@@ -176,14 +164,13 @@ function readSkiInput(dt){
   const left = K('a') || K('ArrowLeft'), right = K('d') || K('ArrowRight');
   const want = (left ? 1 : 0) - (right ? 1 : 0);
   if(steerPointer !== null){
-    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*(aiming ? 40 : 17));
+    steerSmooth += (touchSteer - steerSmooth)*Math.min(1, dt*17);
   }else{
     // keys ease in: a tap is a nudge, holding builds to a full turn over ~1/5 s
     const rate = want === 0 || want*steerSmooth < 0 ? (aiming ? 18 : 11) : aiming ? 7 : 5;
     steerSmooth += Math.max(-rate*dt, Math.min(rate*dt, want - steerSmooth));
   }
-  if(steerPointer !== null) tiltSmooth += (touchFwd - tiltSmooth)*Math.min(1, dt*40);
-  else{ const up = (K('ArrowUp') || K('w') ? 1 : 0) - (K('ArrowDown') || K('s') ? 1 : 0); tiltSmooth += Math.max(-9*dt, Math.min(9*dt, up - tiltSmooth)); }
+  { const up = (K('ArrowUp') || K('w') ? 1 : 0) - (K('ArrowDown') || K('s') ? 1 : 0); tiltSmooth += Math.max(-9*dt, Math.min(9*dt, up - tiltSmooth)); }
   watchForward();
   const out = {
     steer: steerSmooth,
@@ -202,7 +189,9 @@ function readSkiInput(dt){
   barkQueued = false; goQueued = false; jumpQueued = false;
   return out;
 }
-function setAiming(on){ if(on !== aiming){ aiming = on; tiltSmooth = 0; fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9; if(mushBtn) mushBtn.classList.remove('sprint'); } }
+function setAiming(on){ if(on !== aiming){ aiming = on; steerPointer = null; touchSteer = touchFwd = 0;       // (a thumb still on the pad when it's put away lets go)
+  { const pad = document.getElementById('tSteer'); if(pad){ pad.classList.remove('pressed', 'fwd'); pad.querySelector('.knob').style.transform = ''; } }
+  tiltSmooth = 0; fwdTap.on = fwdTap.sprint = false; fwdTap.at = -1e9; if(mushBtn) mushBtn.classList.remove('sprint'); } }
 function resetSkiInput(){ steerSmooth = tiltSmooth = 0; touchFwd = 0; clearAll(); barkQueued = false; goQueued = false; jumpQueued = false; }
 
 export { initSkiInput, readSkiInput, resetSkiInput, setAiming, noteForward, skiKeys, skiTouch };

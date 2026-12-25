@@ -167,18 +167,21 @@ const MISSION = { need: 8, crew: 2,
   reload: 0.45, gap: 0.16, ballV: 35, g: 13, range: 66, fat: 1.15, // (fat: how wide a Bigfoot counts as, of his shoulders)
   spread: 0.005, heat: 0.003,    // rad: how true they throw, and how much worse for hurrying
   // the pup on guard: m/s strolling and running, how close it has to get (m), and s between barks that count
-  stroll: 2.4, trot: 7.6, shake: 3.4, shakeCd: 6.5, yap: 0.45,
+  stroll: 2.4, trot: 7.6, shake: 3.4, shakeCd: 7, yap: 0.45,
   wary: 3,                       // s after getting up that a skier's ready for the next one, and ducks it
   down: 3, dig: 2.6, digR: 2.4,  // s a skier's out for when hit, and how much quicker with the pup digging them out
   drag: 0.15, crawl: 0.4,        // of the train's speed, for each one hanging on; and it never quite stops
   hang: 8, shimmy: 2.2,          // s he hangs there before he starts along the side to the presents, and m/s
-  rummage: 2.2, windup: 1.2, pitchGap: [3, 5],
+  rummage: 1.6, windup: 1.2, pitchGap: [3, 5],
   away: 42, loot: 4.4,           // m he has to get away with a present, and m/s with his arms full
-  first: 6, gap0: 4.4, gap1: 1.7, max0: 3, max1: 10, calm: 150,
+  first: 5, gap0: 3.7, gap1: 1.55, max0: 4, max1: 11, calm: 150, sly: 0.6,
   rushes: [[0.25, 4], [0.5, 6], [0.78, 8]],      // [how far along, how many]: a gang all at once
   /* Having a hard time? `ease` (0..1) goes up with every present stolen, lost, and every skier
      knocked down, and eases off again while things go well: fewer of them, further apart, slower. */
-  easeStolen: 0.12, easeLost: 0.24, easeDown: 0.05, easeSaved: -0.06, easeOff: 0.004, easeFewer: 5, easeGap: 1.5, easeSlow: 0.22,
+  easeStolen: 0.12, easeLost: 0.24, easeDown: 0.05, easeSaved: -0.06, easeOff: 0.004, easeFewer: 6, easeGap: 1.5, easeSlow: 0.22,
+  /* ...and going too well? `bold` (0..1) fills up over `boldIn` seconds with nothing stolen: more of
+     them, closer together, quicker, and quicker at grabbing. One getting his hands on a present calms them down. */
+  boldIn: 40, boldMore: 4, boldGap: 0.38, boldFast: 0.22, boldGrab: 0.45,
   par: 190, onTime: 500,
   perGift: 250, perHit: 40, perSave: 80, perfect: 1000, ally: 500 };
 

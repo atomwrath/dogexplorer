@@ -12,6 +12,7 @@ import { makeAnimalModel, quadruped } from '../city/animal-models.js';
 import { SPECIES } from '../data/species.js';
 import { WILD } from './tuning.js';
 import { M, toon } from '../core/materials.js';
+import { buildYeti } from './yeti.js';
 import { textTexture, emitSparks, emitSpray } from './ski-scene.js';
 
 const FAUNA = { models: new Map(), rnd: mulberry32(5), seen: new Set(), onStomp: null };
@@ -23,38 +24,6 @@ function buildWolf(){
     headR: 0.3, snoutL: 0.85, snoutW: 0.7, neckLen: 0.16, neckUp: 0.5, nose: '#1d1d22',
     ears: 'point', tail: 'bushy', tailCol: '#6c6f77', tailTip: '#2f3136' });
 }
-/* Bigfoot, built facing +z (the sim's forward) so he needs no holder turn. ~2.7 m tall. */
-function buildBigfoot(){
-  const fur = toon('#6b4a33'), dark = toon('#4a3222'), face = toon('#b08a68');
-  const g = new THREE.Group();
-  const body = new THREE.Group(); body.position.y = 1.05; g.add(body);
-  const torso = M(new THREE.SphereGeometry(1, 16, 12), fur);
-  torso.scale.set(0.62, 0.78, 0.46); torso.position.y = 0.62; body.add(torso);
-  const belly = M(new THREE.SphereGeometry(1, 14, 10), face);
-  belly.scale.set(0.42, 0.5, 0.2); belly.position.set(0, 0.5, 0.3); body.add(belly);
-  const head = new THREE.Group(); head.position.set(0, 1.42, 0.08); body.add(head);
-  const skull = M(new THREE.SphereGeometry(0.33, 14, 12), fur); skull.scale.set(1, 1.1, 0.95); head.add(skull);
-  const mask = M(new THREE.SphereGeometry(0.24, 12, 10), face); mask.scale.set(1, 0.85, 0.6); mask.position.set(0, -0.04, 0.2); head.add(mask);
-  const brow = M(new THREE.BoxGeometry(0.42, 0.08, 0.12), dark); brow.position.set(0, 0.1, 0.3); head.add(brow);
-  for(const sx of [-1, 1]){
-    const eye = M(new THREE.SphereGeometry(0.05, 8, 6), toon('#ffffff')); eye.position.set(sx*0.1, 0.03, 0.33); head.add(eye);
-    const pupil = M(new THREE.SphereGeometry(0.025, 6, 5), toon('#111111')); pupil.position.set(sx*0.1, 0.03, 0.375); head.add(pupil);
-  }
-  const mouth = M(new THREE.BoxGeometry(0.2, 0.05, 0.05), toon('#3a1a14')); mouth.position.set(0, -0.14, 0.32); head.add(mouth);
-  const arms = [], legs = [];
-  for(const sx of [-1, 1]){
-    const sh = new THREE.Group(); sh.position.set(sx*0.62, 1.1, 0); body.add(sh);
-    const arm = M(new THREE.CylinderGeometry(0.15, 0.12, 1.2, 8), fur); arm.position.y = -0.6; sh.add(arm);
-    const hand = M(new THREE.SphereGeometry(0.17, 10, 8), dark); hand.position.y = -1.25; sh.add(hand);
-    arms.push(sh);
-    const hip = new THREE.Group(); hip.position.set(sx*0.28, 1.05, 0); g.add(hip);
-    const leg = M(new THREE.CylinderGeometry(0.2, 0.17, 0.95, 8), fur); leg.position.y = -0.5; hip.add(leg);
-    const foot = M(new THREE.BoxGeometry(0.32, 0.16, 0.62), dark); foot.position.set(0, -1.0, 0.12); hip.add(foot);
-    legs.push(hip);
-  }
-  return { g, refs: { body, head, arms, legs }, biped: true };
-}
-
 /* Arcade readability: every critter carries a floating icon (drawn through trees) and a
    ring on the snow. Chase targets glow red; wolves and Bigfoot get a warning badge. */
 const RING_GEO = new THREE.RingGeometry(0.85, 1.15, 28);
@@ -76,7 +45,7 @@ function addMarker(m, kind){
 
 function makeFaunaModel(kind){
   if(kind === 'bigfoot'){
-    const b = buildBigfoot();
+    const b = buildYeti();
     const holder = new THREE.Group();
     holder.add(b.g);
     holder.traverse(o => { if(o.isMesh) o.castShadow = true; });
@@ -237,7 +206,7 @@ function poseBigfoot(m, a, sp, dt, S){
   m.thr = a.wind > 0 ? 1 : Math.max(0, (m.thr || 0) - dt*3.5);
   if(a.wind > 0){ R.arms[1].rotation.set(-3.1 - Math.min(0.5, a.wind), 0, 0.35); R.body.rotation.x = -0.18; }
   else if(m.thr > 0) R.arms[1].rotation.set(-3.4 + (1 - m.thr)*3, 0, 0.2);
-  if(!m.held){ m.held = M(new THREE.SphereGeometry(0.34, 10, 8), toon('#ffffff')); m.held.position.y = -1.5; R.arms[1].add(m.held); }
+  if(!m.held){ m.held = M(new THREE.SphereGeometry(0.34, 10, 8), toon('#ffffff')); m.held.position.y = -1.7; R.arms[1].add(m.held); }
   m.held.visible = a.wind > 0;
   m.inner.position.y = bob;
 }
@@ -298,4 +267,4 @@ function clearFauna(){
   FAUNA.models.clear();
 }
 
-export { buildBigfoot, updateFauna, clearFauna, setStompHandler };
+export { updateFauna, clearFauna, setStompHandler };

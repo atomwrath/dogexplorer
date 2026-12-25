@@ -1068,14 +1068,14 @@ console.log('the valley steepens, and the railway');
   check('the pup is aboard the whole way, and nothing on the valley floor touches it', Math.hypot(S2.dog.x - p2.x, S2.dog.z - p2.z) < 1 && Math.abs(S2.dog.y - p2.y - deckAt(S2.ride.u, {}).y) < 0.3 && !touched);
   check('no tree grows on the line', blocked === 0, blocked);
   const more = [0, 0, 0, 0].map(() => { const [Q] = ride(9), b = mkBot({ react: 0.8, err: 0.08, lead: 0.8 }); run(Q, 300, b); return Q.ride.m.left.length; }).concat(m2.left.length).sort((a, b) => a - b);
-  check('a so-so player keeps most of them', more[2] >= 7 && m2.hits > 20 && m2.landed > 20 && m2.landed < m2.thrown*0.8, `${more.join(' ')} of 9, ${m2.hits} Bigfoots, ${m2.landed} of ${m2.thrown} on target`);
+  check('a so-so player keeps most of them', more[2] >= 6 && m2.hits > 20 && m2.landed > 20 && m2.landed < m2.thrown*0.8, `${more.join(' ')} of 9, ${m2.hits} Bigfoots, ${m2.landed} of ${m2.thrown} on target`);
   check('every present that made it is handed out, one by one', m2.state === 'done' && e2.filter(e => e.type === 'unload').length === m2.left.length && m2.left.length + m2.lost === 9);
   check('...and scored', m2.score === m2.left.length*MISSION.perGift + m2.hits*MISSION.perHit + m2.saves*MISSION.perSave + (m2.left.length === 9 ? MISSION.perfect : 0) + (m2.left.length && m2.time < MISSION.par ? MISSION.onTime : 0) && m2.stars[0] === m2.left.length > 0 && m2.stars[1] === (m2.left.length >= 6.75) && m2.stars[2] === (m2.left.length === 9));
   resetToSummit(S2);
   check('after the delivery there are fifteen new presents, and no guard', S2.depot.size === 0 && !S2.gunners.length && S2.train.state === 'station' && ALL_PRESENTS === 15);
 
   const S3s = [0, 0, 0].map(() => { const [Q] = ride(12); Q.ev3 = run(Q, 480); return Q; }), S3 = S3s[0], kept = S3s.map(Q => Q.ride.m.left.length).sort((a, b) => a - b);
-  check('nobody throwing: the pup by itself saves a few, but not most', kept[1] >= 1 && kept[1] <= 7 && S3s.every(Q => Q.ev3.filter(e => e.type === 'lost').length === Q.ride.m.lost && Q.ev3.some(e => e.type === 'foeHit' && e.how === 'bark')), kept.join(' ') + ' of 12');
+  check('nobody throwing: the pup by itself can\'t save most of them', kept[1] <= 6 && S3s.every(Q => Q.ev3.filter(e => e.type === 'lost').length === Q.ride.m.lost && Q.ev3.some(e => e.type === 'foeHit' && e.how === 'bark')), kept.join(' ') + ' of 12');
   check('...and the train still gets there', S3s.every(Q => Q.ride.m.state === 'done'));
 
   // one at a time
@@ -1150,6 +1150,10 @@ console.log('the valley steepens, and the railway');
     const count = e => { const [S, m] = ride(12); let n = 0; for(let k = 0; k < 4; k++){ const [Q] = ride(12), q = Q.ride.m; run(Q, 170, s => { q.ease = e; q.down[0] = 0; q.left = [...Q.depot]; q.foes = q.foes.filter(f => f.state !== 'off' && f.t < 14); return NO; }); n += q.n; } return n/4; };
     const easy = count(1), full = count(0);
     check('losing presents brings fewer Bigfoots', easy < full*0.6 && easy > 5, `${full} -> ${easy}`);
+    const cnt = b => { let n = 0; for(let k = 0; k < 4; k++){ const [Q] = ride(12), q = Q.ride.m; run(Q, 170, s => { q.ease = 0; q.bold = b; q.down[0] = 0; q.left = [...Q.depot]; q.foes = q.foes.filter(f => f.state !== 'off' && f.t < 14); return NO; }); n += q.n; } return n/4; }, calm = cnt(0), bold = cnt(1);
+    check('nothing stolen for a while: they get bolder', bold > calm*1.2, `${calm} -> ${bold}`);
+    let gr = 0, lost = 0, few = 9; for(let k = 0; k < 4; k++){ const [Q] = ride(12), e = run(Q, 480, mkBot({ react: 0.3, err: 0.025, lead: 0.2 })), n = e.filter(q => q.type === 'grabbed').length; gr += n; few = Math.min(few, n); lost += Q.ride.m.lost; }
+    check('even a good shot has presents grabbed, and gets most of them back', few >= 1 && gr >= 10 && lost < gr*0.45, `${gr} grabbed, ${lost} lost, in 4 rides`);
     const [S, m, f] = lone('runner'), e0 = m.ease; until(S, () => m.lost > 0, 30); const e1 = m.ease; run(S, 60, s => { m.next = 1e9; m.rush = 9; m.foes.length = 0; return NO; });
     check('...it goes by how you are doing, and wears off', e0 < 0.01 && e1 > 0.3 && m.ease < e1 - 0.15 && m.ease >= 0, `${e0.toFixed(2)} ${e1.toFixed(2)} ${m.ease.toFixed(2)}`);
   }

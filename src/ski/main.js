@@ -590,22 +590,22 @@ function handleEvents(S){
         break;
       case 'throw': throwSound(); gunnerThrew(e.who); break;
       case 'puff': splatSound(false); emitSpray(e.x, e.y + 0.1, e.z, 0, 0, 16, 2.6); break;
-      case 'hung': alarmSound(); G.shake = Math.max(G.shake, 0.2); floatSprite('🐌 GOTCHA!', e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.4, life: 1 }); break;
-      case 'upAgain': clipSound(); if(e.dig) cheerSound(); floatSprite(e.dig ? 'Good dog! ❄️' : '❄️ Back up!', e.x, e.y + 3, e.z, { fg: '#2fae5a', size: 1.2, life: 1 }); break;
+      case 'hung': alarmSound(); G.shake = Math.max(G.shake, 0.2); break;
+      case 'upAgain': clipSound(); if(e.dig) cheerSound(); break;
       case 'splat': splatSound(false); emitSpray(e.x, e.y, e.z, 0, 0, 16, 3); break;
       case 'foeHit':
         splatSound(true); emitSpray(e.x, e.y + 1.6, e.z, 0, 0, 24, 4); if(e.how === 'ball') hitMark();
-        if(e.down){ yipHigh(); floatSprite(e.how === 'bark' ? 'WOOF!' : ['SPLAT!', 'BOP!', 'GOT HIM!', 'POW!'][Math.floor(Math.random()*4)], e.x, e.y + 4, e.z, { fg: '#ff8f2d', size: 1.5, life: 0.9 }); }
+        if(e.down) yipHigh();
         break;
       case 'rush': roarSound(); toast('🦶 Here they come!', 'a whole gang at once', 1.8); break;
       case 'foe': if(e.kind === 'alpha'){ roarSound(); toast('🦶 BIG ONE!', 'three snowballs for him', 1.6); } break;
       case 'aboard': alarmSound(); G.shake = Math.max(G.shake, 0.25); break;
-      case 'grabbed': alarmSound(); floatSprite(isSupply(e.key) ? `${supplyOf(e.key).e} MY ${supplyOf(e.key).n}!` : '🎁 HEY!', e.x, e.y + 4, e.z, { fg: '#ff3b3b', size: 1.7, life: 1.2 }); break;
-      case 'saved': goldenSound(); floatSprite('🎁 SAVED!', e.x, e.y + 5, e.z, { fg: '#2fae5a', size: 1.8, life: 1.3 }); break;
+      case 'grabbed': alarmSound(); break;
+      case 'saved': goldenSound(); break;
       case 'lost': sadSound(); toast(isSupply(e.key) ? `He got away with the ${supplyOf(e.key).n.toLowerCase()}! ${supplyOf(e.key).e}💨` : 'He got away with one! 🎁💨', `${e.left} left`, 1.8); break;
-      case 'dazed': splatSound(true); thudSound(); emitSpray(e.x, e.y, e.z, 0, 0, 34, 4); G.shake = 0.4; if(e.all) splatScreen(); floatSprite('💫 OOF!', e.x, e.y + 2.2, e.z, { fg: '#ff3b3b', size: 1.6, life: 1.2 }); break;
+      case 'dazed': splatSound(true); thudSound(); emitSpray(e.x, e.y, e.z, 0, 0, 34, 4); G.shake = 0.4; if(e.all) splatScreen(); break;
       case 'arrived': whistleSound(true); cheerKids(99); toast('🏠 We made it!', e.n ? `${e.n} ${loadWord(G.S.ride.m, e.n)} for Snowdrop Orphanage` : 'but the wagon\'s empty...', 3); break;
-      case 'unload': treatSound(); { const p = unloadGift(S, e.key, e.n); if(p && isSupply(e.key)) floatSprite(`${supplyOf(e.key).e} ${supplyOf(e.key).n}!`, p.x1, p.y1 + 2.6 + (e.n%3)*0.9, p.z1, { fg: '#ffffff', size: 1.1, life: 1 }); } break;
+      case 'unload': treatSound(); unloadGift(S, e.key, e.n); break;
       case 'orphanage':
         recordMission(e.m);
         G.party = 6; cheerSound(); goldenSound();
@@ -791,8 +791,8 @@ function missionHud(S, touch){
   if(out && out === n) setStatus(n > 1 ? '💫 Both down! The pup\'s on its way to dig them out' : '💫 Knocked down! The pup\'s on its way to dig you out', 'danger');
   else if(run) setStatus(`🎁 One's got a ${box}! Hit him before he reaches the trees`, 'danger');
   else if(on) setStatus(on > 1 ? `🦶 ${on} on the wagon!` : '🦶 There\'s one on the wagon!', 'danger');
-  else if(m.hang){ const b = live.filter(f => f.state === 'hang' && !f.spot.s).length; setStatus(`🐌 ${m.hang} hanging on${b === m.hang ? ' at the back' : b ? ', sides and back' : ' to the side'}: the train's slowing down!`, 'warn'); }
-  else if(S.ride.t > 1.5 && S.ride.t < 9) setStatus(touch ? '🎯 Drag the screen to aim (or use the pad) · hold THROW, and slide it to aim too' : '🎯 Aim with the mouse or the arrow keys · click or Space to throw', '');
+  else if(m.hang){ const b = live.filter(f => f.state === 'hang' && !f.spot.s).length; setStatus(`${m.hang} hanging on${b === m.hang ? ' at the back' : b ? ', sides and back' : ' to the side'}: the train's slowing down!`, 'warn'); }
+  else if(S.ride.t > 1.5 && S.ride.t < 9) setStatus(touch ? '🎯 Drag the screen to aim · hold THROW to throw' : '🎯 Aim with the mouse or the arrow keys · click or Space to throw', '');
   else if(S.ride.t > 9 && S.ride.t < 16) setStatus('🐶 The pup\'s on guard: it barks off anyone who climbs on. Aim a little ahead of the ones running', '');
   else setStatus('', '');
   // anyone out of sight, and how worried to be

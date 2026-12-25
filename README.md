@@ -71,7 +71,7 @@ Two cartoon 3D dog games that run in any browser — no install, no build step r
   steam up and waits. Jump on the back (`S.ride`) and `mission.js` runs: you throw
   snowballs from its second wagon: `eyeSpot` is where the camera stands, `takeSight` what's under the
   middle of the screen, `throwBall` throws there (unguided, so lead them). The pup guards the cars by
-  itself (`guardThink`, `stepRide`). `m.ease` thins the Bigfoots out when presents are being lost. Bigfoots try to carry the presents off, hang on to
+  itself (`guardThink`, `stepRide`). `m.ease` thins the Bigfoots out when presents are being lost, `m.bold` brings more when none are. `yeti.js` is their model. Bigfoots try to carry the presents off, hang on to
   slow the train (`hang`), and knock the skiers down (`m.down`), and it ends at the orphanage
   (`TRAIN.home`, on a level shelf cut by `shelfAt` in terrain.js). Only arriving restocks the
   presents. Foes live in train space (`u` along, `l` across). Tune it all in `MISSION`.

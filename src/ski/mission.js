@@ -12,7 +12,8 @@
 
    The pup looks after itself (train.js): it patrols the cars, runs to anyone who grabs hold or
    climbs on, and barks him off (guardBark); or digs out a skier who's down. It needs its breath
-   back in between, so it can't do the job alone. And if you're losing presents, fewer come (m.ease).
+   back in between, so it can't do the job alone. And if you're losing presents, fewer come (m.ease); if
+   nobody's laid a hand on one for a while they get bolder (m.bold).
 
    Foes live in the train's own terms: `u` metres along it from the back, `l` metres out to the
    side (+ is the uphill side), so they keep pace by default. PURE: ski-mission.js draws it. */
@@ -22,7 +23,7 @@ import { trackAt, groundAt, angDiff } from './terrain.js';
 
 function makeMission(S){
   const left = [...S.depot, ...S.supplies];
-  return { state: 'run', t: 0, aim: -0.7, tip: -0.2, sight: { x: 0, y: 0, z: 0, d: 0, on: 0, near: 9 }, rise: 0, fireWait: 0, heat: 0, ease: 0,
+  return { state: 'run', t: 0, aim: -0.7, tip: -0.2, sight: { x: 0, y: 0, z: 0, d: 0, on: 0, near: 9 }, rise: 0, fireWait: 0, heat: 0, ease: 0, bold: 0,
     cools: [0, 0], down: [0, 0], safe: [0, 0], shakeCd: 0, rush: 0, next: MISSION.first, n: 0, nextId: 1, target: 0, hang: 0,
     foes: [], balls: [], left, total: left.length, who: 0, face: [-0.5, -0.5], lost: 0, hits: 0, saves: 0, thrown: 0, landed: 0, unloaded: 0, unT: 0, z0: S.train.z, time: 0, score: 0, stars: [false, false, false] };
 }
@@ -64,7 +65,7 @@ function placeFoe(S, f, dt){
 }
 const GRIPS = [{ u: -0.75, l: 0.75, s: 0 }, { u: -0.75, l: -0.75, s: 0 }, ...[-1, 1].flatMap(s => [2.4, 7.6, 12.6, 17, 21.6, 26.2].map(u => ({ u, l: s*1.85, s })))];
 function spawnFoe(S, kind){
-  const m = S.ride.m, side = Math.random() < 0.55 ? -1 : 1;
+  const m = S.ride.m, side = (Math.random() < MISSION.sly) === (m.aim > 0) ? -1 : 1;       // (more often than not, from the side you're not looking at)
   const f = { id: m.nextId++, kind, side, state: 'run', t: 0, k: 0, hp: kind === 'alpha' ? 3 : kind === 'grabber' ? 2 : 1, sc: kind === 'alpha' ? 1.4 : 0.95 + Math.random()*0.15,
     u: TRAIN.wagonAt + 14 + Math.random()*26, l: side*(32 + Math.random()*6), to: TRAIN.wagonAt + (Math.random() - 0.5)*6, toL: side*0.55, gift: null, spot: null, flinch: 0, jink: 0, jinkT: 0, ph: Math.random()*6 };
   if(kind === 'thrower'){
@@ -240,7 +241,7 @@ function stepFoe(S, f, dt){
       else if((f.nextBall -= dt) <= 0) f.wind = 1e-3;
     }else f.wind = 0;
   }else if(f.state === 'run'){
-    const sp = (big ? 5.2 : lerp(6, 9.5, missionAt(S)))*(f.flinch > 0 ? 0 : 1)*(1 - MISSION.easeSlow*m.ease)*(1 + 0.3*Math.sin(f.t*2.1 + f.ph));
+    const sp = (big ? 5.2 : lerp(6, 9.5, missionAt(S)))*(f.flinch > 0 ? 0 : 1)*(1 - MISSION.easeSlow*m.ease + MISSION.boldFast*m.bold)*(1 + 0.3*Math.sin(f.t*2.1 + f.ph));
     // he doesn't come in a straight line
     if((f.jinkT -= dt) <= 0){ f.jinkT = 0.6 + Math.random()*0.9; f.jink = big ? 0 : (Math.random()*2 - 1)*4.5; }
     if(Math.abs(f.l) > 6 && f.flinch <= 0) f.u += f.jink*dt;
@@ -267,10 +268,10 @@ function stepFoe(S, f, dt){
     }
   }else if(f.state === 'wagon'){
     if(f.flinch > 0) f.t -= dt;
-    if(f.t > (big ? MISSION.rummage*0.8 : MISSION.rummage)){
+    if(f.t > (big ? 0.8 : 1)*MISSION.rummage*(1 - MISSION.boldGrab*m.bold)){
       f.gift = m.left.length ? m.left.splice(Math.floor(Math.random()*m.left.length), 1)[0] : null;
       f.state = 'off'; f.t = 0; f.k = 0;
-      if(f.gift) ease(m, MISSION.easeStolen);
+      if(f.gift){ ease(m, MISSION.easeStolen); m.bold *= 0.5; }
       if(f.gift) mEmit(S, 'grabbed', { key: f.gift, x: f.x, y: f.y, z: f.z });
     }
   }else if(f.state === 'off'){
@@ -279,7 +280,7 @@ function stepFoe(S, f, dt){
     if(f.t > 0.7) f.u -= 0.8*dt;
     if(Math.abs(f.l) > MISSION.away){
       f.gone = true;
-      if(f.gift){ m.lost++; ease(m, MISSION.easeLost); mEmit(S, 'lost', { key: f.gift, x: f.x, y: f.y, z: f.z, left: m.left.length }); }
+      if(f.gift){ m.lost++; m.bold = 0; ease(m, MISSION.easeLost); mEmit(S, 'lost', { key: f.gift, x: f.x, y: f.y, z: f.z, left: m.left.length }); }
     }
   }
 }
@@ -296,6 +297,7 @@ function stepMission(S, inp, dt){
   m.tip = clamp(m.tip + (inp.tilt || 0)*MISSION.tip*slow*dt + (inp.tip || 0), MISSION.tipMin, MISSION.tipMax);
   { const p = trainSpot(S, TRAIN.snowAt, 0, _mb), yaw = p.yaw + m.aim, drop = clamp(p.rail - groundAt(S.M, p.x + Math.sin(yaw)*8, p.z + Math.cos(yaw)*8) - 0.5, 0, 6); m.rise = lerp(m.rise, drop, Math.min(1, dt*3)); }
   ease(m, -MISSION.easeOff*dt);
+  m.bold = clamp(m.bold + dt/MISSION.boldIn*(m.foes.some(f => f.gift) ? 0 : 1 - m.ease), 0, 1);
   // the skiers: getting up again
   for(let i = 0; i < n; i++){
     m.cools[i] = Math.max(0, m.cools[i] - dt); m.safe[i] = Math.max(0, m.safe[i] - dt);
@@ -319,11 +321,11 @@ function stepMission(S, inp, dt){
       m.next = m.t + 7;
     }
     const live = m.foes.filter(f => f.state !== 'tumble').length, few = n < 2 ? 1 : 0;      // not quite so many against one skier
-    if(m.t > m.next && T.z < TRAIN.stopZ - MISSION.calm && live < Math.round(Math.max(1, lerp(MISSION.max0, MISSION.max1 - few, q) - MISSION.easeFewer*m.ease))){
+    if(m.t > m.next && T.z < TRAIN.stopZ - MISSION.calm && live < Math.round(Math.max(1, lerp(MISSION.max0, MISSION.max1 - few, q) + MISSION.boldMore*m.bold - MISSION.easeFewer*m.ease))){
       const r = Math.random();
       spawnFoe(S, q > 0.45 && r < 0.14*(1 - m.ease) ? 'alpha' : q > 0.18 && r > 0.8 + 0.2*m.ease ? 'thrower' : q > 0.05 && r > 0.42 ? 'grabber' : 'runner');
       m.n++;
-      m.next = m.t + lerp(MISSION.gap0, MISSION.gap1, Math.min(1, q*1.15))*(1 + few*0.28)*(1 + MISSION.easeGap*m.ease)*(0.75 + Math.random()*0.5);
+      m.next = m.t + lerp(MISSION.gap0, MISSION.gap1, Math.min(1, q*1.15))*(1 + few*0.28)*(1 + MISSION.easeGap*m.ease)*(1 - MISSION.boldGap*m.bold)*(0.75 + Math.random()*0.5);
     }
     if(T.z > TRAIN.stopZ - 45 && !m.foes.some(f => f.gift)) for(const f of m.foes) if(f.state !== 'tumble'){ f.state = 'tumble'; f.t = 0.6; }      // the lights of the village scare them off
     for(const f of m.foes){ stepFoe(S, f, dt); if(!f.gone) placeFoe(S, f, dt); }
