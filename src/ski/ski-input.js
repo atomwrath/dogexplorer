@@ -63,9 +63,12 @@ function initSkiInput(handlers){
   hold('tMush', 'sprint', () => { if(aiming) jumpQueued = true; });              // (on the train it's THROW)
   hold('tBark', null, () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
-  bindStick(document.getElementById('c'));
+  bindStick([document.getElementById('stickBase'), document.getElementById('c')]);
   blockZoomGestures();
-  if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) markTouch();
+  // a tablet, whatever it says about itself: with a keyboard case on, an iPad claims to be a Mac with a mouse
+  const mac = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if(mac || window.matchMedia && window.matchMedia('(pointer: coarse)').matches) markTouch();
+  window.addEventListener('touchstart', markTouch, { passive: true, capture: true });
 }
 
 function clearAll(){
@@ -75,7 +78,7 @@ function clearAll(){
   for(const el of holdEls) el.classList.remove('pressed');
 }
 
-/* The stick on screen is only a readout; the canvas has the pointer. */
+/* The stick, and anywhere else on the left half of the canvas, takes hold of it. */
 function paintStick(){
   const base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
   if(!base || !knob) return;
@@ -89,12 +92,12 @@ function moveStick(e){
   if(L > 1){ x /= L; y /= L; }
   stick.dx = x; stick.dy = y; paintStick();
 }
-function bindStick(cv){
-  cv.addEventListener('touchstart', e => { if(e.cancelable && document.body.getAttribute('data-screen') === 'play') e.preventDefault(); }, {passive:false});
-  cv.addEventListener('pointerdown', e => {
-    if(e.pointerType === 'mouse' || aiming || document.body.getAttribute('data-screen') !== 'play') return;
-    markTouch();
-    if(e.clientX > window.innerWidth*0.5) return;
+function bindStick(els){
+  for(const el of els) el.addEventListener('touchstart', e => { if(e.cancelable && document.body.getAttribute('data-screen') === 'play') e.preventDefault(); }, {passive:false});
+  for(const el of els) el.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' && el.id === 'c' || aiming || document.body.getAttribute('data-screen') !== 'play') return;
+    if(e.pointerType !== 'mouse') markTouch();
+    if(el.id === 'c' && e.clientX > window.innerWidth*0.5) return;
     // the newest thumb takes over, in case the last one's lifting never reached us
     const r = document.getElementById('stickBase').getBoundingClientRect();
     stick.id = e.pointerId; stick.ox = r.left + r.width/2; stick.oy = r.top + r.height/2;

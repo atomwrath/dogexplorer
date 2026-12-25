@@ -16,10 +16,10 @@ import { BOARD } from '../src/ski/boarders.js';
 import { setMode, loadCargo, hitch, unhitch, canUnhitch } from '../src/ski/sim.js';
 import { ALL_PRESENTS, trainLoad, presentKey, trainReady, trainPoint, dropOff } from '../src/ski/train.js';
 import { missionAt, gunnerSpot, spawnFoe, trainSpot, deckAt, sightOf, eyeSpot } from '../src/ski/mission.js';
-import { noteForward } from '../src/ski/ski-input.js';
+import { noteForward, readStick, stick } from '../src/ski/ski-input.js';
 import { SECRET, SUPPLIES } from '../src/ski/tuning.js';
 import { growEndless, resetEndless } from '../src/ski/endless.js';
-import { wolfPlan, bigfootPlan } from '../src/ski/wildlife.js';
+import { wolfPlan, bigfootPlan, startSwing } from '../src/ski/wildlife.js';
 import { makeSim, stepSim, resetToSummit, crash, newRun } from '../src/ski/sim.js';
 // SIDES here is the five real trails; END is the endless valley after them
 import { TRAILS } from '../src/ski/tuning.js';
@@ -989,12 +989,22 @@ console.log('exit or endless');
   check('...and more than one can be after you at once', atOnce >= 2 && atOnce <= WILD.endMaxAtOnce, atOnce);
   check('the distance is what you\'re paid for', S.run.score >= Math.floor(far/10)*10, S.run.score);
 
-  // caught: once is a throw down the valley, twice is the lift
-  const Sg = makeSim(M, 1); setMode(Sg, 'solo'); resetToSummit(Sg); enter(Sg);
-  const eg = run(Sg, 400, s => { if(s.finished) return NO; const b = s.wild.list.some(a => a.kind === 'bigfoot' && a.state === 'chase'); return b ? NO : { ...NO, run: true, steer: follow(s, END, 12) }; });
-  const throws = eg.filter(e => e.type === 'bigtoss');
-  check('the first Bigfoot to catch you throws you further down the valley', throws.length >= 1 && !throws[0].lift && throws[0].side === END && throws[0].tz > 0);
-  check('the second throws you back to the lift and ends the run', throws.length === 2 && throws[1].lift && Sg.finished && has(eg, 'endOver') && Sg.lastRun.endless && !Sg.run.active, throws.length);
+  // caught: down the valley, or all the way home. Any time, by chance
+  const first = []; let home = null, down = null;
+  for(let n = 0; n < 30; n++){
+    const Q = makeSim(M, 1); setMode(Q, n%2 ? 'ski' : 'solo'); resetToSummit(Q); enter(Q); Object.assign(Q.skier, { x: Q.dog.x, z: Q.dog.z - 3, y: Q.dog.y, px: Q.dog.x, pz: Q.dog.z - 3 });
+    const b = groundAt(M, Q.dog.x, Q.dog.z), ev = []; Q.wild.list.push({ id: 900 + n, kind: 'bigfoot', state: 'chase', t: 0, x: Q.dog.x + 1, z: Q.dog.z, y: b, vx: 0, vz: 0, yaw: 0, home: END });
+    startSwing(Q, Q.wild.list[Q.wild.list.length - 1]); ev.push(...run(Q, 14, s => { s.wild.list = s.wild.list.filter(a => a.kind !== 'bigfoot' || a.state !== 'chase'); s.wild.endNext = 1e9; return NO; }));
+    const t = ev.find(e => e.type === 'bigtoss'); first.push(t.lift ? 1 : 0); if(t.lift) home = { Q, ev, t }; else down = { Q, ev, t };
+  }
+  const nh = first.reduce((a, b) => a + b, 0);
+  check('caught: usually it is further down the valley, sometimes all the way home, even the first time', nh >= 3 && nh <= 20 && down.t.tz > 0 && down.Q.zone === END && down.Q.run.active, nh + ' of 30 ' + [down.t.tz.toFixed(0), down.Q.zone, down.Q.run.active, down.Q.mode, down.Q.dog.z.toFixed(0)].join(' '));
+  const Sg = home.Q, eh = home.ev;
+  check('thrown home: you land in front of the lift, the run is over, and the lift waits for you', has(eh, 'endOver') && !has(eh, 'exit') && !Sg.finished && !Sg.lift && !Sg.toss && Math.hypot(Sg.dog.x - LIFT.bottom.x, Sg.dog.z - LIFT.bottom.z) < 60 && Sg.zone !== END && Sg.lastRun.endless && !Sg.run.active && Sg.banked, `${Sg.dog.x.toFixed(0)},${Sg.dog.z.toFixed(0)} zone ${Sg.zone}`);
+  if(Sg.mode === 'ski'){ setMode(Sg, 'solo'); Sg.leash.attached = false; Sg.skier.state = 'ski'; }
+  const walk = (s, x, z) => ({ ...NO, run: true, steer: Math.max(-1, Math.min(1, angDiff(Math.atan2(x - s.dog.x, z - s.dog.z), s.dog.yaw)*2.5)) });
+  const ex = run(Sg, 25, s => s.finished ? NO : walk(s, 92, 955));
+  check('...then walk in and it takes you up, results and all', has(ex, 'exit') && Sg.finished && Sg.lastRun.endless);
   resetToSummit(Sg);
   check('riding up again puts the valley away', M.end.chunks.size === 0 && Sg.zone === -1 && !Sg.banked);
 }
@@ -1195,12 +1205,11 @@ console.log('the lift, times, stacks, and being thrown home');
 
   // thrown home, from a long way down
   const T = makeSim(M, 1); setMode(T, 'ski'); resetToSummit(T); const q = linePoint(END, 2600, 0);
-  T.zone = END; T.run = Object.assign(newRun(END), { endless: true, s0: 0, dist: 2600, how: 'ski' }); T.endGrabs = 2;
+  T.zone = END; T.run = Object.assign(newRun(END), { endless: true, s0: 0, dist: 2600, how: 'ski' }); T.banked = newRun(0);
   for(const b of [T.dog, T.skier]){ b.x = b.px = q.x; b.z = b.pz = q.z; b.y = groundAt(M, q.x, q.z); }
   T.toss = { phase: 'swing', t: 0, cx: q.x, cz: q.z, th: 0, w: 2, lift: true, bf: null };
   let clear = 99, jump = 0, pz = T.dog.z; run(T, 25, s => { if(s.toss && s.toss.phase === 'fly'){ jump = Math.max(jump, pz - s.dog.z); if(s.toss.t > 0.4 && s.toss.t < s.toss.dur - 0.5) clear = Math.min(clear, s.dog.y - groundAt(M, s.dog.x, s.dog.z)); } pz = s.dog.z; return NO; });
-  seatPoint(M, LIFT.board, o);
-  check('Bigfoot\'s throw is flown the whole way, over the hills, into a chair', T.finished && Math.hypot(T.dog.x - o.x, T.dog.y - o.y, T.dog.z - o.z) < 0.5 && clear > 5 && jump < 9, [clear, jump].map(v => v.toFixed(1)).join(' '));
+  check('Bigfoot\'s throw is flown the whole way, over the hills, to the snow by the lift', !T.finished && !T.lift && !T.toss && Math.hypot(T.dog.x - WILD.home.x, T.dog.z - WILD.home.z) < 25 && clear > 5 && jump < 9, [clear, jump].map(v => v.toFixed(1)).join(' '));
   check('...and doesn\'t add to the distance', T.lastRun.dist === 2600, T.lastRun.dist);
   resetToSummit(T);
 
@@ -1263,6 +1272,21 @@ console.log('choices, handling, and what Bigfoot does about it');
   resetToSummit(S); S.wild.spawnT = 1e9; run(S, 0.8, () => G0); const y0 = d.yaw; run(S, 0.5, () => ({ ...G0, steer: 1 }));
   const turned = angDiff(d.yaw, y0), slip = Math.abs(angDiff(Math.atan2(d.vx, d.vz), d.yaw));
   check('turning hard, it goes where it points', turned > 1 && slip < 0.22, turned.toFixed(2) + ' ' + slip.toFixed(2));
+
+  // ---- the stick: a direction, as the camera sees it (Pup Trails' way)
+  { const V = { cam: 0.5, dog: 0.5, brake: false }, at = (x, y, v) => { stick.id = 1; stick.dx = x; stick.dy = y; const r = readStick(Object.assign({}, V, v)); stick.id = stick.whoa = null; stick.dx = stick.dy = 0; return r; };
+    const up = at(0, -1), R1 = at(0.7, -0.7), L1 = at(-0.7, -0.7), soft = at(0.18, -0.18);
+    check('the stick: up is straight on, right is right, a light push turns gently', up.run && Math.abs(up.steer) < 1e-9 && R1.steer < -0.5 && L1.steer > 0.5 && R1.run && Math.abs(soft.steer) < 0.45 && soft.run, [R1.steer, soft.steer].map(v => v.toFixed(2)).join(' '));
+    check('...a thumb just resting on it does nothing, and off course it straightens you out', at(0.05, 0.05) === null && at(0, -1, { dog: 1 }).steer < -0.5);
+    check('...back is whoa with someone in tow, and turn round without', at(0, 1, { brake: true }).whoa && !at(0, 1, { brake: true }).run && at(0.1, 1).run && Math.abs(at(0.1, 1).steer) === 1);
+    { stick.id = 1; stick.dx = 0; stick.dy = 1; const a = readStick({ ...V, brake: true }), b = readStick(V); stick.dy = -1; readStick(V); stick.dy = 1; const c = readStick(V); stick.id = stick.whoa = null; stick.dy = 0;
+      check('...held back to a stop you stay stopped; pull back again from there and it turns round', a.whoa && b.whoa && !c.whoa && c.run); }
+    // driving it: hold a direction and see where it goes, with the camera swinging round behind
+    const drive = (x, y, secs) => { const Q = makeSim(M, 1); setMode(Q, 'solo'); resetToSummit(Q); Q.wild.spawnT = 1e9; let cam = Q.dog.yaw, w = [], y0 = cam; stick.id = 1; stick.dx = x; stick.dy = y;
+      run(Q, secs, s => { const r = readStick({ cam, dog: s.dog.yaw, brake: false }) || { steer: 0 }; cam += Math.sin(angDiff(s.dog.yaw, cam))*(1 - Math.exp(-2.2/60))*(r.back ? 0.12 : 1); w.push(s.dog.yaw); return { ...NO, run: !!r.run, steer: r.steer }; }); stick.id = null; stick.dx = stick.dy = 0; return [angDiff(w[w.length - 1], y0), w]; };
+    const [sa] = drive(0, -1, 1.5), [slight] = drive(0.25, -0.97, 1.5), [full] = drive(0.95, -0.3, 0.8), [bk, bw] = drive(0, 1, 2);
+    check('held straight it runs straight, held a little off it curves, held hard over it turns hard', Math.abs(sa) < 0.02 && slight < -0.25 && slight > -1.2 && full < -0.9, [sa, slight, full].map(v => v.toFixed(2)).join(' '));
+    check('pulled back it turns round once and comes back, not round and round', Math.abs(bk) > 2.2 && Math.abs(angDiff(bw[bw.length - 1], bw[bw.length - 30])) < 0.35, bk.toFixed(2)); }
 
   // ---- tap, then hold
   const tap = (...seq) => { let r = null; for(const [on, at] of seq) r = { ...noteForward(on, at) }; noteForward(false, 1e9); return r; };

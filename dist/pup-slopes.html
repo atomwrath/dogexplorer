@@ -138,28 +138,37 @@ body[data-screen="play"] #toast{display:block;}
 #toast small{display:block; font-size:16px; font-weight:700;}
 
 /* ---------------- touch ---------------- */
-body.touch[data-screen="play"] #touchCtl{display:flex;}
-#touchCtl{position:fixed; left:calc(14px + var(--safe-l)); right:calc(14px + var(--safe-r)); bottom:calc(14px + var(--safe-b));
-  justify-content:space-between; align-items:flex-end; gap:12px; pointer-events:none; touch-action:none; z-index:7;}
-#tSteer{pointer-events:auto; touch-action:none; width:min(42vw,300px); height:96px; border-radius:48px;
-  background:rgba(255,255,255,.55); border:3px solid rgba(255,255,255,.9); display:flex; align-items:center;
-  justify-content:space-between; padding:0 18px; font-size:22px; color:var(--ink); position:relative;
-  box-shadow:0 4px 16px rgba(20,40,70,.2);}
-#tSteer .knob{position:absolute; left:50%; top:50%; width:64px; height:64px; margin:-32px 0 0 -32px; border-radius:50%;
-  background:#fff; display:flex; align-items:center; justify-content:center; font-size:28px;
-  box-shadow:0 3px 10px rgba(20,40,70,.3); transition:transform .05s; pointer-events:none;}
-#tSteer.pressed{background:rgba(255,255,255,.75);}
-#tBtns{display:flex; gap:10px; align-items:flex-end; pointer-events:none;}
-.tcol{display:flex; flex-direction:column; gap:10px; pointer-events:none;}
-#tJump{background:rgba(127,212,255,.75);}
-.tbtn{pointer-events:auto; touch-action:none; font:inherit; font-weight:900; font-size:15px; letter-spacing:.04em;
-  width:80px; height:80px; border-radius:50%; border:3px solid rgba(255,255,255,.95); color:var(--ink);
-  background:rgba(255,255,255,.6); box-shadow:0 4px 16px rgba(20,40,70,.2);}
-.tbtn.big{width:104px; height:104px; font-size:18px; background:rgba(255,143,45,.85); color:#fff;}
-.tbtn.pressed{background:#fff; transform:scale(.95);}
-.tbtn.big.pressed{background:#ff7a10;}
-@media (max-height:520px){ #tSteer{height:76px;} .tbtn{width:60px; height:60px; font-size:12px;} .tcol{gap:6px;} .tbtn.big{width:84px; height:84px;}
-  #mapCv{width:120px; height:120px;} }
+body.touch[data-screen="play"] #touchCtl{display:block;}
+#touchCtl{position:fixed; left:0; top:0; right:0; bottom:0; pointer-events:none; z-index:7;}
+/* Pup Trails' stick and buttons (styles/trails.css), at its sizes. The stick is painted
+   plainly, with see-through colours: no opacity, transition or will-change, which put it on a layer of its own that an iPad may not draw */
+#stickBase{position:absolute; left:calc(24px + var(--safe-l)); bottom:calc(30px + var(--safe-b)); width:204px; height:152px; border-radius:50%;
+  border:4px solid rgba(29,43,69,.75); background:rgba(255,255,255,.55); box-shadow:0 4px 16px rgba(20,40,70,.25);
+  display:flex; align-items:center; justify-content:center; pointer-events:auto; touch-action:none;}
+#stickBase::before{content:''; position:absolute; left:24px; top:24px; right:24px; bottom:24px; pointer-events:none; border-radius:50%; border:3px dashed rgba(29,43,69,.28);}
+#stickBase.on{border-color:var(--ink); background:rgba(255,255,255,.75);}
+#stickKnob{width:66px; height:66px; border-radius:50%; border:4px solid var(--ink); background:#fff; box-shadow:0 3px 0 rgba(29,43,69,.28);
+  display:flex; align-items:center; justify-content:center; font-size:24px; pointer-events:none;}
+#tBtns{position:absolute; right:calc(16px + var(--safe-r)); bottom:calc(18px + var(--safe-b)); display:grid; grid-template-columns:auto auto; gap:10px;
+  align-items:end; justify-items:center; pointer-events:none;}
+#tJump{grid-column:2; grid-row:1;} #tBark{grid-column:1; grid-row:2;} #tMush{grid-column:2; grid-row:2;}
+.tbtn{pointer-events:auto; touch-action:none; -webkit-appearance:none; appearance:none; font:inherit; font-weight:900; color:var(--ink); border:4px solid var(--ink);
+  border-radius:50%; background:rgba(255,255,255,.92); box-shadow:0 4px 0 rgba(29,43,69,.28); width:72px; height:72px; padding:0; line-height:1;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;}
+.tbtn .ic{display:block; font-size:24px;} .tbtn .lb{display:block; font-size:10px; letter-spacing:.5px; margin-top:3px; opacity:.75;}
+.tbtn.pressed{transform:translateY(3px); box-shadow:0 1px 0 rgba(29,43,69,.28);}
+#tJump{width:92px; height:92px;} #tJump .ic{font-size:30px;}
+#tMush.pressed{background:var(--orange); color:#fff;}
+@media (min-width:820px) and (min-height:521px){
+  #stickBase{width:240px; height:179px; left:calc(26px + var(--safe-l)); bottom:calc(36px + var(--safe-b));} #stickKnob{width:78px; height:78px; font-size:30px;}
+  .tbtn{width:86px; height:86px;} .tbtn .ic{font-size:28px;} #tJump{width:108px; height:108px;} #tJump .ic{font-size:36px;}
+  #tBtns{right:calc(26px + var(--safe-r)); bottom:calc(26px + var(--safe-b)); gap:14px;}
+}
+@media (max-height:520px){
+  #stickBase{width:172px; height:128px; left:calc(8px + var(--safe-l)); bottom:calc(16px + var(--safe-b));} #stickKnob{width:56px; height:56px; font-size:20px;}
+  .tbtn{width:60px; height:60px;} .tbtn .ic{font-size:20px;} #tJump{width:76px; height:76px;}
+  #mapCv{width:120px; height:120px;}
+}
 
 /* ---------------- results ---------------- */
 #resTable{width:100%; border-collapse:collapse; margin-top:10px; font-size:15px;}
@@ -189,9 +198,6 @@ body[data-screen="play"] #speedFx, body[data-screen="play"] #flash{display:block
   text-shadow:0 2px 6px rgba(20,40,70,.6); pointer-events:none; display:none;}
 #destArrow small{display:block; font-size:11px; font-weight:800; color:#fff;}
 
-#tSteer .up{position:absolute; left:50%; top:1px; transform:translateX(-50%); font-size:11px; font-weight:900;
-  letter-spacing:.06em; color:var(--dim); pointer-events:none;}
-#tSteer.fwd{background:rgba(255,190,120,.7);}
 
 /* ---------------- combo, stars ---------------- */
 #combo{left:50%; transform:translateX(-50%); top:calc(66px + var(--safe-t)); width:118px; text-align:center; display:none; pointer-events:none;
@@ -251,12 +257,10 @@ body[data-screen="lift"] #results{background:none; justify-content:flex-start; p
 #runTag:empty{display:none;} #runTag.free{background:rgba(138,63,208,.75);}
 #mStam.charge i{animation:charge .6s ease-out;}
 @keyframes charge{0%{box-shadow:0 0 0 0 rgba(255,210,63,1); transform:scaleY(1.9);} 100%{box-shadow:0 0 0 14px rgba(255,210,63,0); transform:none;}}
-#tMush small{display:block; font-size:9.5px; font-weight:800; letter-spacing:0; opacity:.95;}
-#tMush.sprint{background:#ffd23f; color:var(--ink);}
 /* on the train there's one button, and it's a big one */
 body.riding #status{left:56%;}
-body.riding .tcol{display:none;} body.riding #tSteer{visibility:hidden;}
-body.riding #tMush{width:132px; height:132px; font-size:21px; background:rgba(47,155,232,.88);}
+body.riding #tBark, body.riding #stickBase{display:none;}
+body.riding #tMush{width:132px; height:132px; font-size:21px; color:#fff; border-color:#fff; background:rgba(47,155,232,.88);}
 body.riding #tMush.pressed, body.riding #tMush.fire{background:#ff3b30;}
 @media (max-height:520px){ body.riding #tMush{width:98px; height:98px; font-size:16px;} }
 /* the sight: dead centre, because that's where the snowball goes */
@@ -11365,9 +11369,12 @@ function initSkiInput(handlers){
   hold('tMush', 'sprint', () => { if(aiming) jumpQueued = true; });              // (on the train it's THROW)
   hold('tBark', null, () => { barkQueued = true; });
   hold('tJump', null, () => { jumpQueued = true; });
-  bindStick(document.getElementById('c'));
+  bindStick([document.getElementById('stickBase'), document.getElementById('c')]);
   blockZoomGestures();
-  if(window.matchMedia && window.matchMedia('(pointer: coarse)').matches) markTouch();
+  // a tablet, whatever it says about itself: with a keyboard case on, an iPad claims to be a Mac with a mouse
+  const mac = /iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if(mac || window.matchMedia && window.matchMedia('(pointer: coarse)').matches) markTouch();
+  window.addEventListener('touchstart', markTouch, { passive: true, capture: true });
 }
 
 function clearAll(){
@@ -11377,7 +11384,7 @@ function clearAll(){
   for(const el of holdEls) el.classList.remove('pressed');
 }
 
-/* The stick on screen is only a readout; the canvas has the pointer. */
+/* The stick, and anywhere else on the left half of the canvas, takes hold of it. */
 function paintStick(){
   const base = document.getElementById('stickBase'), knob = document.getElementById('stickKnob');
   if(!base || !knob) return;
@@ -11391,12 +11398,12 @@ function moveStick(e){
   if(L > 1){ x /= L; y /= L; }
   stick.dx = x; stick.dy = y; paintStick();
 }
-function bindStick(cv){
-  cv.addEventListener('touchstart', e => { if(e.cancelable && document.body.getAttribute('data-screen') === 'play') e.preventDefault(); }, {passive:false});
-  cv.addEventListener('pointerdown', e => {
-    if(e.pointerType === 'mouse' || aiming || document.body.getAttribute('data-screen') !== 'play') return;
-    markTouch();
-    if(e.clientX > window.innerWidth*0.5) return;
+function bindStick(els){
+  for(const el of els) el.addEventListener('touchstart', e => { if(e.cancelable && document.body.getAttribute('data-screen') === 'play') e.preventDefault(); }, {passive:false});
+  for(const el of els) el.addEventListener('pointerdown', e => {
+    if(e.pointerType === 'mouse' && el.id === 'c' || aiming || document.body.getAttribute('data-screen') !== 'play') return;
+    if(e.pointerType !== 'mouse') markTouch();
+    if(el.id === 'c' && e.clientX > window.innerWidth*0.5) return;
     // the newest thumb takes over, in case the last one's lifting never reached us
     const r = document.getElementById('stickBase').getBoundingClientRect();
     stick.id = e.pointerId; stick.ox = r.left + r.width/2; stick.oy = r.top + r.height/2;
